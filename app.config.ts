@@ -16,6 +16,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     backgroundColor: '#ffffff',
   },
   ios: {
+    bundleIdentifier: 'com.gymtrack.app',
     supportsTablet: true,
   },
   android: {
@@ -32,7 +33,19 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     output: 'static',
     favicon: './assets/images/favicon.png',
   },
-  plugins: ['expo-router', 'expo-sqlite'],
+  plugins: [
+    'expo-router',
+    'expo-sqlite',
+    [
+      'expo-image-picker',
+      {
+        photosPermission:
+          'This app uses your photo library to attach meal photos and feedback screenshots.',
+        cameraPermission: false,
+        microphonePermission: false,
+      },
+    ],
+  ],
   experiments: {
     typedRoutes: true,
   },
