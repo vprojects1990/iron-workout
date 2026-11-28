@@ -1,11 +1,12 @@
 {
   "name": "iron-workout",
   "main": "expo-router/entry",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "scripts": {
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
+    "ios:phone": "expo run:ios --device --configuration Release",
     "web": "expo start --web",
     "test": "jest",
     "test:coverage": "jest --coverage"
