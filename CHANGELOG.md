@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-11-28
+
+### Fixed
+- Nutrition macro totals were invisible in dark mode; they now use theme text colours
+- Meals can be logged on Saturday and Sunday; the Nutrition week is Mon–Sun and opens on today (previously weekend meals were saved to Friday)
+- Insights "Recent Session" filter now shows the chosen session's name and date
+
+### Changed
+- Swipe-to-delete (templates, workout history, meals) now reveals a Delete button instead of deleting at the end of the swipe; the Delete button is reachable with VoiceOver; recycled History rows never keep another row's open state
+- Active workout: exercises are removed from the ••• menu with a confirmation instead of by swiping the card
+- Active workout: Finish asks for confirmation and says how many sets are still unlogged
+- Create Split: Cancel asks before discarding entered work, and swipe-to-dismiss is blocked once anything is entered
+- Finishing a workout shows an error and keeps the session if saving fails
+- Nutrition jumps to today when the tab is reopened on a new day
+
 ## [1.1.0] - 2026-02-18
 
 ### Added

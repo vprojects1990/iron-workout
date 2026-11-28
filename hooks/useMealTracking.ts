@@ -3,7 +3,7 @@ import { db } from '@/db';
 import { mealTargets, mealLogs } from '@/db/schema';
 import type { MealTarget, MealLog } from '@/db/schema';
 import { eq, and, gte, lte, sql } from 'drizzle-orm';
-import { formatDateKey, getWeekdaysOfWeek, isFutureDate } from '@/utils/mealDates';
+import { formatDateKey, getDaysOfWeek, isFutureDate } from '@/utils/mealDates';
 import { deleteMealPhoto } from '@/utils/mealImage';
 import * as Crypto from 'expo-crypto';
 
@@ -110,9 +110,9 @@ export function useMealTracking(selectedDate: string, weekOffset: number = 0) {
 
   const fetchWeekSummary = useCallback(async () => {
     try {
-      const weekdays = getWeekdaysOfWeek(weekOffset);
-      const mondayKey = formatDateKey(weekdays[0]);
-      const fridayKey = formatDateKey(weekdays[4]);
+      const weekDays = getDaysOfWeek(weekOffset);
+      const mondayKey = formatDateKey(weekDays[0]);
+      const sundayKey = formatDateKey(weekDays[6]);
 
       const result = await db
         .select({
@@ -121,13 +121,13 @@ export function useMealTracking(selectedDate: string, weekOffset: number = 0) {
           mealCount: sql<number>`COUNT(*)`,
         })
         .from(mealLogs)
-        .where(and(gte(mealLogs.date, mondayKey), lte(mealLogs.date, fridayKey)))
+        .where(and(gte(mealLogs.date, mondayKey), lte(mealLogs.date, sundayKey)))
         .groupBy(mealLogs.date);
 
       const resultMap = new Map(result.map(r => [r.date, r]));
       const targetCals = targets?.calories ?? 2000;
 
-      const summary: WeekDaySummary[] = weekdays.map(day => {
+      const summary: WeekDaySummary[] = weekDays.map(day => {
         const dateKey = formatDateKey(day);
         const data = resultMap.get(dateKey);
         const totalCalories = data?.totalCalories ?? 0;

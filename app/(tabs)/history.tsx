@@ -133,7 +133,7 @@ export default function HistoryScreen() {
   }, [deleteWorkoutSession, refetch, refetchDashboard]);
 
   const renderHistoryItem = useCallback(({ item }: { item: WorkoutHistoryItem }) => (
-    <SwipeableRow onDelete={() => handleDeleteSession(item.id)}>
+    <SwipeableRow onDelete={() => handleDeleteSession(item.id)} deleteLabel="Delete workout" itemId={item.id}>
       <HistoryCard
         item={item}
         weightUnit={settings.weightUnit}

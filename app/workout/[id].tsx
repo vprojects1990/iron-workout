@@ -13,7 +13,7 @@ import { eq } from 'drizzle-orm';
 import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import { Audio } from 'expo-av';
-import { Card, Button, SegmentedControl, SwipeableRow } from '@/components/ui';
+import { Card, Button, SegmentedControl } from '@/components/ui';
 import { Typography } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
 
@@ -185,8 +185,26 @@ export default function ActiveWorkoutScreen() {
   };
 
   const handleRemoveExercise = (exerciseId: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    contextRemoveExercise(exerciseId);
+    const exercise = activeWorkout?.exercises.find(e => e.id === exerciseId);
+    const logged = exercise?.sets.filter(s => s.completed).length ?? 0;
+    Alert.alert(
+      `Remove ${exercise?.name ?? 'exercise'}?`,
+      logged > 0
+        ? `${logged} logged ${logged === 1 ? 'set' : 'sets'} will be removed from this workout.`
+        : 'It will be removed from this workout.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Remove',
+          style: 'destructive',
+          onPress: () => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            setActiveExerciseMenu(null);
+            contextRemoveExercise(exerciseId);
+          },
+        },
+      ]
+    );
   };
 
   const handleAddSet = (exerciseId: string) => {
@@ -218,10 +236,30 @@ export default function ActiveWorkoutScreen() {
     startRestTimer(effectiveRestSeconds);
   };
 
-  const handleCompleteWorkout = async () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    await contextCompleteWorkout();
-    setIsComplete(true);
+  const finishWorkout = async () => {
+    try {
+      await contextCompleteWorkout();
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setIsComplete(true);
+    } catch (e) {
+      if (__DEV__) console.error('Error finishing workout:', e);
+      Alert.alert('Couldn\'t finish workout', 'Your sets are still saved. Try Finish again.');
+    }
+  };
+
+  const handleCompleteWorkout = () => {
+    const sets = activeWorkout?.exercises.flatMap(e => e.sets) ?? [];
+    const done = sets.filter(s => s.completed).length;
+    const remaining = sets.length - done;
+    const message = done === 0
+      ? 'No sets have been logged yet.'
+      : remaining > 0
+        ? `${remaining} ${remaining === 1 ? 'set hasn\'t' : 'sets haven\'t'} been logged.`
+        : `${done} ${done === 1 ? 'set' : 'sets'} logged.`;
+    Alert.alert('Finish Workout?', message, [
+      { text: 'Keep Going', style: 'cancel' },
+      { text: 'Finish', onPress: () => void finishWorkout() },
+    ]);
   };
 
   const handleUpdateExerciseSettings = (
@@ -331,7 +369,6 @@ export default function ActiveWorkoutScreen() {
               exercise={exercise}
               weightUnit={weightUnit}
               colors={colors}
-              onRemoveExercise={() => handleRemoveExercise(exercise.id)}
               onAddSet={() => handleAddSet(exercise.id)}
               onRemoveSet={(setNumber) => handleRemoveSet(exercise.id, setNumber)}
               onCompleteSet={(setNumber, reps, weight, effectiveWeightUnit) =>
@@ -424,10 +461,18 @@ export default function ActiveWorkoutScreen() {
             </View>
 
             <Button
+              title="Remove Exercise"
+              onPress={() => activeExerciseMenu && handleRemoveExercise(activeExerciseMenu)}
+              variant="ghost"
+              textStyle={{ color: colors.error }}
+              style={{ marginTop: Spacing.sm }}
+            />
+
+            <Button
               title="Done"
               onPress={() => setActiveExerciseMenu(null)}
               variant="primary"
-              style={{ marginTop: Spacing.lg }}
+              style={{ marginTop: Spacing.sm }}
             />
           </Pressable>
         </Pressable>
@@ -440,7 +485,6 @@ function ExerciseCard({
   exercise,
   weightUnit,
   colors,
-  onRemoveExercise,
   onAddSet,
   onRemoveSet,
   onCompleteSet,
@@ -449,7 +493,6 @@ function ExerciseCard({
   exercise: WorkoutExercise;
   weightUnit: WeightUnit;
   colors: ReturnType<typeof useColors>;
-  onRemoveExercise: () => void;
   onAddSet: () => void;
   onRemoveSet: (setNumber: number) => void;
   onCompleteSet: (setNumber: number, reps: number, weight: number, effectiveWeightUnit: WeightUnit) => void;
@@ -458,8 +501,7 @@ function ExerciseCard({
   const effectiveWeightUnit = exercise.settings.weightUnitOverride ?? weightUnit;
 
   return (
-    <SwipeableRow onDelete={onRemoveExercise}>
-      <Card variant="filled" style={styles.exerciseCard} padding="md">
+    <Card variant="filled" style={styles.exerciseCard} padding="md">
         <View style={styles.exerciseHeader}>
           <View style={styles.exerciseInfo}>
             <Text style={[styles.exerciseName, { color: colors.text }]}>{exercise.name}</Text>
@@ -496,8 +538,7 @@ function ExerciseCard({
             <Text style={[styles.addSetText, { color: colors.primary }]}>+ Add Set</Text>
           </Pressable>
         </View>
-      </Card>
-    </SwipeableRow>
+    </Card>
   );
 }
 

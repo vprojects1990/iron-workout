@@ -124,6 +124,7 @@ function SplitContainer({
             <SwipeableRow
               key={template.id}
               onDelete={() => onDeleteTemplate(template.id)}
+              deleteLabel={`Delete ${template.name}`}
             >
               <TemplateCard template={template} />
             </SwipeableRow>
@@ -165,7 +166,7 @@ export default function WorkoutScreen() {
       refetchDashboard();
     } catch (e) {
       Alert.alert('Error', 'Failed to delete split. Please try again.');
-      console.error('Error deleting split:', e);
+      if (__DEV__) console.error('Error deleting split:', e);
     }
   };
 
@@ -176,7 +177,7 @@ export default function WorkoutScreen() {
       refetchDashboard();
     } catch (e) {
       Alert.alert('Error', 'Failed to delete workout. Please try again.');
-      console.error('Error deleting template:', e);
+      if (__DEV__) console.error('Error deleting template:', e);
     }
   };
 
@@ -326,6 +327,7 @@ export default function WorkoutScreen() {
             <SwipeableRow
               key={template.id}
               onDelete={() => handleDeleteTemplate(template.id)}
+              deleteLabel={`Delete ${template.name}`}
             >
               <TemplateCard template={template} />
             </SwipeableRow>

@@ -1,12 +1,6 @@
 /**
- * Weekday-aware date utilities for meal tracking (Mon-Fri only).
+ * Date utilities for meal tracking (Mon–Sun weeks).
  */
-
-/** Returns true if the date falls on Monday–Friday. */
-export function isWeekday(date: Date): boolean {
-  const day = date.getDay();
-  return day >= 1 && day <= 5;
-}
 
 /** Formats a date as 'YYYY-MM-DD' for use as a DB key. */
 export function formatDateKey(date: Date): string {
@@ -35,16 +29,16 @@ export function isFutureDate(date: Date): boolean {
   return target.getTime() > today.getTime();
 }
 
-/** Returns true if a meal can be logged for this date (weekday and not future). */
+/** Returns true if a meal can be logged for this date (any day up to today). */
 export function canLogMeal(date: Date): boolean {
-  return isWeekday(date) && !isFutureDate(date);
+  return !isFutureDate(date);
 }
 
 /**
- * Returns the Mon–Fri dates for a week relative to the current week.
+ * Returns the Mon–Sun dates for a week relative to the current week.
  * @param weekOffset 0 = current week, -1 = last week, etc.
  */
-export function getWeekdaysOfWeek(weekOffset: number): Date[] {
+export function getDaysOfWeek(weekOffset: number): Date[] {
   const now = new Date();
   now.setHours(0, 0, 0, 0);
 
@@ -55,7 +49,7 @@ export function getWeekdaysOfWeek(weekOffset: number): Date[] {
   monday.setDate(now.getDate() + diffToMonday + weekOffset * 7);
 
   const days: Date[] = [];
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 7; i++) {
     const d = new Date(monday);
     d.setDate(monday.getDate() + i);
     days.push(d);

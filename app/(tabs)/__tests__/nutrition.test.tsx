@@ -104,7 +104,7 @@ describe('NutritionScreen', () => {
   it('renders the DaySelector', () => {
     const { getAllByTestId } = render(<NutritionScreen />);
     const dayButtons = getAllByTestId(/^day-button-/);
-    expect(dayButtons).toHaveLength(5);
+    expect(dayButtons).toHaveLength(7);
   });
 
   it('renders MacroRings with labels', () => {

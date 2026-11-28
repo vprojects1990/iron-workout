@@ -51,7 +51,7 @@ function useRecentSessions(limit: number = 5) {
           }))
       );
     } catch (e) {
-      console.error('Failed to fetch recent sessions:', e);
+      if (__DEV__) console.error('Failed to fetch recent sessions:', e);
     } finally {
       setLoading(false);
     }
@@ -526,7 +526,14 @@ export default function InsightsScreen() {
             hasDropdown
           />
           <FilterTab
-            label={filterMode === 'session' && selectedSessionId ? 'Recent Session' : 'Recent Session'}
+            label={(() => {
+              const session = filterMode === 'session' && selectedSessionId
+                ? recentSessions.find(sess => sess.id === selectedSessionId)
+                : undefined;
+              return session
+                ? `${session.templateName} · ${formatShortDate(session.completedAt)}`
+                : 'Recent Session';
+            })()}
             active={filterMode === 'session'}
             onPress={() => handleFilterModeChange('session')}
             hasDropdown
