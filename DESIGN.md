@@ -1,0 +1,288 @@
+---
+name: Gym Track
+description: A personal iPhone training and nutrition log, native iOS with a light brand touch.
+colors:
+  ink-navy: "#1A1A2E"
+  effort-coral: "#E94560"
+  done-mint: "#06D6A0"
+  warning-amber: "#FF9500"
+  error-coral-dark: "#FF6B6B"
+  streak-flame-dark: "#FFD60A"
+  canvas: "#F8F9FA"
+  surface: "#FFFFFF"
+  fill: "#F2F2F7"
+  separator: "#E5E5EA"
+  text-secondary: "#3C3C43"
+  text-tertiary: "#6C6C70"
+  text-quaternary: "#8E8E93"
+  canvas-dark: "#0F0F14"
+  surface-dark: "#1A1A24"
+  surface-elevated-dark: "#252530"
+  border-dark: "#38383A"
+typography:
+  display:
+    fontFamily: "DM Sans, -apple-system, system-ui, sans-serif"
+    fontSize: "34px"
+    fontWeight: 700
+    lineHeight: "41px"
+    letterSpacing: "0.37px"
+  headline:
+    fontFamily: "DM Sans, -apple-system, system-ui, sans-serif"
+    fontSize: "22px"
+    fontWeight: 700
+    lineHeight: "28px"
+    letterSpacing: "0.35px"
+  title:
+    fontFamily: "DM Sans, -apple-system, system-ui, sans-serif"
+    fontSize: "17px"
+    fontWeight: 600
+    lineHeight: "22px"
+    letterSpacing: "-0.41px"
+  body:
+    fontFamily: "DM Sans, -apple-system, system-ui, sans-serif"
+    fontSize: "17px"
+    fontWeight: 400
+    lineHeight: "22px"
+    letterSpacing: "-0.41px"
+  footnote:
+    fontFamily: "DM Sans, -apple-system, system-ui, sans-serif"
+    fontSize: "13px"
+    fontWeight: 400
+    lineHeight: "18px"
+    letterSpacing: "-0.08px"
+  label:
+    fontFamily: "DM Sans, -apple-system, system-ui, sans-serif"
+    fontSize: "12px"
+    fontWeight: 500
+    lineHeight: "16px"
+    letterSpacing: "0.5px"
+  numeric:
+    fontFamily: "Space Mono, ui-monospace, monospace"
+    fontSize: "24px"
+    fontWeight: 500
+    lineHeight: "32px"
+    fontFeature: "tnum"
+  timer:
+    fontFamily: "Space Mono, ui-monospace, monospace"
+    fontSize: "64px"
+    fontWeight: 700
+    lineHeight: "72px"
+    letterSpacing: "-1px"
+    fontFeature: "tnum"
+rounded:
+  xs: "4px"
+  small: "6px"
+  medium: "8px"
+  large: "12px"
+  xl: "16px"
+  xxl: "20px"
+  full: "9999px"
+spacing:
+  xxs: "2px"
+  xs: "4px"
+  sm: "8px"
+  md: "12px"
+  lg: "16px"
+  xl: "20px"
+  xxl: "24px"
+  xxxl: "32px"
+  section: "40px"
+  screen: "48px"
+components:
+  button-primary:
+    backgroundColor: "{colors.ink-navy}"
+    textColor: "{colors.surface}"
+    typography: "{typography.title}"
+    rounded: "{rounded.large}"
+    height: "50px"
+    padding: "0 20px"
+  button-secondary:
+    backgroundColor: "{colors.fill}"
+    textColor: "{colors.ink-navy}"
+    typography: "{typography.title}"
+    rounded: "{rounded.large}"
+    height: "50px"
+    padding: "0 20px"
+  button-ghost:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink-navy}"
+    typography: "{typography.title}"
+    rounded: "{rounded.large}"
+    height: "50px"
+    padding: "0 20px"
+  button-small:
+    rounded: "{rounded.medium}"
+    height: "36px"
+    padding: "0 12px"
+  card:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.large}"
+    padding: "16px"
+  input:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink-navy}"
+    typography: "{typography.body}"
+    rounded: "{rounded.medium}"
+    height: "44px"
+    padding: "12px"
+  set-input:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink-navy}"
+    typography: "{typography.numeric}"
+    rounded: "{rounded.medium}"
+    height: "44px"
+  badge:
+    textColor: "{colors.surface}"
+    rounded: "{rounded.xs}"
+    padding: "2px 4px"
+---
+
+# Design System: Gym Track
+
+## Overview
+
+**Creative North Star: "The Training Log"**
+
+Gym Track is a notebook you keep at the gym, not a hype machine. Its job is to take a number (reps, weight, a meal) in a couple of seconds and give it back later in a form you can read. Surfaces are calm and factual. Numbers carry the weight of the page, and colour only shows up to say something: a set is done, a PR was hit, rest is counting down.
+
+The visual stance is **native iOS, lightly branded**. Structure, navigation and controls behave like an Apple app: a bottom tab bar for the four sections (Workout, History, Nutrition, Insights), stacks for drilling in, sheets for focused tasks, and system haptics. The brand only lives in a few precise places: the coral tint, DM Sans for text, Space Mono for logged numbers, and the navy ink that replaces pure black.
+
+The component feel is **crisp and minimal**: hairline separators, flat surfaces, grouped lists before bespoke cards. The log should read clearly at arm's length, so hierarchy comes from size and weight, not from boxes and shadows. Generic fitness-app hype, web-ported UI and dense spreadsheet tables are all explicit anti-references.
+
+**Key Characteristics:**
+- Numbers are the hero: tabular, monospaced, large where they're logged.
+- Colour is a state signal, never decoration.
+- Native iOS structure; brand in tint, type and ink only.
+- Flat, hairline-separated surfaces over floating cards.
+- Light and Dark Mode are both first-class.
+
+## Colors
+
+A cool, near-neutral canvas carrying one warm signal colour (coral) and one completion colour (mint).
+
+### Primary
+- **Ink Navy** (`ink-navy`): the ink of the light theme. Primary text, primary buttons and structural emphasis all use it in place of pure black, which gives the light UI its slightly blue, printed feel.
+- **Effort Coral** (`effort-coral`): the app's tint in both modes. Tab-bar selection, links, the rest timer, PR badges and the main call to action in dark mode. It marks effort and achievement.
+
+### Secondary
+- **Done Mint** (`done-mint`): completion. Completed sets (a faint mint wash on the row, a mint number and a mint check badge) and positive progress. It is the second most used colour in the code after primary.
+
+### Tertiary
+- **Warning Amber** (`warning-amber`): warnings, and the light-mode streak flame.
+- **Streak Flame** (`streak-flame-dark`): the dark-mode streak flame.
+- **Error Coral, dark** (`error-coral-dark`): the error colour in dark mode.
+
+### Neutral
+- **Canvas** (`canvas`) / **Canvas, dark** (`canvas-dark`): the screen background. The dark canvas is a near-black with a faint blue tint.
+- **Surface** (`surface`) / **Surface, dark** (`surface-dark`): cards, inputs and grouped rows.
+- **Elevated Surface, dark** (`surface-elevated-dark`): raised rows and secondary buttons in dark mode.
+- **Fill** (`fill`): secondary-button background and tinted wells (iOS systemGray6).
+- **Separator** (`separator`) / **Border, dark** (`border-dark`): hairlines and input outlines.
+- **Text Secondary / Tertiary / Quaternary** (`text-secondary`, `text-tertiary`, `text-quaternary`): supporting text, from labels down to placeholders. In dark mode these are white at 92%, 60% and 30% opacity (`Colors.ts`).
+
+The iOS system palette (`systemBlue`, `systemGreen` and the rest) is still defined in `constants/Colors.ts` for compatibility. Treat it as legacy, not as brand.
+
+### Named Rules
+**The Signal Rule.** Colour means state. Coral is effort or achievement, mint is done, amber is warning. If a colour on screen isn't saying one of those things, it should be neutral.
+
+**The Ink Rule.** Text is never pure black. Light-mode text is Ink Navy, and dark-mode text is white with a tiered opacity.
+
+## Typography
+
+**Display / Body Font:** DM Sans (Regular, Medium, SemiBold, Bold), bundled in `assets/fonts/`.
+**Numeric Font:** Space Mono Regular, with tabular figures.
+
+**Character:** a friendly geometric sans for everything you read, plus a typewriter mono for everything you log. The mono is what makes it feel like a training log: weights, reps and timers look like entries, not like UI.
+
+### Hierarchy
+The scale mirrors the iOS text styles one for one (`constants/Typography.ts`):
+- **Display** (Bold 700, 34/41): large screen titles.
+- **Headline** (Bold 700, 22/28): section titles (iOS Title 2). Title 1 (28/34) and Title 3 (20/25, SemiBold) sit either side.
+- **Title** (SemiBold 600, 17/22): card titles, list headers, exercise names, button labels.
+- **Body** (Regular 400, 17/22): default text and inputs. Callout (16) and Subhead (15) step down from here.
+- **Footnote** (Regular 400, 13/18): supporting text and error messages.
+- **Label** (Medium 500, 12/16, +0.5 tracking, UPPERCASE): stat labels under numbers.
+- **Numeric** (Space Mono, 24/32, tabular): weight and rep inputs. The small version is 16/20.
+- **Timer** (Space Mono Bold, 64/72, -1 tracking, tabular): the rest timer.
+- Stat values (DM Sans Bold, tabular, at 48, 28 or 20) are used for dashboard figures and streak counts.
+
+The floor is Caption 2 at 11 pt.
+
+### Named Rules
+**The Logged-Number Rule.** Any number the user entered or will enter (weight, reps, time remaining) uses Space Mono with tabular figures. Any number the app computed for display (stats, streaks) uses DM Sans Bold, also tabular.
+
+## Layout
+
+Everything sits on a 4 pt grid (2, 4, 8, 12, 16, 20, 24, 32, plus 40 between sections and 48 at screen scale). Screens have 16 pt of horizontal padding and 20 pt vertically. Cards have 16 pt of internal padding and 12 pt gaps between them, and sections are 24 pt apart. The minimum tap target and row height is 44 pt, and buttons are 50 pt tall (36 small, 56 large). Content is capped at 428 pt wide, and the app is portrait only. Sizes are fixed in points today: Dynamic Type is not wired up (see drift below).
+
+## Elevation & Depth
+
+The intended model is **flat with hairlines**: depth comes from tonal steps (canvas, then surface, then elevated surface) and 1 pt separators, not from shadows. The one place translucency is earned is behind the rest timer, where a system blur (dark tint) dims the workout underneath while you rest.
+
+A shadow scale exists in `constants/Shadows.ts` (xs through xl, black at 4–16% opacity). Today it is applied to buttons and default cards. Under the crisp-and-minimal direction, that counts as drift, not doctrine.
+
+### Named Rules
+**The Flat-By-Default Rule.** Surfaces are flat at rest. Use a tonal step or a hairline before you reach for a shadow. The blur behind the rest timer is the one sanctioned material.
+
+## Shapes
+
+Corners are gently rounded and consistent: 8 pt for inputs, small buttons and set rows; 12 pt for buttons and cards; 16 pt for sheets and large containers. Badges use 4 pt. Circles are used only for status marks: the 36 pt complete button and the 28 pt check badge on a done set. Borders are 1 pt hairlines, and an input's border thickens to 1.5 pt when focused or in error.
+
+## Components
+
+### Buttons
+Quiet and solid, with feedback carried by motion and haptics, not colour shifts.
+- **Shape:** gently rounded (12 pt). Small buttons use 8 pt.
+- **Primary:** Ink Navy fill with white SemiBold 17 label, 50 pt tall with 20 pt side padding. In dark mode the fill becomes Effort Coral.
+- **Press:** scales to 0.95, overshoots to 1.02 and settles (a spring), with a medium haptic. Destructive buttons fire a warning haptic.
+- **Secondary:** Fill background with an Ink Navy label. **Ghost:** transparent with an Ink Navy label. **Outline:** a 1 pt primary border. **Destructive:** error fill with a white label.
+- **Disabled:** separator-grey fill with a tertiary-grey label.
+
+### Cards / Containers
+- **Corner Style:** 12 pt.
+- **Background:** Surface. The filled variant uses Fill.
+- **Border:** the outline variant uses a 1 pt Separator hairline, which is the preferred variant under the flat rule.
+- **Internal Padding:** 16 pt (8 small, 20 large).
+- **Press:** tappable cards spring to 0.97 with a light haptic.
+
+### Inputs / Fields
+- **Style:** Surface background, 1 pt Separator border, 8 pt corners, 44 pt tall, 12 pt padding, Body type.
+- **Focus:** the border animates to 1.5 pt over 150 ms.
+- **Error:** the border turns to the error colour, with a Footnote error message below.
+- In dark mode the input background is a translucent grey fill rather than a solid surface.
+
+### Navigation
+The standard expo-router bottom tab bar with four tabs: Workout, History, Nutrition, Insights. Selected icons use Effort Coral and unselected ones are 8E8E93 grey. Icons are FontAwesome today. Settings and Feedback open as stack screens from Workout.
+
+### Set Row (signature)
+The heart of the app. A row has the set number, a Space Mono weight input and a reps input (each 44 pt, 8 pt corners, input background), and a 36 pt circular complete button in the exercise's accent colour. When a set is completed, the row switches to a faint mint wash, the number turns mint, a 28 pt mint check badge springs in, and a success haptic fires.
+
+### Rest Timer (signature)
+A dark system blur over the workout, a 64 pt Space Mono countdown, and coral accents. It plays a sound when the rest period ends.
+
+### Badge
+A small 4 pt-cornered pill with 2/4 pt padding and SemiBold 11 pt text. It comes in primary, success, warning, error, teal and neutral (Fill) variants.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** use iOS-native structure: the tab bar for top-level sections, push for drill-down, sheets for self-contained tasks, and system haptics on every commit action.
+- **Do** keep every tappable control at 44 pt or larger (`Layout.listItemMinHeight`).
+- **Do** set logged numbers in Space Mono with tabular figures, and make them the largest thing in their row.
+- **Do** use Done Mint only for completion, and Effort Coral only for the tint, effort and PRs.
+- **Do** separate content with a tonal step or a 1 pt hairline before you reach for a shadow.
+- **Do** design and check both Light and Dark Mode for every screen.
+
+### Don't:
+- **Don't** use generic fitness-app hype: neon gradients, aggressive imagery or motivational slogans.
+- **Don't** port web UI: Bootstrap-style cards, web-shaped buttons, hover affordances, or custom navigation in place of iOS patterns.
+- **Don't** build dense spreadsheet tables of tiny numbers. Each logged value gets room and hierarchy.
+- **Don't** use pure black text, or use colour as decoration.
+- **Don't** use the unused muscle-group colours (`muscleChest` and the rest in `Colors.ts`) as general accents. They are a palette for muscle tags only.
+
+### Known drift (recorded 2026-11-28, not yet fixed)
+- **Primary flips hue between modes.** `primary` is Ink Navy in light mode and Effort Coral in dark, so primary buttons change colour with the appearance.
+- **Error and accent share a colour.** In light mode, `error` is the same `#E94560` as the accent and PR badge, so an error looks like an achievement.
+- **The icons aren't SF Symbols.** The tab bar and UI use FontAwesome (the Expo vector-icons package), where iOS convention is SF Symbols.
+- **Shadows are on buttons and default cards.** That contradicts the Flat-By-Default rule.
+- **Type sizes are fixed.** Text styles are hard-coded point sizes in DM Sans, so they don't follow Dynamic Type.
