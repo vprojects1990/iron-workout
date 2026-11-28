@@ -1,22 +1,29 @@
 import { useState, useEffect, useRef } from 'react';
-import { StyleSheet, ScrollView, Pressable, TextInput, Modal, KeyboardAvoidingView, Platform, View as RNView, Alert } from 'react-native';
+import { StyleSheet, ScrollView, Pressable, Modal, KeyboardAvoidingView, View as RNView, Alert } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, View, useColors } from '@/components/Themed';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTemplateExercises } from '@/hooks/useWorkoutTemplates';
-import { ExercisePickerModal, EQUIPMENT_LABELS } from '@/components/workout';
-import { useSettings, convertWeight, convertToKg, WeightUnit } from '@/hooks/useSettings';
-import { useActiveWorkoutContext, WorkoutExercise, SetData } from '@/contexts/ActiveWorkoutContext';
+import { ExercisePickerModal, ExerciseCard, RestBar } from '@/components/workout';
+import { useSettings, convertToKg, WeightUnit } from '@/hooks/useSettings';
+import { useActiveWorkoutContext, WorkoutExercise } from '@/contexts/ActiveWorkoutContext';
 import { Ionicons } from '@expo/vector-icons';
 import { db } from '@/db';
 import { workoutTemplates } from '@/db/schema';
+import { fetchLastSessionSets } from '@/db/queries';
 import { eq } from 'drizzle-orm';
-import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import { Audio } from 'expo-av';
-import { Card, Button, SegmentedControl } from '@/components/ui';
-import { Typography } from '@/constants/Typography';
+import { Button, SegmentedControl } from '@/components/ui';
+import { Typography, TextStyles } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
 
+/** Route id used by "Start Empty Workout": a session with no template. */
+const EMPTY_WORKOUT_ID = 'empty';
+
+const REST_OPTIONS = [60, 90, 120, 180];
+
+type PreviousSets = Map<string, { weight: number; reps: number }[]>;
 
 function formatTime(seconds: number): string {
   const mins = Math.floor(seconds / 60);
@@ -24,14 +31,20 @@ function formatTime(seconds: number): string {
   return mins + ':' + secs.toString().padStart(2, '0');
 }
 
+function newSetId(index: number) {
+  return `pending-${Date.now()}-${index}-${Math.random().toString(36).substring(2, 7)}`;
+}
+
 export default function ActiveWorkoutScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const isEmptyWorkout = id === EMPTY_WORKOUT_ID;
+  const templateId = isEmptyWorkout ? null : id || null;
   const router = useRouter();
   const colors = useColors();
-  const { exercises: templateExercises, loading: exercisesLoading } = useTemplateExercises(id || null);
+  const insets = useSafeAreaInsets();
+  const { exercises: templateExercises, loading: exercisesLoading } = useTemplateExercises(templateId);
   const { settings } = useSettings();
 
-  // Use context for persistent workout state
   const {
     activeWorkout,
     hasActiveWorkout,
@@ -49,119 +62,145 @@ export default function ActiveWorkoutScreen() {
     abandonWorkout,
     startRestTimer,
     dismissRestTimer,
+    adjustRestTimer,
   } = useActiveWorkoutContext();
 
-  // Local UI state only
   const [isComplete, setIsComplete] = useState(false);
-  const [showRestOverlay, setShowRestOverlay] = useState(false);
   const [showExercisePicker, setShowExercisePicker] = useState(false);
   const [activeExerciseMenu, setActiveExerciseMenu] = useState<string | null>(null);
   const [initialized, setInitialized] = useState(false);
+  const [summary, setSummary] = useState<{ exercises: number; sets: number; seconds: number } | null>(null);
+  const [previousSets, setPreviousSets] = useState<PreviousSets>(new Map());
+  const startingRef = useRef(false);
+  const conflictShownRef = useRef(false);
 
-  const templateNameRef = useRef<string>('Workout');
   const soundRef = useRef<Audio.Sound | null>(null);
-
   const weightUnit = settings.weightUnit as WeightUnit;
   const defaultRestSeconds = settings.defaultRestSeconds;
 
-  // Fetch template name
+  // Initialize the workout (template or empty) unless one is already active
   useEffect(() => {
-    if (!id) return;
+    if (contextLoading || initialized) return;
+    if (!isEmptyWorkout && exercisesLoading) return;
 
-    async function fetchTemplateName() {
-      const result = await db
-        .select({ name: workoutTemplates.name })
-        .from(workoutTemplates)
-        .where(eq(workoutTemplates.id, id))
-        .limit(1);
-
-      if (result[0]) {
-        templateNameRef.current = result[0].name;
-      }
-    }
-
-    fetchTemplateName();
-  }, [id]);
-
-  // Initialize workout if not already active
-  useEffect(() => {
-    if (contextLoading || exercisesLoading || initialized) return;
-
-    // If there's already an active workout for this template, don't re-initialize
-    if (hasActiveWorkout && activeWorkout?.templateId === id) {
-      setInitialized(true);
-      return;
-    }
-
-    // If there's an active workout for a different template, just show it
     if (hasActiveWorkout) {
       setInitialized(true);
+      // A different workout is already running: say so instead of silently showing it
+      const runningOther = activeWorkout && activeWorkout.templateId !== templateId;
+      if (runningOther && !conflictShownRef.current) {
+        conflictShownRef.current = true;
+        Alert.alert(
+          `${activeWorkout.templateName} is in progress`,
+          'Finish or discard it before starting another workout.',
+          [
+            { text: `Resume ${activeWorkout.templateName}`, style: 'cancel' },
+            {
+              text: 'Discard and Start New',
+              style: 'destructive',
+              onPress: async () => {
+                try {
+                  await abandonWorkout();
+                  startingRef.current = false;
+                  setInitialized(false);
+                } catch (e) {
+                  if (__DEV__) console.error('Failed to discard workout:', e);
+                  Alert.alert('Couldn’t discard workout', 'Please try again.');
+                }
+              },
+            },
+          ]
+        );
+      }
       return;
     }
 
-    // Start a new workout
-    if (templateExercises.length > 0) {
-      const initialExercises: WorkoutExercise[] = templateExercises.map(ex => ({
-        id: `${ex.exerciseId}-${Date.now()}-${Math.random()}`,
-        exerciseId: ex.exerciseId,
-        name: ex.name,
-        equipment: ex.equipment,
-        sets: [{
-          id: `pending-${Date.now()}`,
-          setNumber: 1,
-          reps: null,
-          weight: null,
-          completed: false,
-          dbSynced: false,
-        }],
-        settings: { restSecondsOverride: null, weightUnitOverride: null },
-      }));
+    // Guard against the effect re-running while the session is being created
+    if (startingRef.current) return;
+    startingRef.current = true;
 
-      startWorkout(id || null, templateNameRef.current, initialExercises);
-      setInitialized(true);
+    const init = async () => {
+      try {
+        if (isEmptyWorkout || !templateId) {
+          await startWorkout(null, 'Empty Workout', []);
+        } else {
+          const nameRow = await db
+            .select({ name: workoutTemplates.name })
+            .from(workoutTemplates)
+            .where(eq(workoutTemplates.id, templateId))
+            .limit(1);
+          // Start each exercise with as many sets as last time (at least one)
+          const previous = fetchLastSessionSets(templateExercises.map(ex => ex.exerciseId));
+          setPreviousSets(previous);
+          const initialExercises: WorkoutExercise[] = templateExercises.map((ex, exIndex) => {
+            const setCount = Math.max(1, previous.get(ex.exerciseId)?.length ?? 0);
+            return {
+              id: `${ex.exerciseId}-${Date.now()}-${exIndex}`,
+              exerciseId: ex.exerciseId,
+              name: ex.name,
+              equipment: ex.equipment,
+              sets: Array.from({ length: setCount }, (_, i) => ({
+                id: newSetId(exIndex * 100 + i),
+                setNumber: i + 1,
+                reps: null,
+                weight: null,
+                completed: false,
+                dbSynced: false,
+              })),
+              settings: { restSecondsOverride: null, weightUnitOverride: null },
+            };
+          });
+          await startWorkout(templateId, nameRow[0]?.name ?? 'Workout', initialExercises);
+        }
+        setInitialized(true);
+      } catch (e) {
+        startingRef.current = false;
+        if (__DEV__) console.error('Failed to start workout:', e);
+        Alert.alert('Couldn’t start workout', 'Please try again.');
+        router.back();
+      }
+    };
+    void init();
+  }, [contextLoading, exercisesLoading, initialized, hasActiveWorkout, activeWorkout, isEmptyWorkout, templateId, templateExercises, startWorkout, abandonWorkout, router]);
+
+  // Last session's sets per exercise, for placeholders and one-tap logging.
+  // Reloaded when the exercise list changes (e.g. an exercise is added mid-workout).
+  const sessionId = activeWorkout?.sessionId;
+  const exerciseIdsKey = activeWorkout?.exercises.map(e => e.exerciseId).join(',') ?? '';
+  useEffect(() => {
+    if (!sessionId || exerciseIdsKey === '') return;
+    try {
+      setPreviousSets(fetchLastSessionSets(exerciseIdsKey.split(','), sessionId));
+    } catch (e) {
+      if (__DEV__) console.error('Failed to load previous sets:', e);
     }
-  }, [contextLoading, exercisesLoading, initialized, hasActiveWorkout, activeWorkout, templateExercises, id, startWorkout]);
+  }, [exerciseIdsKey, sessionId]);
 
-  // Load sound effect
+  // Rest-complete sound
   useEffect(() => {
     const loadSound = async () => {
-      const { sound } = await Audio.Sound.createAsync(
-        require('@/assets/sounds/timer-complete.mp3')
-      );
+      const { sound } = await Audio.Sound.createAsync(require('@/assets/sounds/timer-complete.mp3'));
       soundRef.current = sound;
     };
-    loadSound();
+    void loadSound();
     return () => {
-      soundRef.current?.unloadAsync();
+      void soundRef.current?.unloadAsync();
     };
   }, []);
 
-  // Timer completion effect - play sound when rest timer hits 0
   useEffect(() => {
     if (restSeconds === 0) {
-      soundRef.current?.replayAsync();
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setShowRestOverlay(false);
+      void soundRef.current?.replayAsync();
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
   }, [restSeconds]);
 
-  // Show rest overlay when rest timer starts
-  useEffect(() => {
-    if (restSeconds !== null && restSeconds > 0) {
-      setShowRestOverlay(true);
-    }
-  }, [restSeconds]);
-
-  const handleCancel = () => {
+  const handleClose = () => {
     Alert.alert(
-      'Cancel Workout?',
-      'Your progress has been saved. You can resume later from the workout tab.',
+      'Leave Workout?',
+      'Your progress is saved. You can resume later from the Workout tab.',
       [
         { text: 'Keep Going', style: 'cancel' },
-        {
-          text: 'Save & Exit',
-          onPress: () => router.back(),
-        },
+        { text: 'Save & Exit', onPress: () => router.back() },
         {
           text: 'Discard',
           style: 'destructive',
@@ -175,12 +214,8 @@ export default function ActiveWorkoutScreen() {
   };
 
   const handleAddExercise = (exercise: { id: string; name: string; equipment: string; primaryMuscle: string }) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    contextAddExercise({
-      exerciseId: exercise.id,
-      name: exercise.name,
-      equipment: exercise.equipment,
-    });
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    contextAddExercise({ exerciseId: exercise.id, name: exercise.name, equipment: exercise.equipment });
     setShowExercisePicker(false);
   };
 
@@ -198,7 +233,7 @@ export default function ActiveWorkoutScreen() {
           text: 'Remove',
           style: 'destructive',
           onPress: () => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
             setActiveExerciseMenu(null);
             contextRemoveExercise(exerciseId);
           },
@@ -207,54 +242,45 @@ export default function ActiveWorkoutScreen() {
     );
   };
 
-  const handleAddSet = (exerciseId: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    contextAddSet(exerciseId);
-  };
-
-  const handleRemoveSet = (exerciseId: string, setNumber: number) => {
-    Haptics.selectionAsync();
-    contextRemoveSet(exerciseId, setNumber);
-  };
-
-  const handleCompleteSet = async (
-    exerciseId: string,
-    setNumber: number,
-    reps: number,
-    weight: number,
-    effectiveWeightUnit: WeightUnit
-  ) => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    const exercise = activeWorkout?.exercises.find(e => e.id === exerciseId);
-    const effectiveRestSeconds = exercise?.settings.restSecondsOverride ?? defaultRestSeconds;
-
-    // Convert to kg for storage
-    const weightInKg = convertToKg(weight, effectiveWeightUnit);
-    await contextCompleteSet(exerciseId, setNumber, reps, weightInKg);
-
-    // Start rest timer
-    startRestTimer(effectiveRestSeconds);
+  const handleCompleteSet = async (exercise: WorkoutExercise, setNumber: number, reps: number, weight: number) => {
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    const unit = exercise.settings.weightUnitOverride ?? weightUnit;
+    try {
+      await contextCompleteSet(exercise.id, setNumber, reps, convertToKg(weight, unit));
+      startRestTimer(exercise.settings.restSecondsOverride ?? defaultRestSeconds);
+    } catch (e) {
+      if (__DEV__) console.error('Failed to save set:', e);
+      Alert.alert('Couldn’t save set', 'Please try logging it again.');
+    }
   };
 
   const finishWorkout = async () => {
+    // Snapshot the summary first: completing clears the active workout
+    const exercises = activeWorkout?.exercises ?? [];
+    setSummary({
+      exercises: exercises.length,
+      sets: exercises.reduce((acc, ex) => acc + ex.sets.filter(s => s.completed).length, 0),
+      seconds: elapsedSeconds,
+    });
     try {
       await contextCompleteWorkout();
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setIsComplete(true);
     } catch (e) {
+      setSummary(null);
       if (__DEV__) console.error('Error finishing workout:', e);
-      Alert.alert('Couldn\'t finish workout', 'Your sets are still saved. Try Finish again.');
+      Alert.alert('Couldn’t finish workout', 'Your sets are still saved. Try Finish again.');
     }
   };
 
-  const handleCompleteWorkout = () => {
+  const handleFinish = () => {
     const sets = activeWorkout?.exercises.flatMap(e => e.sets) ?? [];
     const done = sets.filter(s => s.completed).length;
     const remaining = sets.length - done;
     const message = done === 0
       ? 'No sets have been logged yet.'
       : remaining > 0
-        ? `${remaining} ${remaining === 1 ? 'set hasn\'t' : 'sets haven\'t'} been logged.`
+        ? `${remaining} ${remaining === 1 ? 'set hasn’t' : 'sets haven’t'} been logged.`
         : `${done} ${done === 1 ? 'set' : 'sets'} logged.`;
     Alert.alert('Finish Workout?', message, [
       { text: 'Keep Going', style: 'cancel' },
@@ -262,218 +288,159 @@ export default function ActiveWorkoutScreen() {
     ]);
   };
 
-  const handleUpdateExerciseSettings = (
-    exerciseId: string,
-    settings: { restSecondsOverride?: number | null; weightUnitOverride?: WeightUnit | null }
-  ) => {
-    contextUpdateExerciseSettings(exerciseId, settings);
-  };
+  const menuExercise = activeWorkout?.exercises.find(e => e.id === activeExerciseMenu);
 
-  const getActiveExercise = () => activeWorkout?.exercises.find(e => e.id === activeExerciseMenu);
-
-  // Loading state
-  if (exercisesLoading || contextLoading || !initialized) {
+  if (!initialized || contextLoading) {
     return (
-      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
-        <Text style={{ color: colors.textSecondary }}>Loading...</Text>
+      <View style={[styles.centered, { backgroundColor: colors.background }]}>
+        <Text style={{ color: colors.textSecondary }}>Loading…</Text>
       </View>
     );
   }
 
-  // Complete state
-  if (isComplete) {
-    const completedSets = activeWorkout?.exercises.reduce(
-      (acc, ex) => acc + ex.sets.filter(s => s.completed).length,
-      0
-    ) ?? 0;
-
+  if (isComplete && summary) {
     return (
-      <View style={[styles.completeContainer, { backgroundColor: colors.background }]}>
-        <View style={[styles.completeIconContainer, { backgroundColor: colors.success + '20' }]}>
-          <Ionicons name="checkmark-circle" size={64} color={colors.success} />
+      <View style={[styles.centered, styles.completePadding, { backgroundColor: colors.background }]}>
+        <View style={[styles.completeIcon, { backgroundColor: colors.success + '20' }]}>
+          <Ionicons name="checkmark" size={48} color={colors.success} />
         </View>
-        <Text style={[styles.completeTitle, { color: colors.text }]}>Workout Complete!</Text>
-        <Text style={[styles.completeTime, { color: colors.textSecondary }]}>
-          Duration: {formatTime(elapsedSeconds)}
+        <Text style={[styles.completeTitle, { color: colors.text }]}>Workout Logged</Text>
+        <Text style={[styles.completeTime, { color: colors.text }]}>{formatTime(summary.seconds)}</Text>
+        <Text style={[styles.completeStats, { color: colors.textSecondary }]}>
+          {summary.exercises} {summary.exercises === 1 ? 'exercise' : 'exercises'} · {summary.sets} {summary.sets === 1 ? 'set' : 'sets'}
         </Text>
-        <Text style={[styles.completeStats, { color: colors.textTertiary }]}>
-          {activeWorkout?.exercises.length ?? 0} exercises · {completedSets} sets
-        </Text>
-        <Button
-          title="Done"
-          onPress={() => router.back()}
-          variant="primary"
-          size="lg"
-          style={styles.doneButton}
-        />
+        <Button title="Done" onPress={() => router.back()} variant="primary" size="lg" style={styles.doneButton} />
       </View>
     );
   }
 
-  // No active workout (shouldn't happen but handle gracefully)
   if (!activeWorkout) {
     return (
-      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
+      <View style={[styles.centered, { backgroundColor: colors.background }]}>
         <Text style={{ color: colors.textSecondary }}>No active workout</Text>
         <Button title="Go Back" onPress={() => router.back()} variant="secondary" style={{ marginTop: Spacing.lg }} />
       </View>
     );
   }
 
+  const showRestBar = restSeconds !== null && restSeconds > 0;
+  const restBarSpace = showRestBar ? 88 : 0;
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={[styles.header, { borderBottomColor: colors.separator }]}>
-        <Pressable onPress={handleCancel}>
-          <Text style={[styles.cancelText, { color: colors.error }]}>Cancel</Text>
+        <Pressable onPress={handleClose} style={styles.headerSide} accessibilityRole="button" accessibilityLabel="Leave workout">
+          <Text style={[styles.headerAction, { color: colors.tint }]}>Close</Text>
         </Pressable>
-        <View style={[styles.timerContainer, { backgroundColor: colors.backgroundSecondary }]}>
-          <Ionicons name="time-outline" size={16} color={colors.textSecondary} />
-          <Text style={[styles.timer, { color: colors.text }]}>{formatTime(elapsedSeconds)}</Text>
+        <View style={styles.headerCenter} accessible accessibilityLabel={`${activeWorkout.templateName}, ${formatTime(elapsedSeconds)} elapsed`}>
+          <Text style={[styles.headerTitle, { color: colors.text }]} numberOfLines={1}>{activeWorkout.templateName}</Text>
+          <Text style={[styles.headerTimer, { color: colors.textSecondary }]}>{formatTime(elapsedSeconds)}</Text>
         </View>
-        <Pressable onPress={handleCompleteWorkout}>
-          <Text style={[styles.finishText, { color: colors.success }]}>Finish</Text>
-        </Pressable>
+        <View style={styles.headerSide} />
       </View>
 
-      {restSeconds !== null && restSeconds > 0 && showRestOverlay && (
-        <Pressable style={styles.restOverlay} onPress={() => setShowRestOverlay(false)}>
-          <BlurView intensity={90} tint="dark" style={styles.restBlur}>
-            <RNView style={[styles.restCard, { backgroundColor: colors.cardElevated }]}>
-              <Text style={[styles.restTitle, { color: colors.textTertiary }]}>Rest Timer</Text>
-              <Text style={[styles.restTime, { color: colors.success }]}>{formatTime(restSeconds)}</Text>
-              <Text style={[styles.restTap, { color: colors.textTertiary }]}>Tap anywhere to dismiss</Text>
-            </RNView>
-          </BlurView>
-        </Pressable>
-      )}
-
-      {restSeconds !== null && restSeconds > 0 && !showRestOverlay && (
-        <Pressable
-          style={[styles.miniTimerBadge, { backgroundColor: colors.cardElevated }]}
-          onPress={() => setShowRestOverlay(true)}
+      <KeyboardAvoidingView behavior="padding" style={styles.flex} keyboardVerticalOffset={80}>
+        <ScrollView
+          style={styles.flex}
+          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + restBarSpace + Spacing.xxl }]}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
         >
-          <Ionicons name="timer-outline" size={16} color={colors.success} />
-          <Text style={[styles.miniTimerText, { color: colors.success }]}>{formatTime(restSeconds)}</Text>
-        </Pressable>
-      )}
+          {activeWorkout.exercises.length === 0 && (
+            <Text style={[styles.emptyHint, { color: colors.textSecondary }]}>
+              Add your first exercise to start logging.
+            </Text>
+          )}
 
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={{ flex: 1 }}
-        keyboardVerticalOffset={100}
-      >
-        <ScrollView style={styles.scrollView} keyboardShouldPersistTaps="handled">
           {activeWorkout.exercises.map(exercise => (
             <ExerciseCard
               key={exercise.id}
               exercise={exercise}
-              weightUnit={weightUnit}
-              colors={colors}
-              onAddSet={() => handleAddSet(exercise.id)}
-              onRemoveSet={(setNumber) => handleRemoveSet(exercise.id, setNumber)}
-              onCompleteSet={(setNumber, reps, weight, effectiveWeightUnit) =>
-                handleCompleteSet(exercise.id, setNumber, reps, weight, effectiveWeightUnit)
-              }
+              weightUnit={exercise.settings.weightUnitOverride ?? weightUnit}
+              previousSets={previousSets.get(exercise.exerciseId)}
+              onAddSet={() => {
+                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                contextAddSet(exercise.id);
+              }}
+              onRemoveSet={(setNumber) => {
+                void Haptics.selectionAsync();
+                contextRemoveSet(exercise.id, setNumber);
+              }}
+              onCompleteSet={(setNumber, reps, weight) => void handleCompleteSet(exercise, setNumber, reps, weight)}
               onOpenMenu={() => setActiveExerciseMenu(exercise.id)}
             />
           ))}
 
-          <Pressable
-            style={[styles.addExerciseButton, { backgroundColor: colors.primary + '15' }]}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              setShowExercisePicker(true);
-            }}
-          >
-            <Ionicons name="add-circle-outline" size={24} color={colors.primary} />
-            <Text style={[styles.addExerciseText, { color: colors.primary }]}>Add Exercise</Text>
-          </Pressable>
+          <Button
+            title="Add Exercise"
+            variant="secondary"
+            icon={<Ionicons name="add" size={20} color={colors.primary} />}
+            onPress={() => setShowExercisePicker(true)}
+            fullWidth
+          />
 
-          <View style={styles.bottomPadding} />
+          {activeWorkout.exercises.length > 0 && (
+            <Button title="Finish Workout" variant="primary" onPress={handleFinish} fullWidth style={styles.finishButton} />
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
 
-      {/* Exercise Picker Modal */}
+      {showRestBar && (
+        <RestBar
+          seconds={restSeconds}
+          onAdjust={adjustRestTimer}
+          onSkip={dismissRestTimer}
+          bottomInset={insets.bottom}
+        />
+      )}
+
       <ExercisePickerModal
         visible={showExercisePicker}
         onClose={() => setShowExercisePicker(false)}
         onSelect={handleAddExercise}
       />
 
-      {/* Exercise Settings Action Sheet */}
+      {/* Exercise options sheet */}
       <Modal
         visible={activeExerciseMenu !== null}
         animationType="slide"
-        transparent={true}
+        transparent
         onRequestClose={() => setActiveExerciseMenu(null)}
       >
-        <Pressable
-          style={styles.actionSheetOverlay}
-          onPress={() => setActiveExerciseMenu(null)}
-        >
+        <Pressable style={styles.sheetOverlay} onPress={() => setActiveExerciseMenu(null)} accessibilityLabel="Close options">
           <Pressable
-            style={[styles.actionSheet, { backgroundColor: colors.cardElevated }]}
+            style={[styles.sheet, { backgroundColor: colors.cardElevated, paddingBottom: insets.bottom + Spacing.lg }]}
             onPress={(e) => e.stopPropagation()}
           >
-            <View style={styles.actionSheetHandle} />
+            <RNView style={[styles.sheetHandle, { backgroundColor: colors.separatorOpaque }]} />
+            <Text style={[styles.sheetTitle, { color: colors.text }]}>{menuExercise?.name}</Text>
 
-            <Text style={[styles.actionSheetTitle, { color: colors.text }]}>
-              {getActiveExercise()?.name} Settings
-            </Text>
+            <Text style={[styles.settingLabel, { color: colors.textSecondary }]}>Rest Timer</Text>
+            <SegmentedControl
+              options={REST_OPTIONS.map(s => ({ label: `${s}s`, value: String(s) }))}
+              selectedValue={String(menuExercise?.settings.restSecondsOverride ?? defaultRestSeconds)}
+              onValueChange={(value) => {
+                if (activeExerciseMenu) contextUpdateExerciseSettings(activeExerciseMenu, { restSecondsOverride: parseInt(value, 10) });
+              }}
+            />
 
-            {/* Rest Timer Setting */}
-            <View style={styles.settingRow}>
-              <Text style={[styles.settingLabel, { color: colors.text }]}>Rest Timer</Text>
-              <SegmentedControl
-                options={[
-                  { label: '60s', value: '60' },
-                  { label: '90s', value: '90' },
-                  { label: '120s', value: '120' },
-                ]}
-                selectedValue={String(getActiveExercise()?.settings.restSecondsOverride ?? defaultRestSeconds)}
-                onValueChange={(value) => {
-                  if (activeExerciseMenu) {
-                    handleUpdateExerciseSettings(activeExerciseMenu, {
-                      restSecondsOverride: parseInt(value, 10)
-                    });
-                  }
-                }}
-              />
-            </View>
-
-            {/* Weight Unit Setting */}
-            <View style={styles.settingRow}>
-              <Text style={[styles.settingLabel, { color: colors.text }]}>Weight Unit</Text>
-              <SegmentedControl
-                options={[
-                  { label: 'kg', value: 'kg' },
-                  { label: 'lbs', value: 'lbs' },
-                ]}
-                selectedValue={getActiveExercise()?.settings.weightUnitOverride ?? weightUnit}
-                onValueChange={(value) => {
-                  if (activeExerciseMenu) {
-                    handleUpdateExerciseSettings(activeExerciseMenu, {
-                      weightUnitOverride: value as WeightUnit
-                    });
-                  }
-                }}
-              />
-            </View>
+            <Text style={[styles.settingLabel, { color: colors.textSecondary }]}>Weight Unit</Text>
+            <SegmentedControl
+              options={[{ label: 'kg', value: 'kg' }, { label: 'lbs', value: 'lbs' }]}
+              selectedValue={menuExercise?.settings.weightUnitOverride ?? weightUnit}
+              onValueChange={(value) => {
+                if (activeExerciseMenu) contextUpdateExerciseSettings(activeExerciseMenu, { weightUnitOverride: value as WeightUnit });
+              }}
+            />
 
             <Button
               title="Remove Exercise"
               onPress={() => activeExerciseMenu && handleRemoveExercise(activeExerciseMenu)}
               variant="ghost"
               textStyle={{ color: colors.error }}
-              style={{ marginTop: Spacing.sm }}
+              style={{ marginTop: Spacing.lg }}
             />
-
-            <Button
-              title="Done"
-              onPress={() => setActiveExerciseMenu(null)}
-              variant="primary"
-              style={{ marginTop: Spacing.sm }}
-            />
+            <Button title="Done" onPress={() => setActiveExerciseMenu(null)} variant="primary" style={{ marginTop: Spacing.xs }} />
           </Pressable>
         </Pressable>
       </Modal>
@@ -481,340 +448,77 @@ export default function ActiveWorkoutScreen() {
   );
 }
 
-function ExerciseCard({
-  exercise,
-  weightUnit,
-  colors,
-  onAddSet,
-  onRemoveSet,
-  onCompleteSet,
-  onOpenMenu,
-}: {
-  exercise: WorkoutExercise;
-  weightUnit: WeightUnit;
-  colors: ReturnType<typeof useColors>;
-  onAddSet: () => void;
-  onRemoveSet: (setNumber: number) => void;
-  onCompleteSet: (setNumber: number, reps: number, weight: number, effectiveWeightUnit: WeightUnit) => void;
-  onOpenMenu: () => void;
-}) {
-  const effectiveWeightUnit = exercise.settings.weightUnitOverride ?? weightUnit;
-
-  return (
-    <Card variant="filled" style={styles.exerciseCard} padding="md">
-        <View style={styles.exerciseHeader}>
-          <View style={styles.exerciseInfo}>
-            <Text style={[styles.exerciseName, { color: colors.text }]}>{exercise.name}</Text>
-            <Text style={[styles.exerciseEquipment, { color: colors.textTertiary }]}>
-              {EQUIPMENT_LABELS[exercise.equipment]}
-            </Text>
-          </View>
-          <Pressable onPress={onOpenMenu} style={styles.menuButton}>
-            <Ionicons name="ellipsis-horizontal" size={20} color={colors.textSecondary} />
-          </Pressable>
-        </View>
-
-        <View style={styles.setsContainer}>
-          <View style={styles.setHeaderRow}>
-            <Text style={[styles.setHeaderText, { color: colors.textTertiary }]}>Set</Text>
-            <Text style={[styles.setHeaderText, { color: colors.textTertiary }]}>{effectiveWeightUnit}</Text>
-            <Text style={[styles.setHeaderText, { color: colors.textTertiary }]}>Reps</Text>
-            <Text style={[styles.setHeaderText, { color: colors.textTertiary }]}></Text>
-          </View>
-
-          {exercise.sets.map(set => (
-            <SetRow
-              key={set.setNumber}
-              set={set}
-              weightUnit={effectiveWeightUnit}
-              colors={colors}
-              onComplete={(reps, weight) => onCompleteSet(set.setNumber, reps, weight, effectiveWeightUnit)}
-              onRemove={() => onRemoveSet(set.setNumber)}
-              canRemove={exercise.sets.length > 1}
-            />
-          ))}
-
-          <Pressable style={styles.addSetButton} onPress={onAddSet}>
-            <Text style={[styles.addSetText, { color: colors.primary }]}>+ Add Set</Text>
-          </Pressable>
-        </View>
-    </Card>
-  );
-}
-
-function SetRow({
-  set,
-  weightUnit,
-  colors,
-  onComplete,
-  onRemove,
-  canRemove,
-}: {
-  set: SetData;
-  weightUnit: WeightUnit;
-  colors: ReturnType<typeof useColors>;
-  onComplete: (reps: number, weight: number) => void;
-  onRemove: () => void;
-  canRemove: boolean;
-}) {
-  const [reps, setReps] = useState('');
-  const [weight, setWeight] = useState('');
-
-  const handleComplete = () => {
-    const repsNum = parseInt(reps, 10);
-    const weightNum = parseFloat(weight);
-    // Validate: reps must be positive, weight must be non-negative
-    if (!isNaN(repsNum) && !isNaN(weightNum) && repsNum > 0 && weightNum >= 0) {
-      onComplete(repsNum, weightNum);
-    }
-  };
-
-  if (set.completed) {
-    return (
-      <View style={styles.setRow}>
-        <Text style={[styles.setNumber, { color: colors.text }]}>{set.setNumber}</Text>
-        <Text style={[styles.setWeight, { color: colors.text }]}>
-          {set.weight !== null ? convertWeight(set.weight, weightUnit) : '-'}
-        </Text>
-        <Text style={[styles.setReps, { color: colors.text }]}>{set.reps}</Text>
-        <View style={[styles.completedBadge, { backgroundColor: colors.success + '20' }]}>
-          <Ionicons name="checkmark" size={18} color={colors.success} />
-        </View>
-      </View>
-    );
-  }
-
-  return (
-    <View style={styles.setRow}>
-      <View style={styles.setNumberContainer}>
-        <Text style={[styles.setNumber, { color: colors.text }]}>{set.setNumber}</Text>
-        {canRemove && (
-          <Pressable onPress={onRemove} style={styles.removeSetButton}>
-            <Ionicons name="close-circle" size={16} color={colors.error} />
-          </Pressable>
-        )}
-      </View>
-      <TextInput
-        style={[styles.input, { backgroundColor: colors.inputBackground, color: colors.text }]}
-        value={weight}
-        onChangeText={setWeight}
-        placeholder={weightUnit}
-        keyboardType="decimal-pad"
-        placeholderTextColor={colors.textTertiary}
-      />
-      <TextInput
-        style={[styles.input, { backgroundColor: colors.inputBackground, color: colors.text }]}
-        value={reps}
-        onChangeText={setReps}
-        placeholder="Reps"
-        keyboardType="number-pad"
-        placeholderTextColor={colors.textTertiary}
-      />
-      <Pressable
-        style={[styles.completeButton, { backgroundColor: colors.success }]}
-        onPress={handleComplete}
-      >
-        <Ionicons name="checkmark" size={18} color="#fff" />
-      </Pressable>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  flex: { flex: 1 },
+  centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   header: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    padding: Spacing.lg,
-    paddingTop: 60,
-    borderBottomWidth: 1,
-  },
-  cancelText: { ...Typography.body, fontWeight: '500' },
-  timerContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.xs,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    borderRadius: Radius.medium,
-  },
-  timer: { ...Typography.headline },
-  finishText: { ...Typography.body, fontWeight: '600' },
-  scrollView: { flex: 1 },
-  exerciseCard: {
-    marginHorizontal: Spacing.lg,
-    marginTop: Spacing.lg,
-  },
-  exerciseHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: 'transparent',
-  },
-  exerciseInfo: { flex: 1, backgroundColor: 'transparent' },
-  exerciseName: { ...Typography.headline },
-  exerciseEquipment: { ...Typography.footnote, marginTop: 2 },
-  setsContainer: { marginTop: Spacing.md },
-  setHeaderRow: {
-    flexDirection: 'row',
-    paddingVertical: Spacing.sm,
-    backgroundColor: 'transparent',
-  },
-  setHeaderText: { flex: 1, ...Typography.caption1, textAlign: 'center' },
-  setRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: Spacing.sm,
-    backgroundColor: 'transparent',
-  },
-  setNumberContainer: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'transparent',
-  },
-  setNumber: { ...Typography.body, fontWeight: '600', marginRight: 4 },
-  removeSetButton: { padding: 2 },
-  setWeight: { flex: 1, textAlign: 'center', ...Typography.body },
-  setReps: { flex: 1, textAlign: 'center', ...Typography.body },
-  completedBadge: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: 32,
-    height: 32,
-    borderRadius: Radius.medium,
-  },
-  input: {
-    flex: 1,
-    marginHorizontal: 3,
-    paddingVertical: Spacing.xs,
     paddingHorizontal: Spacing.sm,
-    borderRadius: Radius.small,
-    textAlign: 'center',
-    ...Typography.footnote,
+    paddingTop: Spacing.md,
+    paddingBottom: Spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  completeButton: {
-    width: 32,
-    height: 32,
-    alignItems: 'center',
+  headerSide: {
+    width: 72,
+    minHeight: 44,
     justifyContent: 'center',
-    borderRadius: Radius.small,
-    marginLeft: 3,
+    paddingHorizontal: Spacing.sm,
   },
-  addSetButton: { padding: Spacing.sm, alignItems: 'center', marginTop: Spacing.sm },
-  addSetText: { ...Typography.subhead, fontWeight: '500' },
-  addExerciseButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    margin: Spacing.lg,
+  headerAction: { ...Typography.body },
+  headerCenter: { flex: 1, alignItems: 'center' },
+  headerTitle: { ...Typography.headline },
+  headerTimer: { ...TextStyles.numericSmall, marginTop: 2 },
+  content: {
     padding: Spacing.lg,
-    borderRadius: Radius.large,
-    gap: Spacing.sm,
+    gap: Spacing.md,
   },
-  addExerciseText: { ...Typography.headline },
-  bottomPadding: { height: 100 },
-  // Complete screen
-  completeContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: Spacing.xl,
+  emptyHint: {
+    ...Typography.subhead,
+    textAlign: 'center',
+    marginVertical: Spacing.xl,
   },
-  completeIconContainer: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
+  finishButton: { marginTop: Spacing.sm },
+  completePadding: { padding: Spacing.xl },
+  completeIcon: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing.xl,
   },
-  completeTitle: { ...Typography.largeTitle },
-  completeTime: { ...Typography.subhead, marginTop: Spacing.sm },
-  completeStats: { ...Typography.footnote, marginTop: Spacing.xs },
+  completeTitle: { ...Typography.title1 },
+  completeTime: { ...TextStyles.numericInput, fontSize: 32, lineHeight: 40, marginTop: Spacing.sm },
+  completeStats: { ...Typography.subhead, marginTop: Spacing.xs },
   doneButton: { marginTop: Spacing.xxl, minWidth: 200 },
-  // Rest overlay
-  restOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    zIndex: 100,
-  },
-  restBlur: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  restCard: {
-    padding: Spacing.xxl,
-    borderRadius: Radius.xl,
-    alignItems: 'center',
-    minWidth: 200,
-  },
-  restTitle: { ...Typography.footnote, textTransform: 'uppercase', letterSpacing: 1 },
-  restTime: { fontSize: 56, fontWeight: 'bold', marginTop: Spacing.md, marginBottom: Spacing.lg },
-  restTap: { ...Typography.footnote },
-  // Mini timer badge
-  miniTimerBadge: {
-    position: 'absolute',
-    bottom: 100,
-    right: 20,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 20,
-    gap: 6,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 5,
-    zIndex: 50,
-  },
-  miniTimerText: {
-    fontWeight: '600',
-    fontSize: 14,
-  },
-  // Action sheet styles
-  actionSheetOverlay: {
+  sheetOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.4)',
     justifyContent: 'flex-end',
   },
-  actionSheet: {
-    padding: Spacing.lg,
-    paddingBottom: Spacing.xxxl,
+  sheet: {
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.sm,
     borderTopLeftRadius: Radius.xl,
     borderTopRightRadius: Radius.xl,
   },
-  actionSheetHandle: {
+  sheetHandle: {
     width: 36,
-    height: 4,
-    backgroundColor: '#ccc',
-    borderRadius: 2,
+    height: 5,
+    borderRadius: 3,
     alignSelf: 'center',
-    marginBottom: Spacing.lg,
+    marginBottom: Spacing.md,
   },
-  actionSheetTitle: {
+  sheetTitle: {
     ...Typography.headline,
     textAlign: 'center',
-    marginBottom: Spacing.lg,
-  },
-  settingRow: {
-    marginBottom: Spacing.lg,
-  },
-  settingLabel: {
-    ...Typography.subhead,
     marginBottom: Spacing.sm,
   },
-  menuButton: {
-    padding: Spacing.sm,
+  settingLabel: {
+    ...Typography.footnote,
+    marginTop: Spacing.md,
+    marginBottom: Spacing.sm,
   },
 });

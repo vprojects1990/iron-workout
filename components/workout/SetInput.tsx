@@ -1,230 +1,201 @@
-import React, { useState, useEffect } from 'react';
-import { StyleSheet, View, Pressable, TextInput } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { StyleSheet, View, Pressable, TextInput, AccessibilityInfo } from 'react-native';
 import { Text, useColors } from '@/components/Themed';
-import { Typography, TextStyles } from '@/constants/Typography';
+import { TextStyles } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
 import { Ionicons } from '@expo/vector-icons';
 import { WeightUnit, convertWeight } from '@/hooks/useSettings';
 import type { SetData } from '@/types';
 import { haptics } from '@/utils/haptics';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withSpring,
-  withSequence,
-  FadeIn,
-} from 'react-native-reanimated';
-import { usePressScale } from '@/hooks/usePressScale';
+import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 
 export type { SetData } from '@/types';
 
 interface SetInputProps {
   set: SetData;
-  setIndex: number;
   weightUnit: WeightUnit;
+  /** The matching set from the last session, weight in kg. */
   previousSet?: { weight: number; reps: number };
   onComplete: (reps: number, weight: number) => void;
-  onRemove: () => void;
-  canRemove: boolean;
-  accentColor: string;
 }
 
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+const MAX_WEIGHT = 1000;
+const MAX_REPS = 999;
 
-export function SetInput({
-  set,
-  setIndex,
-  weightUnit,
-  previousSet,
-  onComplete,
-  onRemove,
-  canRemove,
-  accentColor,
-}: SetInputProps) {
+/** Resolve what will be logged: typed values win, otherwise last session's values. */
+export function resolveSetValues(
+  weightText: string,
+  repsText: string,
+  previous: { weight: number; reps: number } | undefined
+): { weight: number; reps: number } | { missing: Array<'weight' | 'reps'> } {
+  const w = weightText.trim();
+  const r = repsText.trim();
+  // Strict formats: "82.5" / "82,5" for weight, whole numbers for reps
+  const weight = w !== '' ? (/^\d{1,4}([.,]\d{1,2})?$/.test(w) ? parseFloat(w.replace(',', '.')) : NaN) : previous?.weight;
+  const reps = r !== '' ? (/^\d{1,3}$/.test(r) ? parseInt(r, 10) : NaN) : previous?.reps;
+  const missing: Array<'weight' | 'reps'> = [];
+  if (weight === undefined || !Number.isFinite(weight) || weight < 0 || weight > MAX_WEIGHT) missing.push('weight');
+  if (reps === undefined || !Number.isInteger(reps) || reps <= 0 || reps > MAX_REPS) missing.push('reps');
+  if (missing.length > 0) return { missing };
+  return { weight: weight as number, reps: reps as number };
+}
+
+export function SetInput({ set, weightUnit, previousSet, onComplete }: SetInputProps) {
   const colors = useColors();
-  const [reps, setReps] = useState('');
   const [weight, setWeight] = useState('');
+  const [reps, setReps] = useState('');
+  const [missing, setMissing] = useState<Array<'weight' | 'reps'>>([]);
 
-  const checkScale = useSharedValue(1);
-  const { animatedStyle: rowAnimatedStyle, handlePressIn, handlePressOut } = usePressScale({
-    pressedScale: 0.98,
-    bounce: false,
-  });
+  // Typed text belongs to the unit it was typed in; clear it if the unit changes
+  useEffect(() => {
+    setWeight('');
+  }, [weightUnit]);
+
+  // Previous weight shown in the display unit; logged values are in the display unit too.
+  const previousInUnit = previousSet
+    ? { weight: convertWeight(previousSet.weight, weightUnit), reps: previousSet.reps }
+    : undefined;
 
   const handleComplete = () => {
-    const repsNum = parseInt(reps, 10);
-    const weightNum = parseFloat(weight);
-    if (!isNaN(repsNum) && !isNaN(weightNum)) {
-      // Celebration animation
-      checkScale.value = withSequence(
-        withSpring(1.3, { damping: 8, stiffness: 300 }),
-        withSpring(1, { damping: 8, stiffness: 300 })
-      );
-      haptics.success();
-      onComplete(repsNum, weightNum);
-    } else {
+    const resolved = resolveSetValues(weight, reps, previousInUnit);
+    if ('missing' in resolved) {
+      setMissing(resolved.missing);
       haptics.warning();
+      AccessibilityInfo.announceForAccessibility(
+        `Enter ${resolved.missing.join(' and ')} for set ${set.setNumber}`
+      );
+      return;
     }
+    setMissing([]);
+    onComplete(resolved.reps, resolved.weight);
   };
-
-  const checkAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: checkScale.value }],
-  }));
-
-  // Format previous set hint
-  const weightHint = previousSet
-    ? String(convertWeight(previousSet.weight, weightUnit))
-    : weightUnit;
-  const repsHint = previousSet ? String(previousSet.reps) : 'Reps';
 
   if (set.completed) {
     return (
       <Animated.View
         entering={FadeIn.duration(200)}
-        style={[styles.completedRow, { backgroundColor: colors.success + '08' }]}
+        style={[styles.row, styles.completedRow, { backgroundColor: colors.success + '14' }]}
+        accessible
+        accessibilityLabel={`Set ${set.setNumber}: ${set.weight !== null ? convertWeight(set.weight, weightUnit) : '-'} ${weightUnit}, ${set.reps} reps, logged`}
       >
-        <View style={styles.setCol}>
-          <Text style={[styles.setNumber, { color: colors.success }]}>{set.setNumber}</Text>
-        </View>
-        <View style={styles.weightCol}>
-          <Text style={[styles.completedValue, { color: colors.text }]}>
-            {set.weight !== null ? convertWeight(set.weight, weightUnit) : '-'}
-          </Text>
-        </View>
-        <View style={styles.repsCol}>
-          <Text style={[styles.completedValue, { color: colors.text }]}>{set.reps}</Text>
-        </View>
+        <Text style={[styles.setNumber, { color: colors.success }]}>{set.setNumber}</Text>
+        <Text style={[styles.value, { color: colors.text }]}>
+          {set.weight !== null ? convertWeight(set.weight, weightUnit) : '-'}
+        </Text>
+        <Text style={[styles.value, { color: colors.text }]}>{set.reps}</Text>
         <View style={styles.actionCol}>
-          <Animated.View style={[styles.completedBadge, { backgroundColor: colors.success }, checkAnimatedStyle]}>
-            <Ionicons name="checkmark" size={16} color="#FFFFFF" />
+          <Animated.View entering={ZoomIn.springify().damping(12)} style={[styles.doneBadge, { backgroundColor: colors.success }]}>
+            <Ionicons name="checkmark" size={18} color="#FFFFFF" />
           </Animated.View>
         </View>
       </Animated.View>
     );
   }
 
+  const inputStyle = (field: 'weight' | 'reps') => [
+    styles.input,
+    {
+      backgroundColor: colors.inputBackground,
+      color: colors.text,
+      borderColor: missing.includes(field) ? colors.error : colors.inputBorder,
+      borderWidth: missing.includes(field) ? 1.5 : StyleSheet.hairlineWidth,
+    },
+  ];
+
   return (
-    <Animated.View style={[styles.inputRow, rowAnimatedStyle]}>
-      <View style={styles.setCol}>
-        <View style={styles.setNumberContainer}>
-          <Text style={[styles.setNumber, { color: colors.text }]}>{set.setNumber}</Text>
-          {canRemove && (
-            <Pressable onPress={onRemove} style={styles.removeButton} hitSlop={8}>
-              <Ionicons name="close-circle" size={14} color={colors.error} />
-            </Pressable>
-          )}
-        </View>
-      </View>
-
-      <View style={styles.weightCol}>
-        <TextInput
-          style={[
-            styles.input,
-            { backgroundColor: colors.inputBackground, color: colors.text },
-          ]}
-          value={weight}
-          onChangeText={setWeight}
-          placeholder={weightHint}
-          keyboardType="decimal-pad"
-          placeholderTextColor={colors.textQuaternary}
-          selectTextOnFocus
-        />
-      </View>
-
-      <View style={styles.repsCol}>
-        <TextInput
-          style={[
-            styles.input,
-            { backgroundColor: colors.inputBackground, color: colors.text },
-          ]}
-          value={reps}
-          onChangeText={setReps}
-          placeholder={repsHint}
-          keyboardType="number-pad"
-          placeholderTextColor={colors.textQuaternary}
-          selectTextOnFocus
-        />
-      </View>
-
-      <View style={styles.actionCol}>
-        <AnimatedPressable
-          style={[styles.completeButton, { backgroundColor: accentColor }]}
-          onPress={handleComplete}
-          onPressIn={handlePressIn}
-          onPressOut={handlePressOut}
-        >
-          <Ionicons name="checkmark" size={18} color="#FFFFFF" />
-        </AnimatedPressable>
-      </View>
-    </Animated.View>
+    <View style={styles.row}>
+      <Text style={[styles.setNumber, { color: colors.textSecondary }]}>{set.setNumber}</Text>
+      <TextInput
+        style={inputStyle('weight')}
+        value={weight}
+        onChangeText={(t) => { setWeight(t); if (missing.length) setMissing(m => m.filter(f => f !== 'weight')); }}
+        placeholder={previousInUnit ? String(previousInUnit.weight) : weightUnit}
+        placeholderTextColor={colors.textTertiary}
+        keyboardType="decimal-pad"
+        selectTextOnFocus
+        accessibilityLabel={`Set ${set.setNumber} weight in ${weightUnit}${previousInUnit ? `, last time ${previousInUnit.weight}` : ''}`}
+      />
+      <TextInput
+        style={inputStyle('reps')}
+        value={reps}
+        onChangeText={(t) => { setReps(t); if (missing.length) setMissing(m => m.filter(f => f !== 'reps')); }}
+        placeholder={previousInUnit ? String(previousInUnit.reps) : 'reps'}
+        placeholderTextColor={colors.textTertiary}
+        keyboardType="number-pad"
+        selectTextOnFocus
+        accessibilityLabel={`Set ${set.setNumber} reps${previousInUnit ? `, last time ${previousInUnit.reps}` : ''}`}
+      />
+      <Pressable
+        onPress={handleComplete}
+        style={styles.actionCol}
+        accessibilityRole="button"
+        accessibilityLabel={`Log set ${set.setNumber}`}
+        accessibilityHint={previousInUnit ? 'Empty fields use last time’s values' : undefined}
+        testID={`log-set-${set.setNumber}`}
+      >
+        {({ pressed }) => (
+          <View style={[styles.logButton, { backgroundColor: colors.fillTertiary, borderColor: colors.separatorOpaque, opacity: pressed ? 0.6 : 1 }]}>
+            <Ionicons name="checkmark" size={20} color={colors.text} />
+          </View>
+        )}
+      </Pressable>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  inputRow: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: Spacing.sm,
-    paddingHorizontal: Spacing.xs,
     gap: Spacing.sm,
+    paddingVertical: Spacing.xs,
+    paddingHorizontal: Spacing.xs,
   },
   completedRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: Spacing.sm,
-    paddingHorizontal: Spacing.xs,
     borderRadius: Radius.medium,
-    gap: Spacing.sm,
-  },
-  setCol: {
-    width: 40,
-    alignItems: 'center',
-  },
-  weightCol: {
-    flex: 1,
-  },
-  repsCol: {
-    flex: 1,
-  },
-  actionCol: {
-    width: 40,
-    alignItems: 'center',
-  },
-  setNumberContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    minHeight: 52,
   },
   setNumber: {
     ...TextStyles.setNumber,
-  },
-  removeButton: {
-    marginLeft: 2,
+    width: 28,
+    textAlign: 'center',
   },
   input: {
+    flex: 1,
     height: 44,
     borderRadius: Radius.medium,
     textAlign: 'center',
     ...TextStyles.numericInput,
-    fontSize: 16,
+    fontSize: 20,
+    lineHeight: undefined,
+    paddingVertical: 0,
   },
-  completeButton: {
+  value: {
+    flex: 1,
+    textAlign: 'center',
+    ...TextStyles.numericInput,
+    fontSize: 20,
+  },
+  actionCol: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  logButton: {
     width: 36,
     height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
     borderRadius: 18,
-  },
-  completedBadge: {
-    width: 28,
-    height: 28,
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 14,
   },
-  completedValue: {
-    ...Typography.body,
-    textAlign: 'center',
-    fontWeight: '600',
+  doneBadge: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
 

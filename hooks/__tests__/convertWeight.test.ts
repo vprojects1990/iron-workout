@@ -30,11 +30,17 @@ describe('convertToKg', () => {
   });
 
   it('converts lbs to kg', () => {
-    expect(convertToKg(220.5, 'lbs')).toBe(100);
+    expect(convertToKg(220.5, 'lbs')).toBeCloseTo(100.017, 3);
   });
 
   it('converts small lbs to kg', () => {
-    expect(convertToKg(2.2, 'lbs')).toBe(1);
+    expect(convertToKg(2.2, 'lbs')).toBeCloseTo(0.998, 3);
+  });
+
+  it('round-trips typical lbs values exactly', () => {
+    for (const lbs of [5, 45, 135, 185.5, 225, 315, 405.5]) {
+      expect(convertWeight(convertToKg(lbs, 'lbs'), 'lbs')).toBe(lbs);
+    }
   });
 
   it('handles zero', () => {
@@ -42,8 +48,8 @@ describe('convertToKg', () => {
     expect(convertToKg(0, 'lbs')).toBe(0);
   });
 
-  it('rounds to one decimal place for lbs conversion', () => {
-    // 100 / 2.20462 = 45.3592... → should round to 45.4
-    expect(convertToKg(100, 'lbs')).toBe(45.4);
+  it('rounds to three decimal places for lbs conversion', () => {
+    // 100 / 2.20462 = 45.35929... → 45.359
+    expect(convertToKg(100, 'lbs')).toBe(45.359);
   });
 });
