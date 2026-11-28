@@ -4,7 +4,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'Workout Tracker',
   slug: 'gym-track',
-  version: '1.4.1',
+  version: '1.5.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'gymtrack',

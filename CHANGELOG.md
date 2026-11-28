@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] - 2026-11-28
+
+### Added
+- Restore from Backup in Settings: pick a Gym Track export (.json), see what it contains, and replace all workouts, templates, meals and settings in one transaction. Every row is type- and range-checked, duplicates are rejected, unfinished workouts and entries for unknown exercises are skipped and counted, built-in exercises can't be overwritten, and any failure rolls back the whole restore. Restoring is blocked while a workout is in progress. Meal photos are not part of backups; old photo files are removed after a successful restore
+- Shared `SheetHeader` component: centred title, plain tint-coloured actions, bold confirm action, 44 pt targets
+
+### Changed
+- Settings, New Split, Edit Workout and Add Exercise use native sheet headers (Done / Cancel / Next / Create / Save) instead of hand-built headers with a hard-coded 60 pt top gap; Add Exercise opens as a page sheet
+- Cancel actions are no longer red; destructive colour is reserved for destructive actions
+- Nutrition's gear icon is a "Targets" button (it never opened app settings)
+- Reorder and remove buttons in Edit Workout and New Split are 44 pt with VoiceOver labels naming the exercise
+
 ## [1.4.1] - 2026-11-28
 
 ### Removed

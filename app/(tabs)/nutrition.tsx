@@ -97,9 +97,15 @@ export default function NutritionScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.groupedBackground }]}>
       <RNView style={[styles.header, { paddingTop: insets.top + Spacing.sm }]}>
-        <Text style={styles.title}>Nutrition</Text>
-        <Pressable testID="targets-settings" onPress={() => setTargetsFormVisible(true)} accessibilityLabel="Macro target settings" accessibilityRole="button">
-          <Ionicons name="settings-outline" size={22} color={colors.text} />
+        <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">Nutrition</Text>
+        <Pressable
+          testID="targets-settings"
+          onPress={() => setTargetsFormVisible(true)}
+          accessibilityLabel="Edit macro targets"
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.targetsButton, pressed && { opacity: 0.5 }]}
+        >
+          <Text style={[styles.targetsText, { color: colors.tint }]}>Targets</Text>
         </Pressable>
       </RNView>
 
@@ -215,6 +221,16 @@ const styles = StyleSheet.create({
   },
   title: {
     ...Typography.largeTitle,
+  },
+  targetsButton: {
+    minHeight: 44,
+    minWidth: 44,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.xs,
+  },
+  targetsText: {
+    ...Typography.body,
+    fontWeight: '600',
   },
   scrollContent: {
     paddingHorizontal: Spacing.lg,

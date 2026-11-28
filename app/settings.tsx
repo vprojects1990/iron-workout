@@ -1,12 +1,14 @@
-import { StyleSheet, ScrollView, Pressable, ActivityIndicator, Alert } from 'react-native';
+import { StyleSheet, ScrollView, Pressable, ActivityIndicator, Alert, View as RNView } from 'react-native';
 import { useState } from 'react';
 import { exportData } from '@/utils/exportData';
+import { pickBackup, restoreBackup, BackupError } from '@/utils/importData';
+import { useActiveWorkoutContext } from '@/contexts/ActiveWorkoutContext';
 import { Text, View, useColors } from '@/components/Themed';
 import { useSettings, WeightUnit } from '@/hooks/useSettings';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Card, SegmentedControl } from '@/components/ui';
+import { Card, SegmentedControl, SheetHeader } from '@/components/ui';
 import { Typography } from '@/constants/Typography';
 import { Spacing, Radius, Layout } from '@/constants/Spacing';
 
@@ -28,9 +30,85 @@ export default function SettingsScreen() {
     error,
     updateWeightUnit,
     updateDefaultRestSeconds,
+    refetch: refetchSettings,
   } = useSettings();
   const { theme, setTheme } = useTheme();
+  const { hasActiveWorkout } = useActiveWorkoutContext();
   const [exporting, setExporting] = useState(false);
+  const [restoring, setRestoring] = useState(false);
+  const [picking, setPicking] = useState(false);
+
+  const handleRestore = async () => {
+    if (hasActiveWorkout) {
+      Alert.alert('Workout in progress', 'Finish or discard your current workout before restoring a backup.');
+      return;
+    }
+    if (picking) return;
+    let backup;
+    try {
+      setPicking(true);
+      backup = await pickBackup();
+    } catch (e) {
+      if (__DEV__) console.error('Backup read error:', e);
+      Alert.alert(
+        'Couldn’t read backup',
+        e instanceof BackupError ? e.message : 'That file couldn’t be opened. Choose a Gym Track export (.json).'
+      );
+      return;
+    } finally {
+      setPicking(false);
+    }
+    if (!backup) return;
+
+    const parsed = backup;
+    const from = parsed.exportedAt
+      ? parsed.exportedAt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+      : 'an unknown date';
+    const workouts = parsed.sessions.filter(sess => sess.completedAt).length;
+    const details = [
+      `${workouts} ${workouts === 1 ? 'workout' : 'workouts'}`,
+      `${parsed.meals.length} ${parsed.meals.length === 1 ? 'meal' : 'meals'}`,
+      `${parsed.templates.length} ${parsed.templates.length === 1 ? 'template' : 'templates'}`,
+    ].join(', ');
+    const notes = [
+      parsed.meals.length > 0 ? 'Meal photos aren’t included in backups.' : null,
+      parsed.skipped > 0 ? `${parsed.skipped} ${parsed.skipped === 1 ? 'entry' : 'entries'} (unfinished workouts or unknown exercises) will be skipped.` : null,
+    ].filter(Boolean).join(' ');
+
+    Alert.alert(
+      'Replace all data?',
+      `This backup from ${from} has ${details}. Everything currently in the app will be replaced.${notes ? `\n\n${notes}` : ''}`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Replace',
+          style: 'destructive',
+          onPress: async () => {
+            setRestoring(true);
+            // Let the spinner render before the synchronous restore blocks the JS thread
+            await new Promise(resolve => setTimeout(resolve, 50));
+            try {
+              restoreBackup(parsed);
+            } catch (e) {
+              if (__DEV__) console.error('Restore error:', e);
+              setRestoring(false);
+              Alert.alert('Restore failed', 'Nothing was changed. Please try again.');
+              return;
+            }
+            // The data is committed; applying the theme is best-effort
+            try {
+              if (parsed.settings) await setTheme(parsed.settings.theme);
+            } catch (e) {
+              if (__DEV__) console.error('Theme apply error:', e);
+            }
+            void refetchSettings();
+            setRestoring(false);
+            Alert.alert('Backup restored', 'Your workouts, meals and settings are back.');
+          },
+        },
+      ]
+    );
+  };
 
   const handleExport = async () => {
     try {
@@ -55,22 +133,14 @@ export default function SettingsScreen() {
   if (error) {
     return (
       <View style={styles.errorContainer}>
-        <Text style={[styles.errorText, { color: colors.error }]}>
-          Error: {error.message}
-        </Text>
+        <Text style={[styles.errorText, { color: colors.text }]}>Couldn’t load settings</Text>
       </View>
     );
   }
 
   return (
     <View style={[styles.container, { backgroundColor: colors.groupedBackground }]}>
-      <View style={[styles.header, { backgroundColor: colors.groupedBackground }]}>
-        <Pressable onPress={() => router.back()} style={styles.backButton}>
-          <Ionicons name="chevron-back" size={28} color={colors.primary} />
-        </Pressable>
-        <Text style={[styles.title, { color: colors.text }]}>Settings</Text>
-        <View style={styles.placeholder} />
-      </View>
+      <SheetHeader title="Settings" right={{ label: 'Done', onPress: () => router.back(), emphasis: true }} />
 
       <ScrollView
         style={styles.content}
@@ -145,21 +215,42 @@ export default function SettingsScreen() {
           <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
             DATA
           </Text>
-          <Pressable onPress={handleExport} disabled={exporting}>
-            <Card variant="filled" style={styles.card}>
-              <View style={styles.actionRow}>
-                <Ionicons name="download-outline" size={20} color={colors.primary} />
-                <Text style={[styles.actionText, { color: colors.text }]}>
-                  Export Data
-                </Text>
-                {exporting ? (
-                  <ActivityIndicator size="small" color={colors.primary} />
-                ) : (
-                  <Ionicons name="chevron-forward" size={20} color={colors.textTertiary} />
-                )}
-              </View>
-            </Card>
-          </Pressable>
+          <Card variant="filled" style={styles.card} padding="none">
+            <Pressable
+              onPress={handleExport}
+              disabled={exporting || restoring || picking}
+              style={({ pressed }) => [styles.actionRow, pressed && { opacity: 0.6 }]}
+              accessibilityRole="button"
+              accessibilityHint="Saves all your data to a JSON file you can share"
+            >
+              <Ionicons name="share-outline" size={20} color={colors.textSecondary} />
+              <Text style={[styles.actionText, { color: colors.text }]}>Export Data</Text>
+              {exporting ? (
+                <ActivityIndicator size="small" color={colors.textSecondary} />
+              ) : (
+                <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+              )}
+            </Pressable>
+            <RNView style={[styles.rowSeparator, { backgroundColor: colors.separator }]} />
+            <Pressable
+              onPress={() => void handleRestore()}
+              disabled={exporting || restoring || picking}
+              style={({ pressed }) => [styles.actionRow, pressed && { opacity: 0.6 }]}
+              accessibilityRole="button"
+              accessibilityHint="Replaces all data with a Gym Track export"
+            >
+              <Ionicons name="download-outline" size={20} color={colors.textSecondary} />
+              <Text style={[styles.actionText, { color: colors.text }]}>Restore from Backup</Text>
+              {restoring ? (
+                <ActivityIndicator size="small" color={colors.textSecondary} />
+              ) : (
+                <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+              )}
+            </Pressable>
+          </Card>
+          <Text style={[styles.footnote, { color: colors.textSecondary }]}>
+            Backups include workouts, templates, meals and settings. Meal photos stay on this phone.
+          </Text>
         </View>
 
       </ScrollView>
@@ -186,29 +277,12 @@ const styles = StyleSheet.create({
     ...Typography.body,
     textAlign: 'center',
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: Spacing.lg,
-    paddingTop: 60,
-    paddingBottom: Spacing.lg,
-  },
-  backButton: {
-    padding: Spacing.xs,
-  },
-  title: {
-    ...Typography.headline,
-  },
-  placeholder: {
-    width: 36,
-  },
   content: {
     flex: 1,
   },
   contentContainer: {
     padding: Spacing.lg,
-    paddingTop: Spacing.sm,
+    paddingTop: Spacing.xl,
   },
   section: {
     marginBottom: Spacing.xxl,
@@ -234,6 +308,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.md,
+    minHeight: 52,
+    paddingHorizontal: Spacing.lg,
+  },
+  rowSeparator: {
+    height: StyleSheet.hairlineWidth,
+    marginLeft: Spacing.lg + 20 + Spacing.md,
+  },
+  footnote: {
+    ...Typography.footnote,
+    marginTop: Spacing.sm,
+    marginHorizontal: Spacing.lg,
   },
   actionText: {
     ...Typography.body,

@@ -2,6 +2,7 @@ import { useState, useMemo, useCallback } from 'react';
 import { StyleSheet, Pressable, TextInput, Modal, KeyboardAvoidingView, Platform } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { Text, View, useColors } from '@/components/Themed';
+import { SheetHeader } from '@/components/ui/SheetHeader';
 import { useAllExercises } from '@/hooks/useWorkoutTemplates';
 import { Ionicons } from '@expo/vector-icons';
 import { Typography } from '@/constants/Typography';
@@ -96,19 +97,14 @@ export function ExercisePickerModal({ visible, onClose, onSelect }: ExercisePick
   }, [colors, handleSelect]);
 
   return (
-    <Modal visible={visible} animationType="slide">
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={handleClose}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={{ flex: 1 }}
         keyboardVerticalOffset={0}
       >
         <View style={[styles.container, { backgroundColor: colors.background }]}>
-          <View style={[styles.header, { borderBottomColor: colors.separator }]}>
-            <Text style={[styles.title, { color: colors.text }]}>Add Exercise</Text>
-            <Pressable onPress={handleClose}>
-              <Ionicons name="close-circle-outline" size={28} color={colors.textSecondary} />
-            </Pressable>
-          </View>
+          <SheetHeader title="Add Exercise" left={{ label: 'Cancel', onPress: handleClose }} />
 
           <View style={styles.searchContainer}>
             <Ionicons name="search" size={20} color={colors.textTertiary} style={styles.searchIcon} />
@@ -146,17 +142,6 @@ export function ExercisePickerModal({ visible, onClose, onSelect }: ExercisePick
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingTop: 60,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: Spacing.lg,
-    borderBottomWidth: 1,
-  },
-  title: {
-    ...Typography.title2,
   },
   searchContainer: {
     flexDirection: 'row',

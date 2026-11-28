@@ -116,7 +116,7 @@ function PickerSheet<T extends { id: string }>({
 }
 
 export default function InsightsScreen() {
-  const { settings } = useSettings();
+  const { settings, refetch: refetchSettings } = useSettings();
   const unit = settings.weightUnit as WeightUnit;
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -148,12 +148,13 @@ export default function InsightsScreen() {
     useCallback(() => {
       refetch();
       refetchTemplates();
+      void refetchSettings();
       try {
         setRecentSessions(fetchRecentSessions(10));
       } catch (e) {
         if (__DEV__) console.error('Failed to fetch recent sessions:', e);
       }
-    }, [refetch, refetchTemplates])
+    }, [refetch, refetchTemplates, refetchSettings])
   );
 
   const changeMode = (mode: FilterMode) => {

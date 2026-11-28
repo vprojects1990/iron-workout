@@ -16,7 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { StepIndicator } from '@/components/wizard/StepIndicator';
 import { DayPicker, WorkoutDay } from '@/components/wizard/DayPicker';
 import * as Haptics from 'expo-haptics';
-import { Card, Button, Badge } from '@/components/ui';
+import { Card, Button, Badge, SheetHeader, SheetAction } from '@/components/ui';
 import { ExercisePickerModal, EQUIPMENT_LABELS } from '@/components/workout';
 import { Typography } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
@@ -179,75 +179,36 @@ export default function CreateSplitScreen() {
     setCurrentStep(3);
   };
 
-  // Header buttons based on step
-  const renderHeaderButtons = () => {
+  // Sheet header actions for the current step
+  const headerActions = (): { left: SheetAction; right: SheetAction } => {
+    const back = (step: 1 | 2): SheetAction => ({
+      label: 'Back',
+      onPress: () => {
+        void Haptics.selectionAsync();
+        setCurrentStep(step);
+      },
+    });
     if (currentStep === 1) {
-      return (
-        <>
-          <Pressable onPress={handleCancel} style={styles.headerButton}>
-            <Text style={[styles.cancelText, { color: colors.error }]}>Cancel</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => {
-              Haptics.selectionAsync();
-              setCurrentStep(2);
-            }}
-            style={styles.headerButton}
-            disabled={!canGoToStep2}
-          >
-            <Text style={[styles.nextText, { color: colors.primary }, !canGoToStep2 && styles.textDisabled]}>
-              Next
-            </Text>
-          </Pressable>
-        </>
-      );
-    } else if (currentStep === 2) {
-      return (
-        <>
-          <Pressable
-            onPress={() => {
-              Haptics.selectionAsync();
-              setCurrentStep(1);
-            }}
-            style={styles.headerButton}
-          >
-            <Text style={[styles.backText, { color: colors.primary }]}>Back</Text>
-          </Pressable>
-          <Pressable
-            onPress={handleGoToStep3}
-            style={styles.headerButton}
-            disabled={!canGoToStep3}
-          >
-            <Text style={[styles.nextText, { color: colors.primary }, !canGoToStep3 && styles.textDisabled]}>
-              Next
-            </Text>
-          </Pressable>
-        </>
-      );
-    } else {
-      return (
-        <>
-          <Pressable
-            onPress={() => {
-              Haptics.selectionAsync();
-              setCurrentStep(2);
-            }}
-            style={styles.headerButton}
-          >
-            <Text style={[styles.backText, { color: colors.primary }]}>Back</Text>
-          </Pressable>
-          <Pressable
-            onPress={handleSave}
-            style={styles.headerButton}
-            disabled={saving || !canSave}
-          >
-            <Text style={[styles.saveText, { color: colors.success }, (saving || !canSave) && styles.textDisabled]}>
-              {saving ? 'Saving...' : 'Save'}
-            </Text>
-          </Pressable>
-        </>
-      );
+      return {
+        left: { label: 'Cancel', onPress: handleCancel },
+        right: {
+          label: 'Next',
+          emphasis: true,
+          disabled: !canGoToStep2,
+          onPress: () => {
+            void Haptics.selectionAsync();
+            setCurrentStep(2);
+          },
+        },
+      };
     }
+    if (currentStep === 2) {
+      return { left: back(1), right: { label: 'Next', emphasis: true, disabled: !canGoToStep3, onPress: handleGoToStep3 } };
+    }
+    return {
+      left: back(2),
+      right: { label: 'Create', emphasis: true, disabled: !canSave, busy: saving, onPress: () => void handleSave() },
+    };
   };
 
   // Render step content
@@ -354,8 +315,10 @@ export default function CreateSplitScreen() {
                     <Pressable
                       onPress={() => removeExercise(exercise.id)}
                       style={styles.removeButton}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Remove ${exercise.name}`}
                     >
-                      <Ionicons name="trash-outline" size={20} color={colors.error} />
+                      <Ionicons name="trash-outline" size={20} color={colors.textSecondary} />
                     </Pressable>
                   </View>
                 </Card>
@@ -381,9 +344,7 @@ export default function CreateSplitScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
-      <View style={[styles.header, { borderBottomColor: colors.separator }]}>
-        {renderHeaderButtons()}
-      </View>
+      <SheetHeader title="New Split" {...headerActions()} />
 
       {/* Step Indicator */}
       <StepIndicator currentStep={currentStep} steps={WIZARD_STEPS} />
@@ -412,31 +373,6 @@ export default function CreateSplitScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: Spacing.lg,
-    paddingTop: 60,
-    borderBottomWidth: 1,
-  },
-  headerButton: {
-    padding: Spacing.xs,
-  },
-  cancelText: {
-    ...Typography.body,
-  },
-  backText: {
-    ...Typography.body,
-  },
-  nextText: {
-    ...Typography.body,
-    fontWeight: '600',
-  },
-  saveText: {
-    ...Typography.body,
-    fontWeight: '600',
   },
   textDisabled: {
     opacity: 0.4,
@@ -511,7 +447,11 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   removeButton: {
-    padding: Spacing.xs,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: -Spacing.sm,
   },
   addExerciseButton: {
     flexDirection: 'row',
