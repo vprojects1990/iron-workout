@@ -2,9 +2,7 @@
  * Format a date relative to now: "Today", "Yesterday", "Monday", "Jan 15"
  */
 export function formatRelativeDate(date: Date): string {
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  const diffDays = calendarDaysBetween(date, new Date());
 
   if (diffDays === 0) return 'Today';
   if (diffDays === 1) return 'Yesterday';
@@ -18,9 +16,7 @@ export function formatRelativeDate(date: Date): string {
 export function formatLastPerformed(date: Date | null): string {
   if (!date) return 'Never';
 
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  const diffDays = calendarDaysBetween(date, new Date());
 
   if (diffDays === 0) return 'Today';
   if (diffDays === 1) return 'Yesterday';
@@ -66,7 +62,12 @@ export function getStartOfDay(date: Date): Date {
  */
 export function getDaysSinceDate(date: Date | null): number {
   if (!date) return Infinity;
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  return Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  return calendarDaysBetween(date, new Date());
+}
+
+/** Whole calendar days from `from` to `to` (yesterday 23:00 → today 01:00 is 1). */
+export function calendarDaysBetween(from: Date, to: Date): number {
+  const a = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+  const b = new Date(to.getFullYear(), to.getMonth(), to.getDate());
+  return Math.round((b.getTime() - a.getTime()) / (1000 * 60 * 60 * 24));
 }

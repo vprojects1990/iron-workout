@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { View, Text, StyleSheet, Pressable, StyleProp, ViewStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   useSharedValue,
@@ -25,9 +25,13 @@ interface SwipeableRowProps {
   deleteLabel?: string;
   /** Identity of the row's item; recycled list rows reset to closed when it changes. */
   itemId?: string;
+  /** Overrides for the outer container (e.g. flat rows inside a grouped list). */
+  style?: StyleProp<ViewStyle>;
+  /** 'flat' squares off the Delete button for rows inside a grouped list. */
+  variant?: 'card' | 'flat';
 }
 
-export function SwipeableRow({ children, onDelete, deleteLabel = 'Delete', itemId }: SwipeableRowProps) {
+export function SwipeableRow({ children, onDelete, deleteLabel = 'Delete', itemId, style, variant = 'card' }: SwipeableRowProps) {
   const colors = useColors();
   const translateX = useSharedValue(0);
   const startX = useSharedValue(0);
@@ -81,13 +85,26 @@ export function SwipeableRow({ children, onDelete, deleteLabel = 'Delete', itemI
   }));
 
   return (
-    <View style={styles.container}>
-      {/* The Delete button stays in the accessibility tree, so VoiceOver users can reach it
-          as a labelled button without needing the swipe gesture. */}
+    <View style={[styles.container, style]}>
+      <GestureDetector gesture={panGesture}>
+        <Animated.View style={[styles.rowContent, rowStyle]}>
+          {children}
+          {isOpen && (
+            <Pressable
+              style={StyleSheet.absoluteFill}
+              onPress={close}
+              accessibilityRole="button"
+              accessibilityLabel="Close delete action"
+            />
+          )}
+        </Animated.View>
+      </GestureDetector>
+      {/* Rendered after the row so VoiceOver reads the row first, then its Delete button;
+          zIndex keeps it visually behind the row until a swipe reveals it. */}
       <Animated.View style={[styles.actionContainer, actionStyle]}>
         <Pressable
           onPress={handleDelete}
-          style={[styles.deleteButton, { backgroundColor: colors.error }]}
+          style={[styles.deleteButton, { backgroundColor: colors.error }, variant === 'flat' && styles.flatButton]}
           accessibilityRole="button"
           accessibilityLabel={deleteLabel}
           testID="swipe-delete-button"
@@ -96,19 +113,6 @@ export function SwipeableRow({ children, onDelete, deleteLabel = 'Delete', itemI
           <Text style={styles.deleteText}>Delete</Text>
         </Pressable>
       </Animated.View>
-
-      <GestureDetector gesture={panGesture}>
-        <Animated.View style={[styles.rowContent, rowStyle]}>
-          {children}
-          {isOpen && (
-            <Pressable
-              style={StyleSheet.absoluteFill}
-              onPress={close}
-              accessibilityLabel="Close delete action"
-            />
-          )}
-        </Animated.View>
-      </GestureDetector>
     </View>
   );
 }
@@ -121,6 +125,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.md,
   },
   actionContainer: {
+    zIndex: 0,
     position: 'absolute',
     right: 0,
     top: 0,
@@ -140,7 +145,11 @@ const styles = StyleSheet.create({
     marginTop: Spacing.xs,
   },
   rowContent: {
+    zIndex: 1,
     backgroundColor: 'transparent',
+  },
+  flatButton: {
+    borderRadius: 0,
   },
 });
 
