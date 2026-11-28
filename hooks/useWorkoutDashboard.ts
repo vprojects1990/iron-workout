@@ -159,11 +159,11 @@ export function useWorkoutDashboard() {
           };
         } else {
           // Priority 2: Least recently performed template
-          const sortedByLastPerformed = [...templatesWithDetails].sort((a, b) => {
-            const daysA = getDaysSinceDate(a.lastPerformed);
-            const daysB = getDaysSinceDate(b.lastPerformed);
-            return daysB - daysA; // Most days since = first
-          });
+          // Never-done first, then oldest last-performed first
+          const sortedByLastPerformed = [...templatesWithDetails].sort(
+            (a, b) =>
+              (a.lastPerformed?.getTime() ?? -Infinity) - (b.lastPerformed?.getTime() ?? -Infinity)
+          );
 
           const leastRecent = sortedByLastPerformed[0];
           if (leastRecent) {

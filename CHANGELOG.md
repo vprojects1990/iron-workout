@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-11-28
+
+### Changed
+- Workout tab leads with one primary action: Resume (with elapsed time and sets logged), today's workout with a Start button, a "logged for today" state, or split setup on first run
+- Weekly progress is one line measured against your plan ("4 of 4 this week") with Mon–Sun dots; the daily streak hero card is gone (a daily streak resets on every rest day of a 4-day plan)
+- Templates are flat rows inside their split (day · exercises · last done) with 44 pt edit and delete targets; "Start Empty Workout" and "New Split" moved to a group at the end
+- Load errors show a plain message with Try Again instead of the raw error text
+- The Workout tab no longer turns into a full-screen spinner every time it regains focus
+- Swipe-to-delete rows read the row before its Delete button in VoiceOver, and the Delete button is square inside grouped lists
+
+### Fixed
+- "Last done" and suggestion reasons count calendar days (a workout last night now reads "Yesterday", not "Today")
+- Suggestion ordering for never-done templates no longer compares Infinity with Infinity
+
+### Removed
+- QuickStatsCard, SuggestedWorkoutCard, StreakDisplay and the unused StreakMilestone
+
 ## [1.2.0] - 2026-11-28
 
 ### Added

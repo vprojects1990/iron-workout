@@ -1,0 +1,50 @@
+import type { TemplateWithDetails } from '@/hooks/useWorkoutTemplates';
+
+export type TodayKind =
+  | { kind: 'resume'; name: string; templateId: string | null; detail: string }
+  | { kind: 'start'; template: TemplateWithDetails; detail: string }
+  | { kind: 'done' }
+  | { kind: 'setup' }
+  | { kind: 'none' };
+
+interface Input {
+  active: { templateName: string; templateId: string | null; startedAt: Date; loggedSets: number; totalSets: number } | null;
+  templates: TemplateWithDetails[];
+  workedOutToday: boolean;
+  suggestion: { template: TemplateWithDetails; reason: string } | null;
+  now?: Date;
+}
+
+export function formatElapsed(startedAt: Date, now: Date = new Date()): string {
+  const mins = Math.max(0, Math.floor((now.getTime() - startedAt.getTime()) / 60000));
+  if (mins < 60) return `${mins} min`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} h ${mins % 60} min`;
+  return `${Math.floor(hours / 24)} d`;
+}
+
+/**
+ * The single primary action on the Workout tab.
+ * Priority: resume an in-progress workout > set up (no templates) > logged today >
+ * today's suggestion > first template (fallback when no suggestion is available).
+ */
+export function deriveTodayState({ active, templates, workedOutToday, suggestion, now = new Date() }: Input): TodayKind {
+  if (active) {
+    const elapsed = formatElapsed(active.startedAt, now);
+    return {
+      kind: 'resume',
+      name: active.templateName,
+      templateId: active.templateId,
+      detail: active.totalSets > 0
+        ? `In progress · ${elapsed} · ${active.loggedSets} of ${active.totalSets} sets logged`
+        : `In progress · ${elapsed}`,
+    };
+  }
+  if (templates.length === 0) return { kind: 'setup' };
+  if (workedOutToday) return { kind: 'done' };
+  if (suggestion) {
+    return { kind: 'start', template: suggestion.template, detail: `${suggestion.reason} · ${suggestion.template.exerciseCount} exercises` };
+  }
+  const first = templates[0];
+  return { kind: 'start', template: first, detail: `${first.exerciseCount} exercises` };
+}

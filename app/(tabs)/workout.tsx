@@ -1,156 +1,154 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { StyleSheet, ScrollView, Pressable, ActivityIndicator, Alert, View as RNView } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, View, useColors } from '@/components/Themed';
 import { useWorkoutSplits, useWorkoutMutations, TemplateWithDetails, SplitWithTemplates } from '@/hooks/useWorkoutTemplates';
 import { useWorkoutDashboard } from '@/hooks/useWorkoutDashboard';
 import { useActiveWorkoutContext } from '@/contexts/ActiveWorkoutContext';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Card, Badge, Button, SwipeableRow } from '@/components/ui';
-import { QuickStatsCard, SuggestedWorkoutCard } from '@/components/dashboard';
-import { Typography } from '@/constants/Typography';
-import { Spacing, Radius, Layout } from '@/constants/Spacing';
-import { Shadows } from '@/constants/Shadows';
+import { Button, SwipeableRow } from '@/components/ui';
+import { TodayCard, TodayState, WeekStrip, deriveTodayState } from '@/components/dashboard';
+import { Typography, TextStyles } from '@/constants/Typography';
+import { Spacing, Radius } from '@/constants/Spacing';
 import { haptics } from '@/utils/haptics';
 import { formatLastPerformed } from '@/utils/dates';
 
 const DAY_ABBREVIATIONS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-function TemplateCard({ template }: { template: TemplateWithDetails }) {
+const ROW_ICON_SIZE = 22;
+
+function TemplateRow({ template, isLast }: { template: TemplateWithDetails; isLast: boolean }) {
   const router = useRouter();
   const colors = useColors();
-
-  const handlePress = () => {
-    haptics.tap();
-    router.push(`/workout/${template.id}`);
-  };
-
-  const handleEdit = () => {
-    haptics.tap();
-    router.push(`/workout/edit-template?templateId=${template.id}`);
-  };
-
-  const dayBadge = template.dayOfWeek !== null ? DAY_ABBREVIATIONS[template.dayOfWeek] : null;
+  const day = template.dayOfWeek !== null ? DAY_ABBREVIATIONS[template.dayOfWeek] : null;
+  const meta = [day, `${template.exerciseCount} exercises`, formatLastPerformed(template.lastPerformed)]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
-    <Card
-      variant="filled"
-      onPress={handlePress}
-      style={styles.templateCard}
-      padding="md"
-    >
-      <View style={[styles.templateContent, { backgroundColor: 'transparent' }]}>
-        <View style={[styles.templateNameRow, { backgroundColor: 'transparent' }]}>
-          {dayBadge && (
-            <Badge label={dayBadge} variant="primary" size="sm" />
-          )}
-          <Text style={[styles.templateName, { color: colors.text }]} numberOfLines={1}>
-            {template.name}
-          </Text>
-        </View>
-        <Text style={[styles.templateMeta, { color: colors.textSecondary }]}>
-          {template.exerciseCount} exercises
-        </Text>
-      </View>
+    <RNView style={[styles.templateRow, { backgroundColor: colors.card }]}>
       <Pressable
-        onPress={handleEdit}
-        style={styles.editButton}
-        hitSlop={8}
+        style={({ pressed }) => [styles.templateMain, pressed && { opacity: 0.6 }]}
+        onPress={() => {
+          haptics.tap();
+          router.push(`/workout/${template.id}`);
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={`Start ${template.name}`}
+        accessibilityHint={meta}
       >
-        <Ionicons name="pencil-outline" size={18} color={colors.textTertiary} />
+        <Text style={[styles.templateName, { color: colors.text }]} numberOfLines={1}>
+          {template.name}
+        </Text>
+        <Text style={[styles.templateMeta, { color: colors.textSecondary }]} numberOfLines={1}>
+          {meta}
+        </Text>
       </Pressable>
-      <Text style={[styles.templateLastDone, { color: colors.textTertiary }]}>
-        {formatLastPerformed(template.lastPerformed)}
-      </Text>
-    </Card>
+      <Pressable
+        onPress={() => {
+          haptics.tap();
+          router.push(`/workout/edit-template?templateId=${template.id}`);
+        }}
+        style={styles.iconButton}
+        accessibilityRole="button"
+        accessibilityLabel={`Edit ${template.name}`}
+      >
+        <Ionicons name="pencil-outline" size={18} color={colors.textSecondary} />
+      </Pressable>
+      {!isLast && <RNView style={[styles.rowSeparator, { backgroundColor: colors.separator }]} />}
+    </RNView>
   );
 }
 
-function SplitContainer({
-  split,
-  onDeleteSplit,
-  onDeleteTemplate
+function TemplateGroup({
+  title,
+  description,
+  templates,
+  onDeleteTemplate,
+  onDeleteGroup,
 }: {
-  split: SplitWithTemplates;
-  onDeleteSplit: (id: string) => void;
+  title: string;
+  description?: string | null;
+  templates: TemplateWithDetails[];
   onDeleteTemplate: (id: string) => void;
+  onDeleteGroup?: () => void;
 }) {
   const [expanded, setExpanded] = useState(true);
   const colors = useColors();
 
-  const handleDeleteSplit = () => {
-    haptics.warning();
-    Alert.alert(
-      'Delete Split',
-      `Are you sure you want to delete "${split.name}"? This will also delete all templates and exercises in this split.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => onDeleteSplit(split.id) },
-      ]
-    );
-  };
-
-  const toggleExpanded = () => {
-    haptics.selection();
-    setExpanded(!expanded);
-  };
-
   return (
-    <Card variant="outline" style={[styles.splitContainer, { borderColor: colors.separator }]} padding="none">
-      <View style={[styles.splitHeader, { backgroundColor: 'transparent' }]}>
-        <Pressable style={styles.splitTitlePressable} onPress={toggleExpanded}>
-          <View style={[styles.splitTitleContainer, { backgroundColor: 'transparent' }]}>
-            <Text style={[styles.splitName, { color: colors.text }]}>{split.name}</Text>
-            {split.description && (
-              <Text style={[styles.splitDescription, { color: colors.textSecondary }]}>
-                {split.description}
-              </Text>
-            )}
-          </View>
-          <Ionicons
-            name={expanded ? 'chevron-up' : 'chevron-down'}
-            size={20}
-            color={colors.textTertiary}
-          />
+    <View style={styles.group}>
+      <RNView style={styles.groupHeader}>
+        <Pressable
+          style={styles.groupTitle}
+          onPress={() => {
+            haptics.selection();
+            setExpanded(e => !e);
+          }}
+          accessibilityRole="button"
+          accessibilityState={{ expanded }}
+          accessibilityLabel={title}
+        >
+          <Text style={[styles.groupName, { color: colors.text }]}>{title}</Text>
+          {description ? (
+            <Text style={[styles.groupDescription, { color: colors.textSecondary }]}>{description}</Text>
+          ) : null}
         </Pressable>
-        <Pressable onPress={handleDeleteSplit} style={styles.deleteButton}>
-          <Ionicons name="trash-outline" size={18} color={colors.error} />
+        {onDeleteGroup && (
+          <Pressable
+            onPress={onDeleteGroup}
+            style={styles.iconButton}
+            accessibilityRole="button"
+            accessibilityLabel={`Delete ${title}`}
+          >
+            <Ionicons name="trash-outline" size={18} color={colors.textSecondary} />
+          </Pressable>
+        )}
+        <Pressable
+          onPress={() => {
+            haptics.selection();
+            setExpanded(e => !e);
+          }}
+          style={styles.iconButton}
+          accessibilityRole="button"
+          accessibilityLabel={expanded ? `Collapse ${title}` : `Expand ${title}`}
+        >
+          <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={colors.textTertiary} />
         </Pressable>
-      </View>
+      </RNView>
 
       {expanded && (
-        <View style={[styles.templatesContainer, { backgroundColor: 'transparent' }]}>
-          {split.templates.map(template => (
+        <RNView style={[styles.groupBody, { backgroundColor: colors.card, borderColor: colors.separator }]}>
+          {templates.map((template, i) => (
             <SwipeableRow
               key={template.id}
+              itemId={template.id}
               onDelete={() => onDeleteTemplate(template.id)}
               deleteLabel={`Delete ${template.name}`}
+              style={styles.flatSwipe}
+              variant="flat"
             >
-              <TemplateCard template={template} />
+              <TemplateRow template={template} isLast={i === templates.length - 1} />
             </SwipeableRow>
           ))}
-        </View>
+        </RNView>
       )}
-    </Card>
+    </View>
   );
-}
-
-function formatElapsedTime(startedAt: Date): string {
-  const diffMs = Date.now() - startedAt.getTime();
-  const diffMins = Math.floor(diffMs / (1000 * 60));
-  if (diffMins < 60) return `${diffMins}m ago`;
-  const diffHours = Math.floor(diffMins / 60);
-  if (diffHours < 24) return `${diffHours}h ago`;
-  return `${Math.floor(diffHours / 24)}d ago`;
 }
 
 export default function WorkoutScreen() {
   const router = useRouter();
   const colors = useColors();
+  const insets = useSafeAreaInsets();
   const { splits, standaloneTemplates, loading, error, refetch } = useWorkoutSplits();
-  const { data: dashboardData, refetch: refetchDashboard } = useWorkoutDashboard();
+  const { data: dashboardData, loading: dashboardLoading, refetch: refetchDashboard } = useWorkoutDashboard();
+  // Only the first load shows a full-screen spinner; refetches on focus keep the content
+  const hasLoadedRef = useRef(false);
+  if (!loading && !dashboardLoading) hasLoadedRef.current = true;
   const { deleteWorkoutSplit, deleteWorkoutTemplate } = useWorkoutMutations();
-  const { hasActiveWorkout, activeWorkout, elapsedSeconds } = useActiveWorkoutContext();
+  const { hasActiveWorkout, activeWorkout } = useActiveWorkoutContext();
 
   useFocusEffect(
     useCallback(() => {
@@ -159,363 +157,274 @@ export default function WorkoutScreen() {
     }, [refetch, refetchDashboard])
   );
 
-  const handleDeleteSplit = async (splitId: string) => {
-    try {
-      await deleteWorkoutSplit(splitId);
-      refetch();
-      refetchDashboard();
-    } catch (e) {
-      Alert.alert('Error', 'Failed to delete split. Please try again.');
-      if (__DEV__) console.error('Error deleting split:', e);
-    }
+  const reload = () => {
+    refetch();
+    refetchDashboard();
+  };
+
+  const handleDeleteSplit = (split: SplitWithTemplates) => {
+    haptics.warning();
+    Alert.alert(
+      `Delete ${split.name}?`,
+      `Its ${split.templates.length} ${split.templates.length === 1 ? 'workout' : 'workouts'} will be deleted too. Your logged history stays.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await deleteWorkoutSplit(split.id);
+              reload();
+            } catch (e) {
+              if (__DEV__) console.error('Error deleting split:', e);
+              Alert.alert('Couldn’t delete split', 'Please try again.');
+            }
+          },
+        },
+      ]
+    );
   };
 
   const handleDeleteTemplate = async (templateId: string) => {
     try {
       await deleteWorkoutTemplate(templateId);
-      refetch();
-      refetchDashboard();
+      reload();
     } catch (e) {
-      Alert.alert('Error', 'Failed to delete workout. Please try again.');
       if (__DEV__) console.error('Error deleting template:', e);
+      Alert.alert('Couldn’t delete workout', 'Please try again.');
     }
   };
 
-  if (loading) {
+  if (!hasLoadedRef.current) {
     return (
-      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
+      <View style={[styles.centered, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.textSecondary} />
       </View>
     );
   }
 
   if (error) {
     return (
-      <View style={[styles.errorContainer, { backgroundColor: colors.background }]}>
-        <Text style={[styles.errorText, { color: colors.error }]}>
-          Error: {error.message}
-        </Text>
+      <View style={[styles.centered, { backgroundColor: colors.background }]}>
+        <Text style={[styles.errorTitle, { color: colors.text }]}>Couldn’t load your workouts</Text>
+        <Button title="Try Again" variant="secondary" onPress={reload} style={{ marginTop: Spacing.lg }} />
       </View>
     );
+  }
+
+  const allTemplates = [...splits.flatMap(s => s.templates), ...standaloneTemplates];
+  const plannedPerWeek = allTemplates.filter(t => t.dayOfWeek !== null).length;
+
+  // The single primary action at the top of the screen
+  const derived = deriveTodayState({
+    active: hasActiveWorkout && activeWorkout
+      ? {
+          templateName: activeWorkout.templateName,
+          templateId: activeWorkout.templateId,
+          startedAt: activeWorkout.startedAt,
+          loggedSets: activeWorkout.exercises.flatMap(e => e.sets).filter(st => st.completed).length,
+          totalSets: activeWorkout.exercises.flatMap(e => e.sets).length,
+        }
+      : null,
+    templates: allTemplates,
+    workedOutToday: dashboardData.workedOutToday,
+    suggestion: dashboardData.suggestedWorkout,
+  });
+
+  let today: TodayState | null = null;
+  switch (derived.kind) {
+    case 'resume':
+      today = {
+        kind: 'resume',
+        name: derived.name,
+        detail: derived.detail,
+        onPress: () => {
+          haptics.press();
+          router.push(`/workout/${derived.templateId || 'empty'}`);
+        },
+      };
+      break;
+    case 'start':
+      today = {
+        kind: 'start',
+        name: derived.template.name,
+        detail: derived.detail,
+        onPress: () => {
+          haptics.press();
+          router.push(`/workout/${derived.template.id}`);
+        },
+      };
+      break;
+    case 'setup':
+      today = { kind: 'setup', onPress: () => router.push('/workout/create-split') };
+      break;
+    case 'done':
+      today = { kind: 'done' };
+      break;
   }
 
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.contentContainer}
+      contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.sm }]}
     >
-      <View style={[styles.header, { backgroundColor: 'transparent' }]}>
-        <View style={[styles.headerTop, { backgroundColor: 'transparent' }]}>
-          <Text style={[styles.title, { color: colors.text }]}>Workouts</Text>
-          <Pressable
-            onPress={() => {
-              haptics.tap();
-              router.push('/settings');
-            }}
-            style={styles.settingsButton}
-          >
-            <Ionicons name="settings-outline" size={24} color={colors.textSecondary} />
-          </Pressable>
-        </View>
-        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-          Select a workout to begin
-        </Text>
-      </View>
-
-      {/* Resume Workout Banner */}
-      {hasActiveWorkout && activeWorkout && (
+      <RNView style={styles.header}>
+        <Text style={[styles.title, { color: colors.text }]}>Workout</Text>
         <Pressable
-          style={[styles.resumeBanner, { backgroundColor: 'rgba(255, 149, 0, 0.10)', borderColor: 'rgba(255, 149, 0, 0.25)' }]}
           onPress={() => {
-            haptics.press();
-            router.push(`/workout/${activeWorkout.templateId || 'empty'}`);
+            haptics.tap();
+            router.push('/settings');
           }}
+          style={styles.iconButton}
+          accessibilityRole="button"
+          accessibilityLabel="Settings"
         >
-          <RNView style={[styles.resumeIconContainer, { backgroundColor: 'rgba(255, 149, 0, 0.15)' }]}>
-            <Ionicons name="play-circle" size={28} color={colors.warning} />
-          </RNView>
-          <RNView style={styles.resumeTextContainer}>
-            <Text style={[styles.resumeTitle, { color: colors.text, backgroundColor: 'transparent' }]}>
-              Resume Workout
-            </Text>
-            <Text style={[styles.resumeSubtitle, { color: colors.textSecondary, backgroundColor: 'transparent' }]}>
-              {activeWorkout.templateName} - {formatElapsedTime(activeWorkout.startedAt)}
-            </Text>
-          </RNView>
-          <Ionicons name="chevron-forward" size={20} color={colors.textTertiary} />
+          <Ionicons name="settings-outline" size={24} color={colors.textSecondary} />
         </Pressable>
-      )}
+      </RNView>
 
-      {/* Quick Actions */}
-      <View style={styles.section}>
-        <Card
-          variant="outline"
-          onPress={() => router.push('/workout/empty')}
-          style={[styles.actionCard, { borderColor: colors.primary + '40' }]}
-        >
-          <View style={[styles.actionCardContent, { backgroundColor: 'transparent' }]}>
-            <View style={[styles.actionIconContainer, { backgroundColor: colors.primary + '15' }]}>
-              <Ionicons name="add-circle-outline" size={24} color={colors.primary} />
-            </View>
-            <View style={[styles.actionTextContainer, { backgroundColor: 'transparent' }]}>
-              <Text style={[styles.actionTitle, { color: colors.primary }]}>
-                Start Empty Workout
-              </Text>
-              <Text style={[styles.actionSubtitle, { color: colors.textSecondary }]}>
-                Track exercises freely
-              </Text>
-            </View>
-          </View>
-        </Card>
+      {today && <TodayCard state={today} />}
 
-        <Card
-          variant="outline"
-          onPress={() => router.push('/workout/create-split')}
-          style={[styles.actionCard, { borderColor: colors.success + '40' }]}
-        >
-          <View style={[styles.actionCardContent, { backgroundColor: 'transparent' }]}>
-            <View style={[styles.actionIconContainer, { backgroundColor: colors.success + '15' }]}>
-              <Ionicons name="fitness-outline" size={24} color={colors.success} />
-            </View>
-            <View style={[styles.actionTextContainer, { backgroundColor: 'transparent' }]}>
-              <Text style={[styles.actionTitle, { color: colors.success }]}>
-                Create Workout Split
-              </Text>
-              <Text style={[styles.actionSubtitle, { color: colors.textSecondary }]}>
-                Plan your training program
-              </Text>
-            </View>
-          </View>
-        </Card>
-      </View>
-
-      {/* Dashboard Section */}
-      <View style={styles.dashboardSection}>
-        <QuickStatsCard
+      {allTemplates.length > 0 && (
+        <WeekStrip
           workoutCount={dashboardData.thisWeek.workoutCount}
-          streak={dashboardData.thisWeek.streak}
-          hasHistory={dashboardData.hasHistory}
+          plannedPerWeek={plannedPerWeek}
           workoutDays={dashboardData.thisWeek.workoutDays}
         />
+      )}
 
-        {dashboardData.suggestedWorkout && (
-          <SuggestedWorkoutCard
-            template={dashboardData.suggestedWorkout.template}
-            reason={dashboardData.suggestedWorkout.reason}
-            workedOutToday={dashboardData.workedOutToday}
-          />
-        )}
-      </View>
-
-      {/* Workout Splits */}
       {splits.map(split => (
-        <SplitContainer
+        <TemplateGroup
           key={split.id}
-          split={split}
-          onDeleteSplit={handleDeleteSplit}
+          title={split.name}
+          description={split.description}
+          templates={split.templates}
           onDeleteTemplate={handleDeleteTemplate}
+          onDeleteGroup={() => handleDeleteSplit(split)}
         />
       ))}
 
-      {/* Standalone Templates (if any) */}
       {standaloneTemplates.length > 0 && (
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-            OTHER WORKOUTS
-          </Text>
-          {standaloneTemplates.map(template => (
-            <SwipeableRow
-              key={template.id}
-              onDelete={() => handleDeleteTemplate(template.id)}
-              deleteLabel={`Delete ${template.name}`}
-            >
-              <TemplateCard template={template} />
-            </SwipeableRow>
-          ))}
-        </View>
+        <TemplateGroup
+          title="Other Workouts"
+          templates={standaloneTemplates}
+          onDeleteTemplate={handleDeleteTemplate}
+        />
       )}
+
+      <RNView style={[styles.moreGroup, { backgroundColor: colors.card, borderColor: colors.separator }]}>
+        {[
+          { label: 'Start Empty Workout', icon: 'add-circle-outline' as const, route: '/workout/empty' as const },
+          { label: 'New Split', icon: 'albums-outline' as const, route: '/workout/create-split' as const },
+        ].map((item, i) => (
+          <Pressable
+            key={item.label}
+            onPress={() => {
+              haptics.tap();
+              router.push(item.route);
+            }}
+            style={({ pressed }) => [styles.moreRow, pressed && { opacity: 0.6 }]}
+            accessibilityRole="button"
+            accessibilityLabel={item.label}
+          >
+            <Ionicons name={item.icon} size={ROW_ICON_SIZE} color={colors.textSecondary} />
+            <Text style={[styles.moreLabel, { color: colors.text }]}>{item.label}</Text>
+            <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+            {i === 0 && <RNView style={[styles.moreSeparator, { backgroundColor: colors.separator }]} />}
+          </Pressable>
+        ))}
+      </RNView>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  contentContainer: {
+  container: { flex: 1 },
+  content: {
+    paddingHorizontal: Spacing.lg,
     paddingBottom: Spacing.xxxl,
+    gap: Spacing.xl,
   },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  errorContainer: {
+  centered: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: Spacing.xl,
   },
-  errorText: {
-    ...Typography.body,
-    textAlign: 'center',
-  },
+  errorTitle: { ...Typography.headline, textAlign: 'center' },
   header: {
-    padding: Spacing.xl,
-    paddingTop: 60,
-  },
-  headerTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    marginBottom: -Spacing.sm,
   },
-  title: {
-    ...Typography.largeTitle,
+  title: { ...TextStyles.screenTitle },
+  iconButton: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  settingsButton: {
-    padding: Spacing.xs,
-  },
-  subtitle: {
-    ...Typography.subhead,
-    marginTop: Spacing.xs,
-  },
-  resumeBanner: {
+  group: { gap: Spacing.xs },
+  groupHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginHorizontal: Spacing.xl,
-    marginBottom: Spacing.lg,
-    padding: Spacing.md,
+  },
+  groupTitle: {
+    flex: 1,
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingLeft: Spacing.xs,
+  },
+  groupName: { ...Typography.headline },
+  groupDescription: { ...Typography.footnote, marginTop: 2 },
+  groupBody: {
     borderRadius: Radius.large,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
   },
-  resumeIconContainer: {
-    width: 44,
-    height: 44,
-    borderRadius: Radius.medium,
-    alignItems: 'center',
-    justifyContent: 'center',
+  flatSwipe: {
+    marginBottom: 0,
+    borderRadius: 0,
   },
-  resumeTextContainer: {
-    flex: 1,
-    marginLeft: Spacing.md,
-  },
-  resumeTitle: {
-    ...Typography.headline,
-  },
-  resumeSubtitle: {
-    ...Typography.footnote,
-    marginTop: 2,
-  },
-  section: {
-    paddingHorizontal: Spacing.xl,
-    marginBottom: Spacing.lg,
-  },
-  dashboardSection: {
-    paddingHorizontal: Spacing.xl,
-    marginBottom: Spacing.lg,
-    gap: Spacing.md,
-  },
-  sectionTitle: {
-    ...Typography.footnote,
-    fontWeight: '600',
-    letterSpacing: 0.5,
-    marginBottom: Spacing.md,
-    marginLeft: Spacing.xs,
-  },
-  actionCard: {
-    marginBottom: Spacing.md,
-  },
-  actionCardContent: {
+  templateRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    paddingLeft: Spacing.lg,
+    paddingRight: Spacing.xs,
   },
-  actionIconContainer: {
-    width: 44,
-    height: 44,
-    borderRadius: Radius.medium,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  actionTextContainer: {
-    marginLeft: Spacing.md,
+  templateMain: {
     flex: 1,
+    paddingVertical: Spacing.md,
   },
-  actionTitle: {
-    ...Typography.headline,
+  templateName: { ...Typography.body, fontWeight: '600' },
+  templateMeta: { ...Typography.footnote, marginTop: 2 },
+  rowSeparator: {
+    position: 'absolute',
+    left: Spacing.lg,
+    right: 0,
+    bottom: 0,
+    height: StyleSheet.hairlineWidth,
   },
-  actionSubtitle: {
-    ...Typography.footnote,
-    marginTop: 2,
+  moreGroup: {
+    borderRadius: Radius.large,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
   },
-  splitContainer: {
-    marginHorizontal: Spacing.xl,
-    marginBottom: Spacing.lg,
-  },
-  splitHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: Spacing.lg,
-  },
-  splitTitlePressable: {
-    flex: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  splitTitleContainer: {
-    flex: 1,
-  },
-  editButton: {
-    padding: Spacing.xs,
-    marginRight: Spacing.sm,
-  },
-  deleteButton: {
-    padding: Spacing.sm,
-    marginLeft: Spacing.sm,
-  },
-  splitName: {
-    ...Typography.headline,
-  },
-  splitDescription: {
-    ...Typography.footnote,
-    marginTop: 2,
-  },
-  templatesContainer: {
-    paddingHorizontal: Spacing.md,
-    paddingBottom: Spacing.md,
-  },
-  templateCard: {
-    marginBottom: Spacing.sm,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  templateContent: {
-    flex: 1,
-  },
-  templateNameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-  },
-  templateName: {
-    ...Typography.body,
-    fontWeight: '600',
-    flex: 1,
-  },
-  templateMeta: {
-    ...Typography.footnote,
-    marginTop: 2,
-  },
-  templateLastDone: {
-    ...Typography.caption1,
-  },
-  templateActions: {
+  moreRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.md,
+    minHeight: 52,
+    paddingHorizontal: Spacing.lg,
   },
-  templateDeleteButton: {
-    padding: Spacing.xs,
+  moreLabel: { ...Typography.body, flex: 1 },
+  moreSeparator: {
+    position: 'absolute',
+    left: Spacing.lg + ROW_ICON_SIZE + Spacing.md,
+    right: 0,
+    bottom: 0,
+    height: StyleSheet.hairlineWidth,
   },
 });
