@@ -90,7 +90,7 @@ export default function HistoryScreen() {
   const { history, loading, error, refetch } = useWorkoutHistory();
   const { deleteWorkoutSession } = useHistoryMutations();
   const { refetch: refetchDashboard } = useWorkoutDashboard();
-  const { settings } = useSettings();
+  const { settings, refetch: refetchSettings } = useSettings();
   const unit = settings.weightUnit as WeightUnit;
 
   // The most recent session starts open; others open on tap (several can be open).
@@ -114,7 +114,8 @@ export default function HistoryScreen() {
   useFocusEffect(
     useCallback(() => {
       refetch();
-    }, [refetch])
+      void refetchSettings();
+    }, [refetch, refetchSettings])
   );
 
   const handleDelete = useCallback(

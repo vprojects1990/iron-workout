@@ -5,3 +5,4 @@ export { Input } from './Input';
 export { ListItem } from './ListItem';
 export { SegmentedControl } from './SegmentedControl';
 export { SwipeableRow } from './SwipeableRow';
+export { SheetHeader, type SheetAction } from './SheetHeader';

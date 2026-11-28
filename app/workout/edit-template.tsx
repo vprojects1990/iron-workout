@@ -8,7 +8,7 @@ import { workoutTemplates } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { Card, Badge } from '@/components/ui';
+import { Card, Badge, SheetHeader } from '@/components/ui';
 import { ExercisePickerModal, EQUIPMENT_LABELS } from '@/components/workout';
 import { Typography } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
@@ -146,24 +146,11 @@ export default function EditTemplateScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* Header */}
-      <View style={[styles.header, { borderBottomColor: colors.separator }]}>
-        <Pressable onPress={handleCancel} style={styles.headerButton}>
-          <Text style={[styles.cancelText, { color: colors.error }]}>Cancel</Text>
-        </Pressable>
-        <Text style={[styles.headerTitle, { color: colors.text }]} numberOfLines={1}>
-          {templateName || 'Edit Workout'}
-        </Text>
-        <Pressable
-          onPress={handleSave}
-          style={styles.headerButton}
-          disabled={saving}
-        >
-          <Text style={[styles.saveText, { color: colors.success }, saving && styles.textDisabled]}>
-            {saving ? 'Saving...' : 'Save'}
-          </Text>
-        </Pressable>
-      </View>
+      <SheetHeader
+        title={templateName || 'Edit Workout'}
+        left={{ label: 'Cancel', onPress: handleCancel }}
+        right={{ label: 'Save', emphasis: true, busy: saving, onPress: () => void handleSave() }}
+      />
 
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
         {editedExercises.length === 0 ? (
@@ -194,7 +181,8 @@ export default function EditTemplateScreen() {
                     onPress={() => handleMoveUp(index)}
                     style={[styles.actionButton, index === 0 && styles.actionDisabled]}
                     disabled={index === 0}
-                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Move ${exercise.name} up`}
                   >
                     <Ionicons
                       name="chevron-up"
@@ -206,7 +194,8 @@ export default function EditTemplateScreen() {
                     onPress={() => handleMoveDown(index)}
                     style={[styles.actionButton, index === editedExercises.length - 1 && styles.actionDisabled]}
                     disabled={index === editedExercises.length - 1}
-                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Move ${exercise.name} down`}
                   >
                     <Ionicons
                       name="chevron-down"
@@ -217,9 +206,10 @@ export default function EditTemplateScreen() {
                   <Pressable
                     onPress={() => handleRemoveExercise(index)}
                     style={styles.actionButton}
-                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove ${exercise.name}`}
                   >
-                    <Ionicons name="trash-outline" size={18} color={colors.error} />
+                    <Ionicons name="trash-outline" size={18} color={colors.textSecondary} />
                   </Pressable>
                 </View>
               </View>
@@ -258,35 +248,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: Spacing.lg,
-    paddingTop: 60,
-    borderBottomWidth: 1,
-  },
-  headerButton: {
-    padding: Spacing.xs,
-    minWidth: 70,
-  },
-  headerTitle: {
-    ...Typography.headline,
-    flex: 1,
-    textAlign: 'center',
-    marginHorizontal: Spacing.sm,
-  },
-  cancelText: {
-    ...Typography.body,
-  },
-  saveText: {
-    ...Typography.body,
-    fontWeight: '600',
-    textAlign: 'right',
-  },
-  textDisabled: {
-    opacity: 0.4,
   },
   scrollView: {
     flex: 1,
@@ -342,7 +303,10 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   actionButton: {
-    padding: Spacing.xs,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   actionDisabled: {
     opacity: 0.3,
