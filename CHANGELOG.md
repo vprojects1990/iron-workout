@@ -8,22 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.1.0] - 2026-06-02
 
 ### Added
-- **App Store Submission Configuration** (Phase 1 release blockers):
-  - iOS `bundleIdentifier` set to `com.gymtrack.app` in `app.config.ts` (required for App Store Connect)
+- **iOS build configuration** (personal-use builds via EAS internal distribution):
+  - iOS `bundleIdentifier` set to `com.gymtrack.app` in `app.config.ts`
   - `expo-image-picker` plugin configured with explicit iOS permission strings:
     - `photosPermission`: user-facing description for photo library access (meal photos & feedback screenshots)
     - `cameraPermission: false` — app does not use the camera
     - `microphonePermission: false` — app does not record audio/video
-  - `eas.json` `submit.production` block populated:
-    - iOS: `ascAppId` placeholder (`REPLACE_WITH_APP_STORE_CONNECT_APP_ID`) to be filled before first submission
-    - Android: `serviceAccountKeyPath` pointing to `./google-service-account.json`, `track: "production"`
 
 ### Security
 - Broadened `.gitignore` rule from `google-service-account.json` to `*-service-account*.json` to prevent any Google service account key file from being accidentally committed.
 
 ### Notes
-- The `ascAppId` value in `eas.json` is a placeholder and must be replaced with the real App Store Connect app ID before running `eas submit --platform ios --profile production`.
-- The Google service account key file referenced by `serviceAccountKeyPath` is intentionally gitignored — generate it from the Google Play Console and place it at the repo root locally / in EAS secrets for CI.
+- The app is kept for personal use; App Store / Play Store submission is out of scope, so `eas.json` has no store-submit credentials.
 
 ## [0.7.0] - 2026-01-26
 
