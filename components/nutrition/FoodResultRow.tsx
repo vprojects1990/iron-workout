@@ -23,8 +23,8 @@ export function FoodResultRow({ food, onSelect }: FoodResultRowProps) {
       <Text style={[styles.name, { color: colors.text }]} numberOfLines={2}>
         {food.description}
       </Text>
-      <View style={[styles.badge, { backgroundColor: colors.accent + '18' }]}>
-        <Text style={[styles.badgeText, { color: colors.accent }]}>
+      <View style={[styles.badge, { backgroundColor: colors.fillTertiary }]}>
+        <Text style={[styles.badgeText, { color: colors.textSecondary }]}>
           {Math.round(food.caloriesPer100g)} cal/100g
         </Text>
       </View>

@@ -25,7 +25,7 @@ export function StepIndicator({ currentStep, steps }: StepIndicatorProps) {
               style={[
                 styles.dot,
                 { backgroundColor: colors.backgroundSecondary },
-                isActive && { backgroundColor: colors.primary },
+                isActive && { backgroundColor: colors.buttonPrimary },
                 isCompleted && { backgroundColor: colors.success },
               ]}
             >

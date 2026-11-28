@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] - 2026-11-28
+
+### Changed
+- One interactive colour in both modes: the tint (deep coral `#C0283F` in light, Effort Coral in dark) drives primary buttons, links, header actions, the tab bar and selected states. Primary buttons no longer switch from navy to coral between light and dark
+- Errors have their own red (`#D70015` light, `#FF6B6B` dark) instead of sharing the PR coral; destructive fills use `#CC2B2B` so white labels pass contrast
+- Buttons and cards are flat with hairline borders (no shadows); only Nutrition's floating add button keeps a soft shadow
+- Colour only signals meaning: calories, food search and meal totals are neutral instead of PR coral; Nutrition's weekly overview shows "On target / Close / Under / Over" in words instead of colour-only dots; the day selector's dots use mint for on target and amber for over
+- Tab bar uses Ionicons like the rest of the app (outline when idle, filled when selected)
+- Focused text fields use a neutral border so red only ever means an error; selected day chips, step dots and primary badges use the fixed tint fill so white text passes contrast in dark mode; empty days in New Split are amber, not error red
+- DESIGN.md and its sidecar record the new tokens and close the resolved drift
+
 ## [1.5.1] - 2026-11-28
 
 ### Fixed

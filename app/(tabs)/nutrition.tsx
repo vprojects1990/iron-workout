@@ -145,18 +145,25 @@ export default function NutritionScreen() {
                   {new Date(day.date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short' })}
                 </Text>
                 <Text style={[styles.weeklyCals, { color: colors.text }]}>
-                  {day.mealCount > 0 ? `${day.totalCalories} kcal` : '—'}
+                  {day.mealCount > 0 ? `${day.totalCalories.toLocaleString('en-US')} kcal` : '—'}
                 </Text>
-                <RNView style={[
-                  styles.statusIndicator,
-                  {
-                    backgroundColor:
-                      day.status === 'on-target' ? colors.systemGreen :
-                      day.status === 'close' ? colors.systemOrange :
-                      day.status === 'over' || day.status === 'off-target' ? colors.error :
-                      colors.fillTertiary,
-                  },
-                ]} />
+                <Text
+                  style={[
+                    styles.weeklyStatus,
+                    {
+                      color:
+                        day.status === 'on-target' ? colors.successText
+                          : day.status === 'over' ? colors.warningText
+                          : colors.textTertiary,
+                    },
+                  ]}
+                >
+                  {day.status === 'on-target' ? 'On target'
+                    : day.status === 'close' ? 'Close'
+                    : day.status === 'over' ? 'Over'
+                    : day.status === 'off-target' ? 'Under'
+                    : ''}
+                </Text>
               </RNView>
             ))}
           </RNView>
@@ -170,7 +177,7 @@ export default function NutritionScreen() {
           onPress={handleAddMeal}
           accessibilityLabel="Add meal"
           accessibilityRole="button"
-          style={[styles.fab, { backgroundColor: colors.accent, bottom: insets.bottom + Spacing.lg }]}
+          style={[styles.fab, { backgroundColor: colors.buttonPrimary, bottom: insets.bottom + Spacing.lg }]}
         >
           <Ionicons name="add" size={28} color="#FFF" />
         </Pressable>
@@ -263,10 +270,11 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     marginRight: Spacing.md,
   },
-  statusIndicator: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+  weeklyStatus: {
+    ...Typography.footnote,
+    fontWeight: '600',
+    width: 72,
+    textAlign: 'right',
   },
   fab: {
     position: 'absolute',
@@ -277,8 +285,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.18,
     shadowRadius: 8,
     elevation: 8,
   },

@@ -29,7 +29,7 @@ export function Badge({
       case 'primary':
         return {
           container: {
-            backgroundColor: colors.primary,
+            backgroundColor: colors.buttonPrimary,
           },
           text: {
             color: '#FFFFFF',

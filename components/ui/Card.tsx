@@ -3,7 +3,6 @@ import { Pressable, StyleSheet, ViewStyle, StyleProp } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useColors } from '@/components/Themed';
 import { Radius, Spacing } from '@/constants/Spacing';
-import { Shadows, ShadowStyles } from '@/constants/Shadows';
 import { haptics } from '@/utils/haptics';
 import { usePressScale } from '@/hooks/usePressScale';
 
@@ -58,7 +57,8 @@ export function Card({
       case 'elevated':
         return {
           backgroundColor: colors.cardElevated,
-          ...ShadowStyles.cardElevated,
+          borderWidth: StyleSheet.hairlineWidth,
+          borderColor: colors.separator,
         };
       case 'filled':
         return {
@@ -67,14 +67,15 @@ export function Card({
       case 'outline':
         return {
           backgroundColor: colors.card,
-          borderWidth: 1,
+          borderWidth: StyleSheet.hairlineWidth,
           borderColor: colors.separator,
         };
       case 'default':
       default:
         return {
           backgroundColor: colors.card,
-          ...ShadowStyles.card,
+          borderWidth: StyleSheet.hairlineWidth,
+          borderColor: colors.separator,
         };
     }
   };

@@ -16,13 +16,12 @@ interface DaySelectorProps {
   weekSummary?: WeekDaySummary[];
 }
 
-const STATUS_COLORS: Record<AdherenceStatus, string> = {
-  'on-target': '#06D6A0',
-  'close': '#FF9500',
-  'off-target': '#E94560',
-  'over': '#E94560',
-  'no-data': 'transparent',
-};
+// Dot colours follow the signal rule: mint = on target, amber = over, neutral = logged but under/close
+const statusColor = (status: AdherenceStatus, colors: ReturnType<typeof useColors>): string =>
+  status === 'on-target' ? colors.success
+    : status === 'over' ? colors.warning
+    : status === 'no-data' ? 'transparent'
+    : colors.textTertiary;
 
 export function DaySelector({
   selectedDate,
@@ -58,7 +57,7 @@ export function DaySelector({
             const future = isFutureDate(date);
             const today = isToday(date);
             const summary = summaryMap.get(key);
-            const statusColor = summary ? STATUS_COLORS[summary.status] : 'transparent';
+            const dotColor = summary ? statusColor(summary.status, colors) : 'transparent';
 
             return (
               <Pressable
@@ -70,7 +69,7 @@ export function DaySelector({
                 accessibilityRole="button"
                 style={[
                   styles.dayButton,
-                  isSelected && { backgroundColor: colors.accent },
+                  isSelected && { backgroundColor: colors.buttonPrimary },
                   future && styles.dayDisabled,
                 ]}
               >
@@ -83,12 +82,12 @@ export function DaySelector({
                 <Text style={[
                   styles.dayNumber,
                   { color: isSelected ? '#FFF' : future ? colors.textTertiary : colors.text },
-                  today && !isSelected && { color: colors.accent },
+                  today && !isSelected && { color: colors.tint },
                 ]}>
                   {date.getDate()}
                 </Text>
-                {statusColor !== 'transparent' && (
-                  <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
+                {dotColor !== 'transparent' && (
+                  <View style={[styles.statusDot, { backgroundColor: isSelected ? '#FFFFFF' : dotColor }]} />
                 )}
               </Pressable>
             );
