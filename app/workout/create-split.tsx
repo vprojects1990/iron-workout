@@ -17,8 +17,9 @@ import { StepIndicator } from '@/components/wizard/StepIndicator';
 import { DayPicker, WorkoutDay } from '@/components/wizard/DayPicker';
 import * as Haptics from 'expo-haptics';
 import { Card, Button, Badge, SheetHeader, SheetAction } from '@/components/ui';
-import { ExercisePickerModal, EQUIPMENT_LABELS } from '@/components/workout';
-import { Typography } from '@/constants/Typography';
+import { ExercisePickerModal, EQUIPMENT_LABELS, TargetsSheet } from '@/components/workout';
+import { DEFAULT_TARGETS, formatTargets, hasTargets, toSaveRows, type TemplateTargets } from '@/utils/templateTargets';
+import { Typography, TextStyles } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
 import { logError } from '@/utils/errorLog';
 
@@ -27,7 +28,7 @@ type Exercise = {
   exerciseId: string;
   name: string;
   equipment: string;
-};
+} & TemplateTargets;
 
 const WIZARD_STEPS = ['Details', 'Days', 'Exercises'];
 
@@ -100,6 +101,30 @@ export default function CreateSplitScreen() {
     }
   };
 
+  const [targetsExerciseId, setTargetsExerciseId] = useState<string | null>(null);
+  // Bumped on each open so the sheet mounts fresh with that exercise's values (closing keeps its animation)
+  const [targetsOpens, setTargetsOpens] = useState(0);
+  const openTargets = (id: string) => {
+    setTargetsOpens(n => n + 1);
+    setTargetsExerciseId(id);
+  };
+  const targetsExercise =
+    selectedDayId && targetsExerciseId
+      ? (dayExercises.get(selectedDayId) || []).find(e => e.id === targetsExerciseId) ?? null
+      : null;
+
+  const updateTargets = (targets: { targetSets: number; targetRepMin: number; targetRepMax: number }) => {
+    if (!selectedDayId || !targetsExerciseId) return;
+    const current = dayExercises.get(selectedDayId) || [];
+    setDayExercises(
+      new Map(dayExercises).set(
+        selectedDayId,
+        current.map(e => (e.id === targetsExerciseId ? { ...e, ...targets } : e))
+      )
+    );
+    setTargetsExerciseId(null);
+  };
+
   // Exercise management for selected day
   const addExercise = (exercise: { id: string; name: string; equipment: string; primaryMuscle: string }) => {
     if (!selectedDayId) return;
@@ -110,6 +135,7 @@ export default function CreateSplitScreen() {
       exerciseId: exercise.id,
       name: exercise.name,
       equipment: exercise.equipment,
+      ...DEFAULT_TARGETS,
     };
 
     const currentExercises = dayExercises.get(selectedDayId) || [];
@@ -141,13 +167,10 @@ export default function CreateSplitScreen() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
     try {
-      const exerciseInputMap = new Map<string, Array<{ exerciseId: string }>>();
+      const exerciseInputMap = new Map<string, ReturnType<typeof toSaveRows>>();
 
       dayExercises.forEach((exercises, dayId) => {
-        exerciseInputMap.set(
-          dayId,
-          exercises.map(e => ({ exerciseId: e.exerciseId }))
-        );
+        exerciseInputMap.set(dayId, toSaveRows(exercises));
       });
 
       await createFullSplit(
@@ -307,12 +330,19 @@ export default function CreateSplitScreen() {
               {selectedDayExercises.map(exercise => (
                 <Card key={exercise.id} variant="filled" style={styles.exerciseCard} padding="md">
                   <View style={styles.exerciseHeader}>
-                    <View style={styles.exerciseNameContainer}>
+                    <Pressable
+                      style={({ pressed }) => [styles.exerciseNameContainer, pressed && { backgroundColor: colors.fillPrimary }]}
+                      onPress={() => openTargets(exercise.id)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${exercise.name}, ${formatTargets(exercise)}`}
+                      accessibilityHint="Edit sets and reps"
+                    >
                       <Text style={[styles.exerciseName, { color: colors.text }]}>{exercise.name}</Text>
                       <Text style={[styles.exerciseEquipment, { color: colors.textTertiary }]}>
                         {EQUIPMENT_LABELS[exercise.equipment]}
                       </Text>
-                    </View>
+                      <Text style={[hasTargets(exercise) ? styles.targets : styles.targetsPrompt, { color: colors.tint }]}>{formatTargets(exercise)}</Text>
+                    </Pressable>
                     <Pressable
                       onPress={() => removeExercise(exercise.id)}
                       style={styles.removeButton}
@@ -362,6 +392,15 @@ export default function CreateSplitScreen() {
       </KeyboardAvoidingView>
 
       {/* Exercise Picker Modal */}
+      <TargetsSheet
+        key={`targets-${targetsOpens}`}
+        visible={targetsExercise !== null}
+        exerciseName={targetsExercise?.name ?? ''}
+        initial={targetsExercise ?? { targetSets: null, targetRepMin: null, targetRepMax: null }}
+        onCancel={() => setTargetsExerciseId(null)}
+        onDone={updateTargets}
+      />
+
       <ExercisePickerModal
         visible={showExercisePicker}
         onClose={() => setShowExercisePicker(false)}
@@ -438,7 +477,20 @@ const styles = StyleSheet.create({
   },
   exerciseNameContainer: {
     flex: 1,
-    backgroundColor: 'transparent',
+    marginLeft: -Spacing.xs,
+    paddingHorizontal: Spacing.xs,
+    paddingVertical: Spacing.xs,
+    borderRadius: Radius.medium,
+  },
+  targets: {
+    ...TextStyles.numericSmall,
+    fontSize: 14,
+    marginTop: Spacing.xs,
+  },
+  targetsPrompt: {
+    ...Typography.footnote,
+    fontWeight: '600',
+    marginTop: Spacing.xs,
   },
   exerciseName: {
     ...Typography.headline,

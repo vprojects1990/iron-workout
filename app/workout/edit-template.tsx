@@ -9,8 +9,9 @@ import { eq } from 'drizzle-orm';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Card, Badge, SheetHeader } from '@/components/ui';
-import { ExercisePickerModal, EQUIPMENT_LABELS } from '@/components/workout';
-import { Typography } from '@/constants/Typography';
+import { ExercisePickerModal, EQUIPMENT_LABELS, TargetsSheet } from '@/components/workout';
+import { DEFAULT_TARGETS, formatTargets, hasTargets, toSaveRows, type TemplateTargets } from '@/utils/templateTargets';
+import { Typography, TextStyles } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
 import { logError } from '@/utils/errorLog';
 
@@ -19,7 +20,7 @@ type EditableExercise = {
   name: string;
   equipment: string;
   primaryMuscle: string;
-};
+} & TemplateTargets;
 
 export default function EditTemplateScreen() {
   const { templateId } = useLocalSearchParams<{ templateId: string }>();
@@ -35,6 +36,13 @@ export default function EditTemplateScreen() {
   const [showPicker, setShowPicker] = useState(false);
   const [saving, setSaving] = useState(false);
   const [initialized, setInitialized] = useState(false);
+  const [targetsIndex, setTargetsIndex] = useState<number | null>(null);
+  // Bumped on each open so the sheet mounts fresh with that exercise's values (closing keeps its animation)
+  const [targetsOpens, setTargetsOpens] = useState(0);
+  const openTargets = (index: number) => {
+    setTargetsOpens(n => n + 1);
+    setTargetsIndex(index);
+  };
 
   // Fetch template name
   useEffect(() => {
@@ -60,6 +68,9 @@ export default function EditTemplateScreen() {
           name: ex.name,
           equipment: ex.equipment,
           primaryMuscle: ex.primaryMuscle,
+          targetSets: ex.targetSets,
+          targetRepMin: ex.targetRepMin,
+          targetRepMax: ex.targetRepMax,
         }))
       );
       setInitialized(true);
@@ -73,6 +84,7 @@ export default function EditTemplateScreen() {
       name: exercise.name,
       equipment: exercise.equipment,
       primaryMuscle: exercise.primaryMuscle,
+      ...DEFAULT_TARGETS,
     }]);
     setIsDirty(true);
     setShowPicker(false);
@@ -108,7 +120,7 @@ export default function EditTemplateScreen() {
     try {
       await replaceTemplateExercises(
         templateId,
-        editedExercises.map(ex => ({ exerciseId: ex.exerciseId }))
+        toSaveRows(editedExercises)
       );
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.back();
@@ -171,12 +183,19 @@ export default function EditTemplateScreen() {
                 <View style={styles.exerciseNumber}>
                   <Text style={[styles.numberText, { color: colors.textTertiary }]}>{index + 1}</Text>
                 </View>
-                <View style={styles.exerciseInfo}>
+                <Pressable
+                  style={({ pressed }) => [styles.exerciseInfo, pressed && { backgroundColor: colors.fillPrimary }]}
+                  onPress={() => openTargets(index)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${exercise.name}, ${formatTargets(exercise)}`}
+                  accessibilityHint="Edit sets and reps"
+                >
                   <Text style={[styles.exerciseName, { color: colors.text }]}>{exercise.name}</Text>
                   <Text style={[styles.exerciseEquipment, { color: colors.textTertiary }]}>
                     {EQUIPMENT_LABELS[exercise.equipment] || exercise.equipment}
                   </Text>
-                </View>
+                  <Text style={[hasTargets(exercise) ? styles.targets : styles.targetsPrompt, { color: colors.tint }]}>{formatTargets(exercise)}</Text>
+                </Pressable>
                 <View style={styles.exerciseActions}>
                   <Pressable
                     onPress={() => handleMoveUp(index)}
@@ -231,6 +250,24 @@ export default function EditTemplateScreen() {
 
         <View style={styles.bottomPadding} />
       </ScrollView>
+
+      <TargetsSheet
+        key={`targets-${targetsOpens}`}
+        visible={targetsIndex !== null}
+        exerciseName={targetsIndex !== null ? editedExercises[targetsIndex]?.name ?? '' : ''}
+        initial={
+          targetsIndex !== null && editedExercises[targetsIndex]
+            ? editedExercises[targetsIndex]
+            : { targetSets: null, targetRepMin: null, targetRepMax: null }
+        }
+        onCancel={() => setTargetsIndex(null)}
+        onDone={targets => {
+          if (targetsIndex === null) return;
+          setEditedExercises(prev => prev.map((ex, i) => (i === targetsIndex ? { ...ex, ...targets } : ex)));
+          setIsDirty(true);
+          setTargetsIndex(null);
+        }}
+      />
 
       <ExercisePickerModal
         visible={showPicker}
@@ -287,8 +324,10 @@ const styles = StyleSheet.create({
   },
   exerciseInfo: {
     flex: 1,
-    marginLeft: Spacing.sm,
-    backgroundColor: 'transparent',
+    marginLeft: Spacing.xs,
+    paddingHorizontal: Spacing.xs,
+    paddingVertical: Spacing.xs,
+    borderRadius: Radius.medium,
   },
   exerciseName: {
     ...Typography.headline,
@@ -296,6 +335,16 @@ const styles = StyleSheet.create({
   exerciseEquipment: {
     ...Typography.footnote,
     marginTop: 2,
+  },
+  targets: {
+    ...TextStyles.numericSmall,
+    fontSize: 14,
+    marginTop: Spacing.xs,
+  },
+  targetsPrompt: {
+    ...Typography.footnote,
+    fontWeight: '600',
+    marginTop: Spacing.xs,
   },
   exerciseActions: {
     flexDirection: 'row',

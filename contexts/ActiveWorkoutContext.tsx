@@ -4,6 +4,7 @@ import { workoutSessions, setLogs } from '@/db/schema';
 import { eq, isNull } from 'drizzle-orm';
 import { fetchExercisesByIds, fetchTemplateExercisesWithDetails, fetchLastSessionSets } from '@/db/queries';
 import { mergeRestoredExercises } from './restoreExercises';
+import { loadExercisePreferencesSafe, toExerciseSettings } from '@/db/exercisePreferences';
 import { useAppState } from '@/hooks/useAppState';
 import type { ActiveSetData, ExerciseSettings, WorkoutExercise } from '@/types';
 import { logError } from '@/utils/errorLog';
@@ -44,7 +45,9 @@ type ActiveWorkoutContextType = {
     exerciseInstanceId: string,
     setNumber: number,
     reps: number,
-    weight: number
+    weight: number,
+    /** The rest that starts after this set, saved with it. */
+    restSeconds?: number | null
   ) => Promise<void>;
   addSet: (exerciseInstanceId: string) => void;
   removeSet: (exerciseInstanceId: string, setNumber: number) => void;
@@ -228,7 +231,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
   );
 
   const completeSet = useCallback(
-    async (exerciseInstanceId: string, setNumber: number, reps: number, weight: number) => {
+    async (exerciseInstanceId: string, setNumber: number, reps: number, weight: number, restSeconds: number | null = null) => {
       // Use ref to avoid stale closure
       const workout = activeWorkoutRef.current;
       if (!workout) return;
@@ -267,7 +270,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
           setNumber,
           reps,
           weight,
-          restSeconds: null,
+          restSeconds,
         });
 
         // Mark as synced
@@ -360,6 +363,8 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
 
   const addExercise = useCallback(
     (exercise: { exerciseId: string; name: string; equipment: string }) => {
+      // Read outside the state updater (updaters must stay pure)
+      const settings = readSettings(exercise.exerciseId);
       setActiveWorkout(prev => {
         if (!prev) return null;
         const newExercise: WorkoutExercise = {
@@ -375,7 +380,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
               dbSynced: false,
             },
           ],
-          settings: { restSecondsOverride: null, weightUnitOverride: null },
+          settings,
         };
         return {
           ...prev,
@@ -519,6 +524,12 @@ export function useActiveWorkoutContext() {
 // Helper Functions
 // ============================================================================
 
+/** Remembered rest/unit for one exercise; a failed read just means no overrides. */
+function readSettings(exerciseId: string): ExerciseSettings {
+  const prefs = loadExercisePreferencesSafe([exerciseId], e => logError('load-exercise-preferences', e));
+  return toExerciseSettings(prefs.get(exerciseId));
+}
+
 function rebuildExerciseState(
   completedSets: Array<{ exerciseId: string; setNumber: number; reps: number; weight: number; id: string }>,
   templateId: string | null,
@@ -533,10 +544,12 @@ function rebuildExerciseState(
   const extraIds = [...new Set(completedSets.map(s => s.exerciseId))].filter(id => !templateIdSet.has(id));
   const extraInfo = fetchExercisesByIds(extraIds).map(e => ({ exerciseId: e.id, name: e.name, equipment: e.equipment }));
 
+  const prefs = loadExercisePreferencesSafe([...templateIds, ...extraIds], e => logError('load-exercise-preferences', e));
   return mergeRestoredExercises(
-    templateExercises.map(e => ({ exerciseId: e.exerciseId, name: e.name, equipment: e.equipment })),
+    templateExercises.map(e => ({ exerciseId: e.exerciseId, name: e.name, equipment: e.equipment, targetSets: e.targetSets })),
     previousCounts,
     completedSets,
-    extraInfo
+    extraInfo,
+    id => toExerciseSettings(prefs.get(id))
   );
 }

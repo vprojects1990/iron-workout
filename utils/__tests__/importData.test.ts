@@ -102,6 +102,33 @@ describe('parseBackup', () => {
     expect(b.setLogs.map(l => l.id)).toEqual(['l9']);
   });
 
+  it('reads remembered exercise preferences, dropping unknown exercises and values', () => {
+    const b = parseBackup(
+      backup({
+        exercisePreferences: [
+          { exerciseId: 'bench-press-barbell', restSeconds: 120, weightUnit: 'lbs' },
+          { exerciseId: 'my-curl', restSeconds: 45, weightUnit: 'stone' },
+          { exerciseId: 'squat-barbell', restSeconds: 180, weightUnit: null },
+          { exerciseId: 'gone-exercise', restSeconds: 90, weightUnit: 'kg' },
+        ],
+      }),
+      known
+    );
+    expect(b.exercisePreferences).toEqual([
+      { exerciseId: 'bench-press-barbell', restSeconds: 120, weightUnit: 'lbs' },
+      { exerciseId: 'squat-barbell', restSeconds: 180, weightUnit: null },
+    ]);
+  });
+
+  it('restores older backups without exercise preferences', () => {
+    expect(parseBackup(backup(), known).exercisePreferences).toEqual([]);
+  });
+
+  it('rejects the same exercise preference twice', () => {
+    const pref = { exerciseId: 'bench-press-barbell', restSeconds: 120, weightUnit: null };
+    expect(() => parseBackup(backup({ exercisePreferences: [pref, pref] }), known)).toThrow('same exercise preference twice');
+  });
+
   it('never lets a backup overwrite a built-in exercise', () => {
     const b = parseBackup(
       backup({ customExercises: [{ id: 'bench-press-barbell', name: 'Hacked', primaryMuscle: 'chest', secondaryMuscles: null, equipment: 'barbell' }] }),

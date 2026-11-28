@@ -18,11 +18,13 @@ import { Button, SegmentedControl } from '@/components/ui';
 import { Typography, TextStyles } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
 import { logError } from '@/utils/errorLog';
+import { REST_OPTIONS } from '@/constants/Training';
+import { loadExercisePreferencesSafe, saveExercisePreference, toExerciseSettings } from '@/db/exercisePreferences';
+import { startingSetCount } from '@/utils/templateTargets';
 
 /** Route id used by "Start Empty Workout": a session with no template. */
 const EMPTY_WORKOUT_ID = 'empty';
 
-const REST_OPTIONS = [60, 90, 120, 180];
 
 type PreviousSets = Map<string, { weight: number; reps: number }[]>;
 
@@ -129,11 +131,14 @@ export default function ActiveWorkoutScreen() {
             .from(workoutTemplates)
             .where(eq(workoutTemplates.id, templateId))
             .limit(1);
-          // Start each exercise with as many sets as last time (at least one)
-          const previous = fetchLastSessionSets(templateExercises.map(ex => ex.exerciseId));
+          // Start each exercise with its target sets (else as many as last time, at least one)
+          // and its remembered rest and unit
+          const ids = templateExercises.map(ex => ex.exerciseId);
+          const previous = fetchLastSessionSets(ids);
           setPreviousSets(previous);
+          const prefs = loadExercisePreferencesSafe(ids, e => logError('load-exercise-preferences', e));
           const initialExercises: WorkoutExercise[] = templateExercises.map((ex, exIndex) => {
-            const setCount = Math.max(1, previous.get(ex.exerciseId)?.length ?? 0);
+            const setCount = startingSetCount(ex.targetSets, previous.get(ex.exerciseId)?.length ?? 0);
             return {
               id: `${ex.exerciseId}-${Date.now()}-${exIndex}`,
               exerciseId: ex.exerciseId,
@@ -147,7 +152,7 @@ export default function ActiveWorkoutScreen() {
                 completed: false,
                 dbSynced: false,
               })),
-              settings: { restSecondsOverride: null, weightUnitOverride: null },
+              settings: toExerciseSettings(prefs.get(ex.exerciseId)),
             };
           });
           await startWorkout(templateId, nameRow[0]?.name ?? 'Workout', initialExercises);
@@ -248,12 +253,22 @@ export default function ActiveWorkoutScreen() {
     );
   };
 
+  // Remember the choice for future workouts; the current workout already has it
+  const remember = (exerciseId: string, patch: { restSeconds?: number | null; weightUnit?: WeightUnit | null }) => {
+    try {
+      saveExercisePreference(exerciseId, patch);
+    } catch (e) {
+      logError('save-exercise-preference', e);
+    }
+  };
+
   const handleCompleteSet = async (exercise: WorkoutExercise, setNumber: number, reps: number, weight: number) => {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     const unit = exercise.settings.weightUnitOverride ?? weightUnit;
+    const rest = exercise.settings.restSecondsOverride ?? defaultRestSeconds;
     try {
-      await contextCompleteSet(exercise.id, setNumber, reps, convertToKg(weight, unit));
-      startRestTimer(exercise.settings.restSecondsOverride ?? defaultRestSeconds);
+      await contextCompleteSet(exercise.id, setNumber, reps, convertToKg(weight, unit), rest);
+      startRestTimer(rest);
     } catch (e) {
       logError('save-set', e);
       Alert.alert('Couldn’t save set', 'Please try logging it again.');
@@ -426,7 +441,12 @@ export default function ActiveWorkoutScreen() {
               options={REST_OPTIONS.map(s => ({ label: `${s}s`, value: String(s) }))}
               selectedValue={String(menuExercise?.settings.restSecondsOverride ?? defaultRestSeconds)}
               onValueChange={(value) => {
-                if (activeExerciseMenu) contextUpdateExerciseSettings(activeExerciseMenu, { restSecondsOverride: parseInt(value, 10) });
+                if (!activeExerciseMenu || !menuExercise) return;
+                const restSeconds = parseInt(value, 10);
+                // Picking the default clears the override, so the exercise follows the Settings value again
+                const override = restSeconds === defaultRestSeconds ? null : restSeconds;
+                contextUpdateExerciseSettings(activeExerciseMenu, { restSecondsOverride: override });
+                remember(menuExercise.exerciseId, { restSeconds: override });
               }}
             />
 
@@ -435,9 +455,15 @@ export default function ActiveWorkoutScreen() {
               options={[{ label: 'kg', value: 'kg' }, { label: 'lbs', value: 'lbs' }]}
               selectedValue={menuExercise?.settings.weightUnitOverride ?? weightUnit}
               onValueChange={(value) => {
-                if (activeExerciseMenu) contextUpdateExerciseSettings(activeExerciseMenu, { weightUnitOverride: value as WeightUnit });
+                if (!activeExerciseMenu || !menuExercise) return;
+                const unit = value === weightUnit ? null : (value as WeightUnit);
+                contextUpdateExerciseSettings(activeExerciseMenu, { weightUnitOverride: unit });
+                remember(menuExercise.exerciseId, { weightUnit: unit });
               }}
             />
+            <Text style={[styles.settingNote, { color: colors.textSecondary }]}>
+              Kept for this exercise in future workouts.
+            </Text>
 
             <Button
               title="Remove Exercise"
@@ -526,5 +552,9 @@ const styles = StyleSheet.create({
     ...Typography.footnote,
     marginTop: Spacing.md,
     marginBottom: Spacing.sm,
+  },
+  settingNote: {
+    ...Typography.footnote,
+    marginTop: Spacing.sm,
   },
 });

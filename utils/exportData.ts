@@ -12,6 +12,7 @@ import {
   mealTargets,
   mealLogs,
   userSettings,
+  exercisePreferences,
 } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 
@@ -27,6 +28,7 @@ export async function exportData(): Promise<void> {
     setLogs: db.select().from(setLogs).all(),
     mealTargets: db.select().from(mealTargets).all(),
     mealLogs: db.select().from(mealLogs).all(),
+    exercisePreferences: db.select().from(exercisePreferences).all(),
     userSettings: db.select({
       weightUnit: userSettings.weightUnit,
       defaultRestSeconds: userSettings.defaultRestSeconds,
