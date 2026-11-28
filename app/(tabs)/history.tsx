@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, View, useColors } from '@/components/Themed';
 import { useWorkoutHistory, WorkoutHistoryItem, useWorkoutDetails, useHistoryMutations } from '@/hooks/useWorkoutHistory';
 import { useWorkoutDashboard } from '@/hooks/useWorkoutDashboard';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useSettings, convertWeight, WeightUnit } from '@/hooks/useSettings';
 import { Ionicons } from '@expo/vector-icons';
@@ -23,14 +23,18 @@ function SessionCard({
   unit,
   expanded,
   onToggle,
+  refreshKey,
 }: {
   item: WorkoutHistoryItem;
   unit: WeightUnit;
   expanded: boolean;
   onToggle: () => void;
+  /** Changes each time History regains focus, so sets edited elsewhere show up. */
+  refreshKey: number;
 }) {
   const colors = useColors();
-  const { details, loading } = useWorkoutDetails(expanded ? item.id : null);
+  const router = useRouter();
+  const { details, loading } = useWorkoutDetails(expanded ? item.id : null, refreshKey);
 
   return (
     <RNView style={[styles.card, { backgroundColor: colors.card, borderColor: colors.separator }]}>
@@ -76,6 +80,17 @@ function SessionCard({
               </RNView>
             ))
           )}
+          {!loading && details.length > 0 ? (
+            <Pressable
+              onPress={() => router.push({ pathname: '/workout/edit-session', params: { sessionId: item.id } })}
+              style={({ pressed }) => [styles.editButton, pressed && { backgroundColor: colors.fillPrimary }]}
+              accessibilityRole="button"
+              accessibilityLabel={`Edit sets for ${item.templateName}, ${formatSessionDate(item.completedAt)}`}
+            >
+              <Ionicons name="create-outline" size={18} color={colors.tint} />
+              <Text style={[styles.editText, { color: colors.tint }]}>Edit Sets</Text>
+            </Pressable>
+          ) : null}
         </RNView>
       )}
     </RNView>
@@ -109,10 +124,12 @@ export default function HistoryScreen() {
   const hasLoadedRef = useRef(false);
   if (!loading) hasLoadedRef.current = true;
 
+  const [refreshKey, setRefreshKey] = useState(0);
   useFocusEffect(
     useCallback(() => {
       refetch();
       void refetchSettings();
+      setRefreshKey(k => k + 1);
     }, [refetch, refetchSettings])
   );
 
@@ -191,6 +208,7 @@ export default function HistoryScreen() {
                 unit={unit}
                 expanded={isExpanded(row.item.id)}
                 onToggle={() => toggle(row.item.id)}
+                refreshKey={refreshKey}
               />
             </SwipeableRow>
           )
@@ -234,6 +252,17 @@ const styles = StyleSheet.create({
   exerciseName: { ...Typography.body, fontWeight: '600', flexShrink: 1 },
   exerciseMeta: { ...Typography.footnote },
   sets: { ...TextStyles.numericSmall, marginTop: Spacing.xs, lineHeight: 22 },
+  editButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: Spacing.xs,
+    minHeight: 44,
+    paddingHorizontal: Spacing.sm,
+    marginLeft: -Spacing.sm,
+    borderRadius: Radius.medium,
+  },
+  editText: { ...Typography.body, fontWeight: '600' },
   empty: { alignItems: 'center', paddingVertical: Spacing.section, gap: Spacing.sm },
   emptyTitle: { ...Typography.headline },
   emptyText: { ...Typography.subhead, textAlign: 'center' },

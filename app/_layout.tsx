@@ -14,6 +14,7 @@ import { ActiveWorkoutProvider } from '@/contexts/ActiveWorkoutContext';
 import { View, Text } from '@/components/Themed';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { installGlobalErrorHandlers } from '@/utils/errorLog';
+import { installForegroundNotificationHandler } from '@/utils/restNotification';
 
 // expo-router renders this when the layout or its providers throw; it logs the error and shows the fallback
 export { RouteErrorBoundary as ErrorBoundary } from '@/components/ErrorBoundary';
@@ -24,6 +25,7 @@ export const unstable_settings = {
 
 // Record uncaught errors and unhandled promise rejections to the on-device error log
 installGlobalErrorHandlers();
+installForegroundNotificationHandler();
 
 SplashScreen.preventAutoHideAsync();
 
@@ -125,6 +127,13 @@ function RootLayoutNav() {
         />
         <Stack.Screen
           name="workout/create-split"
+          options={{
+            presentation: 'modal',
+            headerShown: false,
+          }}
+        />
+        <Stack.Screen
+          name="workout/edit-session"
           options={{
             presentation: 'modal',
             headerShown: false,

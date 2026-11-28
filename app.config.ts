@@ -4,7 +4,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'Iron Workout',
   slug: 'gym-track',
-  version: '1.9.0',
+  version: '1.10.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'ironworkout',
@@ -38,6 +38,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-sqlite',
     './plugins/withPodsDeploymentTarget',
     './plugins/withSceneLifecycle',
+    // Must come before expo-notifications (see the plugin): local notifications only, no push
+    './plugins/withoutPushEntitlement',
+    'expo-notifications',
     [
       'expo-image-picker',
       {

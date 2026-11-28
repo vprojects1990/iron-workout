@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.0] - 2026-11-28
+
+### Added
+- A "Rest over" notification when the rest timer ends while the phone is locked or the app is in the background. The app asks for permission the first time a rest timer starts. Skip, finishing or abandoning the workout cancels it, and −15/+15 moves it. Nothing shows while the app is open, where the in-app sound and haptic already play. Local notifications only: `plugins/withoutPushEntitlement.js` removes the push entitlement that expo-notifications adds, so the free-account install still signs
+- History → an expanded workout → **Edit Sets** fixes a finished workout: change weight or reps, swipe a set left to delete it, or add a missed set. Set numbers are kept in order, a workout can't be left with no sets, and everything saves in one transaction. History, Insights, PRs and the exercise charts pick up the changes
+
 ## [1.9.0] - 2026-11-28
 
 ### Added
