@@ -412,14 +412,14 @@
       "name": "Set Row",
       "kind": "custom",
       "refersTo": "set-input",
-      "description": "Signature: set number, Space Mono weight/reps, circular complete button; completed rows turn mint.",
+      "description": "Signature (target spec, components/workout/SetInput.tsx): Space Mono 44pt inputs prefilled with last session's values, 44pt mint complete button; completed rows turn mint.",
       "html": "<div class=\"ds-set\"><span class=\"ds-set-n\">1</span><input class=\"ds-set-in\" value=\"80\"><input class=\"ds-set-in\" value=\"8\"><button class=\"ds-set-go\" aria-label=\"Complete set\">&#10003;</button></div><div class=\"ds-set ds-set-done\"><span class=\"ds-set-n\">2</span><span class=\"ds-set-val\">80</span><span class=\"ds-set-val\">8</span><span class=\"ds-set-badge\">&#10003;</span></div>",
       "css": ".ds-set{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:8px;font-family:'DM Sans', -apple-system, system-ui, sans-serif;} .ds-set-n{width:40px;text-align:center;font-weight:700;font-size:14px;color:#6C6C70;font-variant-numeric:tabular-nums;} .ds-set-in,.ds-set-val{flex:1;height:44px;background:#FFFFFF;border:1px solid #E5E5EA;border-radius:8px;font-family:'Space Mono', ui-monospace, monospace;font-size:24px;text-align:center;color:#1A1A2E;line-height:44px;} .ds-set-in:focus-visible{outline:none;border-color:#1A1A2E;} .ds-set-go{width:36px;height:36px;border-radius:18px;border:none;background:#E94560;color:#FFFFFF;font-size:16px;} .ds-set-go:active{transform:scale(.9);} .ds-set-go:focus-visible{outline:2px solid #1A1A2E;outline-offset:2px;} .ds-set-done{background:rgba(6,214,160,.03);} .ds-set-done .ds-set-n{color:#06D6A0;} .ds-set-done .ds-set-val{border-color:transparent;background:transparent;} .ds-set-badge{width:28px;height:28px;border-radius:14px;background:#06D6A0;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:14px;margin:0 4px;}"
     },
     {
       "name": "Rest Timer",
       "kind": "custom",
-      "description": "Signature: dark blur overlay with 64pt Space Mono countdown.",
+      "description": "Signature (target spec): compact coral Space Mono countdown with -15/+15/Skip; never hides the workout.",
       "html": "<div class=\"ds-rest\"><div class=\"ds-rest-label\">REST</div><div class=\"ds-rest-time\">1:24</div></div>",
       "css": ".ds-rest{background:rgba(15,15,20,.82);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:16px;padding:24px;text-align:center;} .ds-rest-label{font-family:'DM Sans', -apple-system, system-ui, sans-serif;font-size:12px;font-weight:500;letter-spacing:.5px;color:#E94560;} .ds-rest-time{font-family:'Space Mono', ui-monospace, monospace;font-size:64px;line-height:72px;font-weight:700;letter-spacing:-1px;color:#FFFFFF;font-variant-numeric:tabular-nums;}"
     },
