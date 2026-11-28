@@ -12,6 +12,7 @@ import { Card, Badge, SheetHeader } from '@/components/ui';
 import { ExercisePickerModal, EQUIPMENT_LABELS } from '@/components/workout';
 import { Typography } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
+import { logError } from '@/utils/errorLog';
 
 type EditableExercise = {
   exerciseId: string;
@@ -113,7 +114,7 @@ export default function EditTemplateScreen() {
       router.back();
     } catch (error) {
       Alert.alert('Error', 'Failed to save changes. Please try again.');
-      if (__DEV__) console.error('Error saving template exercises:', error);
+      logError('save-template', error);
     } finally {
       setSaving(false);
     }

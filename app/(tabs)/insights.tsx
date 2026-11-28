@@ -14,6 +14,7 @@ import { Typography, TextStyles } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
 import { haptics } from '@/utils/haptics';
 import { EQUIPMENT_LABELS } from '@/constants/Labels';
+import { logError } from '@/utils/errorLog';
 
 type FilterMode = 'all' | 'template' | 'session';
 
@@ -152,7 +153,7 @@ export default function InsightsScreen() {
       try {
         setRecentSessions(fetchRecentSessions(10));
       } catch (e) {
-        if (__DEV__) console.error('Failed to fetch recent sessions:', e);
+        logError('insights-recent-sessions', e);
       }
     }, [refetch, refetchTemplates, refetchSettings])
   );

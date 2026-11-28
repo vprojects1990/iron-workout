@@ -282,7 +282,7 @@ Use the doc-updater agent to update documentation for the new feature
 - Drizzle ORM for database queries
 - Follow existing patterns in codebase
 - Use `.substring()` not `.substr()` (deprecated)
-- Wrap `console.error` in `if (__DEV__)` guards for React Native
+- Record errors with `logError(source, e)` from `utils/errorLog.ts` instead of `console.error`. It writes to the on-device error log and to the console in development
 
 ### Database Migrations
 - Schema changes that modify column constraints require a migration in `db/migrations.ts`

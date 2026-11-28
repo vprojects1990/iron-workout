@@ -1,4 +1,4 @@
-import React, { Component, ReactNode } from 'react';
+import React, { Component, ReactNode, useEffect } from 'react';
 import {
   View,
   Text,
@@ -10,6 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Colors from '@/constants/Colors';
 import { Typography } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
+import { logError } from '@/utils/errorLog';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -37,11 +38,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo): void {
-    // Log error to console in development
-    if (__DEV__) {
-      console.error('ErrorBoundary caught an error:', error);
-      console.error('Error info:', errorInfo);
-    }
+    // Written to the on-device error log (and the console in development)
+    logError('render', error, { extra: { componentStack: errorInfo.componentStack ?? undefined } });
 
     // Call optional error handler
     this.props.onError?.(error, errorInfo);
@@ -67,6 +65,18 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
     return this.props.children;
   }
+}
+
+/**
+ * expo-router's route error boundary (exported as `ErrorBoundary` from app/_layout.tsx).
+ * expo-router catches errors thrown by the layout and its providers itself and renders
+ * this with `{ error, retry }`, so it logs the error and shows the same fallback.
+ */
+export function RouteErrorBoundary({ error, retry }: { error: Error; retry: () => Promise<void> }) {
+  useEffect(() => {
+    logError('route', error, { fatal: true });
+  }, [error]);
+  return <ErrorFallback error={error} onRetry={() => void retry()} />;
 }
 
 interface ErrorFallbackProps {

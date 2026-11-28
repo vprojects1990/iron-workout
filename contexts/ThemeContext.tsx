@@ -3,6 +3,7 @@ import { useColorScheme as useSystemColorScheme } from 'react-native';
 import { db } from '@/db';
 import { userSettings } from '@/db/schema';
 import { eq } from 'drizzle-orm';
+import { logError } from '@/utils/errorLog';
 
 type Theme = 'light' | 'dark' | 'system';
 type ColorScheme = 'light' | 'dark';
@@ -35,7 +36,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
           setThemeState(result[0].theme as Theme);
         }
       } catch (e) {
-        console.error('Failed to load theme:', e);
+        logError('theme-load', e);
       } finally {
         setIsLoading(false);
       }
@@ -52,7 +53,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         .where(eq(userSettings.id, 'default'));
       setThemeState(newTheme);
     } catch (e) {
-      console.error('Failed to update theme:', e);
+      logError('theme-update', e);
     }
   }, []);
 
