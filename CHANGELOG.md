@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-06-02
+
+### Added
+- **iOS build configuration** (personal-use builds via EAS internal distribution):
+  - iOS `bundleIdentifier` set to `com.gymtrack.app` in `app.config.ts`
+  - `expo-image-picker` plugin configured with explicit iOS permission strings:
+    - `photosPermission`: user-facing description for photo library access (meal photos & feedback screenshots)
+    - `cameraPermission: false` — app does not use the camera
+    - `microphonePermission: false` — app does not record audio/video
+
+### Security
+- Broadened `.gitignore` rule from `google-service-account.json` to `*-service-account*.json` to prevent any Google service account key file from being accidentally committed.
+
+### Notes
+- The app is kept for personal use; App Store / Play Store submission is out of scope, so `eas.json` has no store-submit credentials.
+
 ## [0.7.0] - 2026-01-26
 
 ### Added
