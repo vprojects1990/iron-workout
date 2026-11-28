@@ -5,21 +5,56 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.1.0] - 2026-06-02
+## [1.1.0] - 2026-02-18
 
 ### Added
-- **iOS build configuration** (personal-use builds via EAS internal distribution):
+- **Data Export**: Export the full database to a JSON file from the Settings screen
+- **iOS build configuration** (added 2026-06-02, personal-use builds via EAS internal distribution):
   - iOS `bundleIdentifier` set to `com.gymtrack.app` in `app.config.ts`
   - `expo-image-picker` plugin configured with explicit iOS permission strings:
     - `photosPermission`: user-facing description for photo library access (meal photos & feedback screenshots)
     - `cameraPermission: false` — app does not use the camera
     - `microphonePermission: false` — app does not record audio/video
 
+### Changed
+- Duplicated database queries centralized into `db/queries.ts`
+
+### Performance
+- Workout History and Exercise Picker migrated to `FlashList` for virtualized rendering
+
+### Fixed
+- Hooks ordering error caused by `useCallback` declared after early returns
+
 ### Security
 - Broadened `.gitignore` rule from `google-service-account.json` to `*-service-account*.json` to prevent any Google service account key file from being accidentally committed.
 
 ### Notes
 - The app is kept for personal use; App Store / Play Store submission is out of scope, so `eas.json` has no store-submit credentials.
+
+## [1.0.0] - 2026-02-07
+
+### Added
+- **Meal Tracking**: Nutrition tab with full meal CRUD, photo support, and weekly overview
+- **USDA Food Search**: Search foods and estimate macros from portion weight
+- **Workout Split Editing**: Edit the exercises in a split's templates; default sets/reps removed
+- **Workout Persistence**: In-progress workouts survive app restarts via `ActiveWorkoutContext`
+- **Error Boundaries** for app stability
+- **Test Framework**: Jest + React Native Testing Library setup
+- New UI components, animations, and design system updates
+
+### Changed
+- Deduplicated types, utilities, and animation patterns
+- Removed dead code, unused exports, and unused dependencies
+
+### Performance
+- Fixed N+1 query patterns in workout hooks
+
+### Fixed
+- Rest timers use wall-clock time so they stay accurate while the app is backgrounded
+- SQL aggregate timestamps converted from seconds to milliseconds
+- Dashboard refreshes after deleting splits, templates, or sessions
+- Empty workout screen now persists
+- Resume-workout banner background on light mode
 
 ## [0.7.0] - 2026-01-26
 
