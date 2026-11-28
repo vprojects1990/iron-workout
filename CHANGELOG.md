@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.5] - 2026-11-28
+
+### Fixed
+- The app crashed at launch on iOS 27. Apps built with the iOS 27 SDK must adopt the UIScene lifecycle, and Expo SDK 54 still creates the window in the AppDelegate. `plugins/withSceneLifecycle.js` adds a single-window scene manifest and a `SceneDelegate` that creates the window and starts React Native, and removes the window setup from the generated AppDelegate. Links and user activities (including a link that launches the app) are forwarded to the AppDelegate, so Expo's linking and expo-router behave as before
+
 ## [1.6.4] - 2026-11-28
 
 ### Fixed
