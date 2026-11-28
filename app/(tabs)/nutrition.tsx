@@ -144,8 +144,8 @@ export default function NutritionScreen() {
                 <Text style={[styles.weeklyDay, { color: colors.textSecondary }]}>
                   {new Date(day.date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short' })}
                 </Text>
-                <Text style={[styles.weeklyCals, { color: colors.text }]}>
-                  {day.mealCount > 0 ? `${day.totalCalories.toLocaleString('en-US')} kcal` : '—'}
+                <Text style={[styles.weeklyCals, { color: day.mealCount > 0 ? colors.text : colors.textTertiary }]}>
+                  {day.mealCount > 0 ? `${day.totalCalories.toLocaleString('en-US')} kcal` : 'No meals'}
                 </Text>
                 <Text
                   style={[

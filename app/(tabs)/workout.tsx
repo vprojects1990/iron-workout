@@ -30,7 +30,7 @@ function TemplateRow({ template, isLast }: { template: TemplateWithDetails; isLa
   return (
     <RNView style={[styles.templateRow, { backgroundColor: colors.card }]}>
       <Pressable
-        style={({ pressed }) => [styles.templateMain, pressed && { opacity: 0.6 }]}
+        style={({ pressed }) => [styles.templateMain, pressed && { backgroundColor: colors.fillPrimary }]}
         onPress={() => {
           haptics.tap();
           router.push(`/workout/${template.id}`);
@@ -325,7 +325,7 @@ export default function WorkoutScreen() {
               haptics.tap();
               router.push(item.route);
             }}
-            style={({ pressed }) => [styles.moreRow, pressed && { opacity: 0.6 }]}
+            style={({ pressed }) => [styles.moreRow, pressed && { backgroundColor: colors.fillPrimary }]}
             accessibilityRole="button"
             accessibilityLabel={item.label}
           >
@@ -392,11 +392,11 @@ const styles = StyleSheet.create({
   templateRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingLeft: Spacing.lg,
     paddingRight: Spacing.xs,
   },
   templateMain: {
     flex: 1,
+    paddingLeft: Spacing.lg,
     paddingVertical: Spacing.md,
   },
   templateName: { ...Typography.body, fontWeight: '600' },

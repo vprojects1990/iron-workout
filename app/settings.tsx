@@ -233,7 +233,7 @@ export default function SettingsScreen() {
             <Pressable
               onPress={handleExport}
               disabled={exporting || restoring || picking}
-              style={({ pressed }) => [styles.actionRow, pressed && { opacity: 0.6 }]}
+              style={({ pressed }) => [styles.actionRow, pressed && { backgroundColor: colors.fillPrimary }]}
               accessibilityRole="button"
               accessibilityHint="Saves all your data to a JSON file you can share"
             >
@@ -249,7 +249,7 @@ export default function SettingsScreen() {
             <Pressable
               onPress={() => void handleRestore()}
               disabled={exporting || restoring || picking}
-              style={({ pressed }) => [styles.actionRow, pressed && { opacity: 0.6 }]}
+              style={({ pressed }) => [styles.actionRow, pressed && { backgroundColor: colors.fillPrimary }]}
               accessibilityRole="button"
               accessibilityHint="Replaces all data with an Iron Workout export"
             >
@@ -275,7 +275,7 @@ export default function SettingsScreen() {
           <Card variant="filled" style={styles.card} padding="none">
             <Pressable
               onPress={() => router.push('/error-log')}
-              style={({ pressed }) => [styles.actionRow, pressed && { opacity: 0.6 }]}
+              style={({ pressed }) => [styles.actionRow, pressed && { backgroundColor: colors.fillPrimary }]}
               accessibilityRole="button"
               accessibilityHint="Shows errors the app has recorded on this phone"
             >

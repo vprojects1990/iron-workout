@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.1] - 2026-11-28
+
+### Changed
+- Tappable list rows (Settings actions, Workout templates and More, Insights muscle groups and pickers, the Error Log, the exercise picker) now show a grey highlight while pressed, like iOS, instead of fading. Text buttons such as Cancel, Done and Targets still dim, as iOS bar buttons do
+- The week calendar on the Workout tab shows at once instead of fading in one day at a time
+- The Nutrition weekly overview says "No meals" instead of a dash for days with nothing logged
+- README: plainer wording, no em dashes, and the built-in exercise count corrected to 205
+
 ## [1.8.0] - 2026-11-28
 
 ### Added

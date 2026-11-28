@@ -283,7 +283,7 @@ export function ExercisePickerModal({ visible, onClose, onSelect }: ExercisePick
             style={({ pressed }) => [
               styles.createRow,
               { borderBottomColor: colors.separator },
-              pressed && { backgroundColor: colors.fillTertiary },
+              pressed && { backgroundColor: colors.fillPrimary },
             ]}
             onPress={() => openCreate(item.name)}
             accessibilityRole="button"
@@ -301,7 +301,7 @@ export function ExercisePickerModal({ visible, onClose, onSelect }: ExercisePick
           style={({ pressed }) => [
             styles.exerciseItem,
             { borderBottomColor: colors.separator },
-            pressed && { backgroundColor: colors.fillTertiary },
+            pressed && { backgroundColor: colors.fillPrimary },
           ]}
           onPress={() => handleSelect(item)}
         >

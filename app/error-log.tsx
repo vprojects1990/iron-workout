@@ -112,7 +112,7 @@ export default function ErrorLogScreen() {
                     <Pressable
                       onPress={() => toggle(index)}
                       disabled={!expandable}
-                      style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
+                      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.fillPrimary }]}
                       accessibilityRole={expandable ? 'button' : undefined}
                       accessibilityState={expandable ? { expanded: open } : undefined}
                       accessibilityHint={expandable ? 'Shows the stack trace' : undefined}
