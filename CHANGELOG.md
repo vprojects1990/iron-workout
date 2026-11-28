@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.1] - 2026-11-28
+
+### Changed
+- Renamed the app to **Iron Workout** (was "Workout Tracker" on the home screen and "Gym Track" in the docs). The GitHub repository and local folder are now `iron-workout`; the deep-link scheme is `ironworkout`; exports are named `ironworkout-export-YYYY-MM-DD.json`
+
+### Notes
+- Kept on purpose so no data is lost: the database file (`gymtrack.db`), the bundle ID / Android package (`com.gymtrack.app`) and the Expo slug (`gym-track`, linked to the EAS project and Expo Go's data folder). Older `gymtrack-export-*.json` backups still restore
+
 ## [1.6.0] - 2026-11-28
 
 ### Changed

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-11-28T07:56:03+00:00",
-  "title": "Design System: Gym Track",
+  "title": "Design System: Iron Workout",
   "extensions": {
     "colorMeta": {
       "ink-navy": {
@@ -464,7 +464,7 @@
   ],
   "narrative": {
     "northStar": "The Training Log",
-    "overview": "Gym Track is a notebook you keep at the gym, not a hype machine. Its job is to take a number (reps, weight, a meal) in a couple of seconds and give it back later in a form you can read. Surfaces are calm and factual. Numbers carry the weight of the page, and colour only shows up to say something: a set is done, a PR was hit, rest is counting down.\n\nThe visual stance is **native iOS, lightly branded**. Structure, navigation and controls behave like an Apple app: a bottom tab bar for the four sections (Workout, History, Nutrition, Insights), stacks for drilling in, sheets for focused tasks, and system haptics. The brand only lives in a few precise places: the coral tint, DM Sans for text, Space Mono for logged numbers, and the navy ink that replaces pure black.\n\nThe component feel is **crisp and minimal**: hairline separators, flat surfaces, grouped lists before bespoke cards. The log should read clearly at arm's length, so hierarchy comes from size and weight, not from boxes and shadows. Generic fitness-app hype, web-ported UI and dense spreadsheet tables are all explicit anti-references.",
+    "overview": "Iron Workout is a notebook you keep at the gym, not a hype machine. Its job is to take a number (reps, weight, a meal) in a couple of seconds and give it back later in a form you can read. Surfaces are calm and factual. Numbers carry the weight of the page, and colour only shows up to say something: a set is done, a PR was hit, rest is counting down.\n\nThe visual stance is **native iOS, lightly branded**. Structure, navigation and controls behave like an Apple app: a bottom tab bar for the four sections (Workout, History, Nutrition, Insights), stacks for drilling in, sheets for focused tasks, and system haptics. The brand only lives in a few precise places: the coral tint, DM Sans for text, Space Mono for logged numbers, and the navy ink that replaces pure black.\n\nThe component feel is **crisp and minimal**: hairline separators, flat surfaces, grouped lists before bespoke cards. The log should read clearly at arm's length, so hierarchy comes from size and weight, not from boxes and shadows. Generic fitness-app hype, web-ported UI and dense spreadsheet tables are all explicit anti-references.",
     "keyCharacteristics": [
       "Numbers are the hero: tabular, monospaced, large where they're logged.",
       "Colour is a state signal, never decoration.",

@@ -54,7 +54,7 @@ describe('parseBackup', () => {
 
   it('rejects files that are not backups', () => {
     expect(() => parseBackup('not json', known)).toThrow(BackupError);
-    expect(() => parseBackup(JSON.stringify({ hello: 'world' }), known)).toThrow('isn’t a Gym Track backup');
+    expect(() => parseBackup(JSON.stringify({ hello: 'world' }), known)).toThrow('isn’t an Iron Workout backup');
   });
 
   it('explains a backup from a newer app version', () => {

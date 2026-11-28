@@ -52,7 +52,7 @@ export default function SettingsScreen() {
       if (__DEV__) console.error('Backup read error:', e);
       Alert.alert(
         'Couldn’t read backup',
-        e instanceof BackupError ? e.message : 'That file couldn’t be opened. Choose a Gym Track export (.json).'
+        e instanceof BackupError ? e.message : 'That file couldn’t be opened. Choose an Iron Workout export (.json).'
       );
       return;
     } finally {
@@ -237,7 +237,7 @@ export default function SettingsScreen() {
               disabled={exporting || restoring || picking}
               style={({ pressed }) => [styles.actionRow, pressed && { opacity: 0.6 }]}
               accessibilityRole="button"
-              accessibilityHint="Replaces all data with a Gym Track export"
+              accessibilityHint="Replaces all data with an Iron Workout export"
             >
               <Ionicons name="download-outline" size={20} color={colors.textSecondary} />
               <Text style={[styles.actionText, { color: colors.text }]}>Restore from Backup</Text>

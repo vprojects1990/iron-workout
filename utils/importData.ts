@@ -74,7 +74,7 @@ function rows(data: Row, key: string): Row[] {
   const v = data[key];
   if (v === undefined) return [];
   if (!Array.isArray(v) || v.length > MAX_ROWS_PER_TABLE || v.some(r => typeof r !== 'object' || r === null || Array.isArray(r))) {
-    throw new BackupError('This file isn’t a Gym Track backup.');
+    throw new BackupError('This file isn’t an Iron Workout backup.');
   }
   return v as Row[];
 }
@@ -112,15 +112,15 @@ export function parseBackup(json: string, knownExerciseIds: Set<string>, builtIn
   try {
     payload = JSON.parse(json);
   } catch {
-    throw new BackupError('This file isn’t a Gym Track backup.');
+    throw new BackupError('This file isn’t an Iron Workout backup.');
   }
-  if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) throw new BackupError('This file isn’t a Gym Track backup.');
+  if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) throw new BackupError('This file isn’t an Iron Workout backup.');
   const p = payload as Row;
   if (p.exportVersion !== SUPPORTED_VERSION || typeof p.data !== 'object' || p.data === null) {
     throw new BackupError(
       typeof p.exportVersion === 'number' && p.exportVersion > SUPPORTED_VERSION
         ? 'This backup was made by a newer version of the app.'
-        : 'This file isn’t a Gym Track backup.'
+        : 'This file isn’t an Iron Workout backup.'
     );
   }
   const data = p.data as Row;
@@ -270,7 +270,7 @@ export async function pickBackup(): Promise<ParsedBackup | null> {
   // asset.size can be missing; the file itself always knows its size
   const size = result.assets[0].size ?? file.size;
   if (!size || size > MAX_BACKUP_BYTES) {
-    throw new BackupError('That file is too large to be a Gym Track backup.');
+    throw new BackupError('That file is too large to be an Iron Workout backup.');
   }
   const text = await file.text();
   const all = db.select({ id: exercises.id, isCustom: exercises.isCustom }).from(exercises).all();

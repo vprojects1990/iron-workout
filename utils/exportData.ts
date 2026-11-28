@@ -43,7 +43,7 @@ export async function exportData(): Promise<void> {
 
   const json = JSON.stringify(exportPayload, null, 2);
   const date = new Date().toISOString().substring(0, 10);
-  const filename = `gymtrack-export-${date}.json`;
+  const filename = `ironworkout-export-${date}.json`;
 
   const file = new File(Paths.cache, filename);
   if (file.exists) {
@@ -55,7 +55,7 @@ export async function exportData(): Promise<void> {
   try {
     await Sharing.shareAsync(file.uri, {
       mimeType: 'application/json',
-      dialogTitle: 'Export Gym Track Data',
+      dialogTitle: 'Export Iron Workout Data',
       UTI: 'public.json',
     });
   } finally {

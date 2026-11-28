@@ -1,4 +1,4 @@
-# Gym Track
+# Iron Workout
 
 A simple, beautiful workout and nutrition tracker for iPhone and Android. Plan your training, log your sets in real time, and keep an eye on what you eat — all in one app.
 
@@ -6,9 +6,9 @@ A simple, beautiful workout and nutrition tracker for iPhone and Android. Plan y
 
 ---
 
-## What is Gym Track?
+## What is Iron Workout?
 
-Gym Track is a personal fitness companion that lives on your phone. It helps you stick to a training plan, see your progress over time, and stay on top of your nutrition — without the clutter and subscriptions you find in most fitness apps.
+Iron Workout is a personal fitness companion that lives on your phone. It helps you stick to a training plan, see your progress over time, and stay on top of your nutrition — without the clutter and subscriptions you find in most fitness apps.
 
 Everything you record stays on your device. No accounts, no cloud sync, no ads.
 
@@ -46,7 +46,7 @@ Everything you record stays on your device. No accounts, no cloud sync, no ads.
 
 ## Tech stack (in brief)
 
-Gym Track is a mobile app built with **React Native** and **Expo**, the same toolkit used by many popular apps to run on both iPhone and Android from a single codebase. Your data is stored locally on your phone using **SQLite**, a small, reliable database that's been around for decades and is used inside countless apps you already use every day.
+Iron Workout is a mobile app built with **React Native** and **Expo**, the same toolkit used by many popular apps to run on both iPhone and Android from a single codebase. Your data is stored locally on your phone using **SQLite**, a small, reliable database that's been around for decades and is used inside countless apps you already use every day.
 
 That's the gist — the rest is implementation detail.
 
@@ -54,7 +54,7 @@ That's the gist — the rest is implementation detail.
 
 ## Getting the app
 
-Gym Track is a personal app and isn't distributed through the App Store. To run it on your own iPhone, use Expo Go or an EAS internal build; see the [development guide](#for-developers) below.
+Iron Workout is a personal app and isn't distributed through the App Store. To run it on your own iPhone, use Expo Go or an EAS internal build; see the [development guide](#for-developers) below.
 
 ---
 
@@ -70,8 +70,8 @@ Gym Track is a personal app and isn't distributed through the App Store. To run 
 
 ### Setup
 ```bash
-git clone https://github.com/vprojects1990/workout-tracker.git
-cd workout-tracker
+git clone https://github.com/vprojects1990/iron-workout.git
+cd iron-workout
 npm install
 npm start
 ```
