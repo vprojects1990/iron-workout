@@ -20,6 +20,7 @@ Everything you record stays on your device. No accounts, no cloud sync, no ads.
 - **Workout splits** — group your routine into a plan that suits you (Push/Pull/Legs, Upper/Lower, Full Body, anything you like).
 - **Custom templates** — build your own workouts and assign them to specific days of the week so you always know what's on for today.
 - **170+ exercises built in** — organised by muscle group and equipment, so you can pick something quickly without searching the web.
+- **Your own exercises** — missing one? Create it from the exercise picker with a name, muscle and equipment, and it's ready to use straight away.
 
 ### Track your workouts as you train
 - **Live session timer** — starts automatically when you begin a workout.

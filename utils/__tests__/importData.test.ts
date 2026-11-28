@@ -85,6 +85,23 @@ describe('parseBackup', () => {
     expect(b.setLogs).toHaveLength(0);
   });
 
+  it('restores exercises created in the app (custom-<uuid> ids) with their sets and template rows', () => {
+    const id = 'custom-1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed';
+    const b = parseBackup(
+      backup({
+        customExercises: [{ id, name: 'Landmine Press', primaryMuscle: 'shoulders', secondaryMuscles: null, equipment: 'barbell', isCustom: true }],
+        templateExercises: [{ id: 'te9', templateId: 'ua', exerciseId: id, orderIndex: 0, targetRepMin: null, targetRepMax: null, targetSets: null }],
+        setLogs: [{ id: 'l9', sessionId: 's1', exerciseId: id, setNumber: 1, reps: 10, weight: 40, restSeconds: null }],
+      }),
+      known
+    );
+    expect(b.customExercises).toEqual([
+      { id, name: 'Landmine Press', primaryMuscle: 'shoulders', secondaryMuscles: null, equipment: 'barbell', isCustom: true },
+    ]);
+    expect(b.templateExercises.map(t => t.id)).toEqual(['te9']);
+    expect(b.setLogs.map(l => l.id)).toEqual(['l9']);
+  });
+
   it('never lets a backup overwrite a built-in exercise', () => {
     const b = parseBackup(
       backup({ customExercises: [{ id: 'bench-press-barbell', name: 'Hacked', primaryMuscle: 'chest', secondaryMuscles: null, equipment: 'barbell' }] }),

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { forwardRef, useState } from 'react';
 import {
   View,
   TextInput,
@@ -27,7 +27,7 @@ interface InputProps extends Omit<TextInputProps, 'style'> {
   inputStyle?: TextStyle;
 }
 
-export function Input({
+export const Input = forwardRef<TextInput, InputProps>(function Input({
   label,
   error,
   helper,
@@ -38,7 +38,7 @@ export function Input({
   onFocus,
   onBlur,
   ...textInputProps
-}: InputProps) {
+}, ref) {
   const colors = useColors();
   const [isFocused, setIsFocused] = useState(false);
   const borderOpacity = useSharedValue(0);
@@ -80,6 +80,7 @@ export function Input({
       >
         {leftIcon && <View style={styles.leftIcon}>{leftIcon}</View>}
         <TextInput
+          ref={ref}
           style={[
             styles.input,
             { color: colors.text },
@@ -106,7 +107,7 @@ export function Input({
       )}
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   container: {

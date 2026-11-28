@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.0] - 2026-11-28
+
+### Added
+- Create your own exercise from the exercise picker (workout, template editor and New Split). Any search offers **Create "<search>"** as the last row (even an exact match, since the same name with other equipment is allowed), and an empty search shows **Create Exercise** at the top. The form takes a name (up to 60 characters, filled in from the search), a muscle and the equipment, and the new exercise goes straight into whatever the picker was opened for
+- While you type, the form points at exercises that already have that name. A matching name and equipment blocks Create, and **Use it** picks the existing one instead. The same name with different equipment is allowed
+- Custom exercises show a grey "Custom" tag in the picker. They're included in backups, as before
+
+### Changed
+- The create form slides in like an iOS push. It can be reversed mid-slide, swiped back from the left edge, and cross-fades instead when Reduce Motion is on
+- `MUSCLE_LABELS` moved to `constants/Labels.ts`. The picker still re-exports it
+- `Input` forwards its ref, and `SheetHeader` actions can show a back chevron
+
 ## [1.7.1] - 2026-11-28
 
 ### Added
