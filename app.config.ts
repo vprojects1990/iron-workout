@@ -4,7 +4,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'Iron Workout',
   slug: 'gym-track',
-  version: '1.6.4',
+  version: '1.6.5',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'ironworkout',
@@ -37,6 +37,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-router',
     'expo-sqlite',
     './plugins/withPodsDeploymentTarget',
+    './plugins/withSceneLifecycle',
     [
       'expo-image-picker',
       {
