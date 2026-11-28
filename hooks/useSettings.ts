@@ -101,10 +101,11 @@ export function convertWeight(weightKg: number, unit: WeightUnit): number {
   return weightKg;
 }
 
-// Utility function to convert weight to kg for storage
+// Utility function to convert weight to kg for storage.
+// Kept to 3 decimals so a value logged in lbs round-trips back to the same lbs figure.
 export function convertToKg(weight: number, unit: WeightUnit): number {
   if (unit === 'lbs') {
-    return Math.round(weight / 2.20462 * 10) / 10;
+    return Math.round((weight / 2.20462) * 1000) / 1000;
   }
   return weight;
 }

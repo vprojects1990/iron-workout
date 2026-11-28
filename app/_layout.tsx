@@ -106,13 +106,6 @@ function RootLayoutNav() {
           }}
         />
         <Stack.Screen
-          name="workout/empty"
-          options={{
-            presentation: 'modal',
-            headerShown: false,
-          }}
-        />
-        <Stack.Screen
           name="settings"
           options={{
             presentation: 'modal',

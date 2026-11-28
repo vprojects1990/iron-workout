@@ -6,7 +6,7 @@ import {
   setLogs,
 } from '@/db/schema';
 import type { Exercise } from '@/db/schema';
-import { eq, and, inArray, lt, sql } from 'drizzle-orm';
+import { eq, and, inArray, lt, asc, sql } from 'drizzle-orm';
 
 // ============================================================================
 // Template Queries
@@ -172,4 +172,62 @@ export function fetchPreviousMaxWeights(
     .all();
 
   return new Map(results.map(r => [r.exerciseId, r.maxWeight]));
+}
+
+/**
+ * For each exercise, the sets from the most recent completed session that included it,
+ * ordered by set number. Weights are in kg (storage unit).
+ * Used to prefill the active workout with "last time" values.
+ */
+export function fetchLastSessionSets(
+  exerciseIds: string[],
+  excludeSessionId?: string
+): Map<string, { weight: number; reps: number }[]> {
+  if (exerciseIds.length === 0) return new Map();
+
+  // Only rows from each exercise's most recent completed session (correlated subquery),
+  // so this stays small no matter how much history exists.
+  const latestSessionForExercise = sql`(
+    SELECT l2.session_id FROM set_logs l2
+    INNER JOIN workout_sessions s2 ON s2.id = l2.session_id
+    WHERE l2.exercise_id = ${setLogs.exerciseId}
+      AND s2.completed_at IS NOT NULL
+      ${excludeSessionId ? sql`AND s2.id <> ${excludeSessionId}` : sql``}
+    ORDER BY s2.completed_at DESC
+    LIMIT 1
+  )`;
+
+  const rows = db
+    .select({
+      exerciseId: setLogs.exerciseId,
+      sessionId: setLogs.sessionId,
+      weight: setLogs.weight,
+      reps: setLogs.reps,
+    })
+    .from(setLogs)
+    .where(and(inArray(setLogs.exerciseId, exerciseIds), eq(setLogs.sessionId, latestSessionForExercise)))
+    .orderBy(asc(setLogs.setNumber))
+    .all();
+
+  return pickLatestSessionSets(rows);
+}
+
+/**
+ * Given set rows ordered newest session first (then by set number), keep only the
+ * sets from the newest session per exercise.
+ */
+export function pickLatestSessionSets(
+  rows: { exerciseId: string; sessionId: string; weight: number; reps: number }[]
+): Map<string, { weight: number; reps: number }[]> {
+  const latestSession = new Map<string, string>();
+  const result = new Map<string, { weight: number; reps: number }[]>();
+  for (const row of rows) {
+    const seen = latestSession.get(row.exerciseId);
+    if (seen === undefined) latestSession.set(row.exerciseId, row.sessionId);
+    else if (seen !== row.sessionId) continue;
+    const list = result.get(row.exerciseId) ?? [];
+    list.push({ weight: row.weight, reps: row.reps });
+    result.set(row.exerciseId, list);
+  }
+  return result;
 }

@@ -53,6 +53,8 @@ type ActiveWorkoutContextType = {
   abandonWorkout: () => Promise<void>;
   dismissRestTimer: () => void;
   startRestTimer: (seconds: number) => void;
+  /** Add (or with a negative value, remove) seconds from the running rest timer. */
+  adjustRestTimer: (deltaSeconds: number) => void;
 };
 
 // ============================================================================
@@ -129,7 +131,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
           });
         }
       } catch (error) {
-        console.error('Failed to check for active workout:', error);
+        if (__DEV__) console.error('Failed to check for active workout:', error);
       } finally {
         setIsLoading(false);
       }
@@ -217,7 +219,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
           restEndTime: null,
         });
       } catch (error) {
-        console.error('Failed to start workout:', error);
+        if (__DEV__) console.error('Failed to start workout:', error);
         throw error;
       }
     },
@@ -283,7 +285,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
           };
         });
       } catch (error) {
-        console.error('Failed to save set to DB:', error);
+        if (__DEV__) console.error('Failed to save set to DB:', error);
         // Rollback optimistic update on failure
         setActiveWorkout(prev => {
           if (!prev) return null;
@@ -420,6 +422,15 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
     });
   }, []);
 
+  const adjustRestTimer = useCallback((deltaSeconds: number) => {
+    setActiveWorkout(prev => {
+      if (!prev || prev.restEndTime === null) return prev;
+      const next = prev.restEndTime + deltaSeconds * 1000;
+      // Never push the end time into the past; at least 1s left keeps the sound/haptic cue.
+      return { ...prev, restEndTime: Math.max(next, Date.now() + 1000) };
+    });
+  }, []);
+
   const dismissRestTimer = useCallback(() => {
     setActiveWorkout(prev => {
       if (!prev) return null;
@@ -446,7 +457,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
 
       setActiveWorkout(null);
     } catch (error) {
-      console.error('Failed to complete workout:', error);
+      if (__DEV__) console.error('Failed to complete workout:', error);
       throw error;
     }
   }, []);
@@ -461,7 +472,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
 
       setActiveWorkout(null);
     } catch (error) {
-      console.error('Failed to abandon workout:', error);
+      if (__DEV__) console.error('Failed to abandon workout:', error);
       throw error;
     }
   }, []);
@@ -487,6 +498,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
     abandonWorkout,
     dismissRestTimer,
     startRestTimer,
+    adjustRestTimer,
   };
 
   return <ActiveWorkoutContext.Provider value={value}>{children}</ActiveWorkoutContext.Provider>;

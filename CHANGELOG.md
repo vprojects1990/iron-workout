@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-11-28
+
+### Added
+- Active workout pre-fills every set with last session's weight and reps; tapping ✓ on an untouched set logs those values, and each exercise starts with last session's number of sets
+- Compact rest bar docked above the home indicator with −15 s, +15 s and Skip (replaces the full-screen rest overlay)
+
+### Changed
+- Set rows follow the DESIGN.md spec: 44 pt Space Mono inputs, 44 pt log button, mint completed rows; missing values are highlighted instead of silently ignored
+- Removing a set is a "Remove Set" button under the list (last unlogged set only) instead of a small red icon beside each set number
+- Finish Workout is a full-width button at the end of the list; the header shows the workout name and elapsed time with a Close button
+- Empty workouts use the same screen as template workouts (`/workout/empty`), including per-exercise rest and unit settings
+- Rest-time options in the exercise menu match Settings (60/90/120/180 s)
+- Opening a workout while a different one is in progress offers to resume it or discard it and start the new one
+- Weights logged in lbs are stored at 3-decimal kg precision so they display back exactly (was rounded to 0.1 kg, e.g. 225 lbs showed as 225.1)
+- Weight and reps input is validated strictly (no pasted "Infinity", "12abc" or out-of-range values)
+
+### Fixed
+- The "Workout Logged" summary showed 0 exercises, 0 sets and 0:00
+- A failed set save no longer wipes the values typed into that set
+
+### Removed
+- Separate empty-workout screen and the unused RestTimer / WorkoutProgress components
+
 ## [1.1.1] - 2026-11-28
 
 ### Fixed
