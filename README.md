@@ -100,7 +100,7 @@ npm run ios:phone   # scripts/install-iphone.sh
 ```
 Plug the iPhone in and unlock it first. The script finds your signing team (from your valid Apple Development certificate) and the connected iPhone by itself; set `TEAM_ID=` or `DEVICE_ID=` to override either. It then builds a Release copy with Xcode and installs it. The first time only, on the phone go to Settings → General → VPN & Device Management → your Apple ID → **Trust**.
 
-- Apple stops free builds after **7 days**. When the app won't open, connect the phone and run `npm run ios:phone` again. Your data is kept.
+- Apple stops free builds after **7 days**, sometimes sooner if Xcode reused a signing profile made earlier. The script prints the exact date at the end, and Settings shows the version and build date at the bottom. When the app won't open, connect the phone and run `npm run ios:phone` again. Your data is kept.
 - **Never delete the app from the phone.** Deleting it erases all its data. From time to time, export a backup (Settings → Export) to Files or iCloud Drive.
 - The bundle ID is `com.vprojects1990.ironworkout`. Free accounts need a bundle ID that no one else has registered. Reinstall with the same Apple ID and bundle ID so the app keeps its data.
 - If the certificate shows as invalid (`security find-identity -v -p codesigning` lists 0 valid identities), the Mac is missing Apple's WWDR G3 intermediate certificate. Install `AppleWWDRCAG3.cer` from apple.com/certificateauthority.

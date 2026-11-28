@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.1] - 2026-11-28
+
+### Added
+- Settings shows the installed version at the bottom, with the date the build was made (for example "Iron Workout 1.7.1 · built 28 Nov 2026"). Development builds show "development"
+- `npm run ios:phone` prints when the installed build stops opening: the expiry date of its free provisioning profile, which can be sooner than 7 days if Xcode reused a profile made earlier
+
 ## [1.7.0] - 2026-11-28
 
 ### Added

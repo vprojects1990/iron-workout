@@ -12,6 +12,19 @@ import { Card, SegmentedControl, SheetHeader } from '@/components/ui';
 import { Typography } from '@/constants/Typography';
 import { Spacing, Radius, Layout } from '@/constants/Spacing';
 import { logError } from '@/utils/errorLog';
+import Constants from 'expo-constants';
+
+export function versionLabel(): string {
+  const version = Constants.expoConfig?.version ?? 'unknown';
+  if (__DEV__) return `Iron Workout ${version} · development`;
+  const built = Constants.expoConfig?.extra?.buildDate;
+  const date = typeof built === 'string' ? new Date(built) : null;
+  if (!date || Number.isNaN(date.getTime())) return `Iron Workout ${version}`;
+  return `Iron Workout ${version} · built ${date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+}
+
+/** Fixed for the life of the app process. */
+const VERSION_LABEL = versionLabel();
 
 type Theme = 'light' | 'dark' | 'system';
 
@@ -255,7 +268,7 @@ export default function SettingsScreen() {
         </View>
 
         {/* Troubleshooting Section */}
-        <View style={styles.section}>
+        <View style={[styles.section, styles.lastSection]}>
           <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
             TROUBLESHOOTING
           </Text>
@@ -273,6 +286,12 @@ export default function SettingsScreen() {
           </Card>
         </View>
 
+        <Text
+          style={[styles.versionText, { color: colors.textTertiary }]}
+          accessibilityLabel={VERSION_LABEL.replace(' · ', ', ')}
+        >
+          {VERSION_LABEL}
+        </Text>
       </ScrollView>
     </View>
   );
@@ -339,6 +358,14 @@ const styles = StyleSheet.create({
     ...Typography.footnote,
     marginTop: Spacing.sm,
     marginHorizontal: Spacing.lg,
+  },
+  lastSection: {
+    marginBottom: Spacing.md,
+  },
+  versionText: {
+    ...Typography.footnote,
+    textAlign: 'center',
+    marginBottom: Spacing.xxl,
   },
   actionText: {
     ...Typography.body,
