@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-11-28
+
+### Added
+- History is grouped into weeks ("This Week", "Last Week", "Week of Nov 9") with a workout count per week
+- History shows every set as weight × reps in Space Mono, with a PR tag on exercises that set one; the newest session opens by default and several can be open at once
+- Insights leads with "Needs attention" (lifts ready for more weight, then stalled lifts) and explains every status in plain words, with a short weight trend ("77.5 → 80 → 82.5 kg")
+- Text-safe status colours (`successText`, `warningText`, `accentText`) that meet 4.5:1 on light surfaces
+
+### Changed
+- A weight increase now counts as progressing, even if reps dipped at the new weight (previously "Maintaining")
+- Stalled lifts use amber, never the PR / error coral; "Maintaining" reads "Holding"
+- Insights summary is one line; muscle groups start collapsed; the filter is a segmented control (All / Workout / Session) with a picker row that names the current choice, and the picker is a native page sheet with Done
+- Deleting a workout from History asks for confirmation with the date and set count
+- History and Insights headers respect the safe area; load errors offer Try Again; refocusing the tab no longer blanks it with a spinner
+- History remembers which sessions you opened or closed even when a new session arrives, and a recycled card never shows another session's sets while loading
+- Insights ignores a filter selection that no longer exists (deleted workout or session) and dims results while a new filter loads
+- The weight trend uses each session's working weight, matching "Up from …" and the current weight
+
+### Removed
+- Insights summary cards with coloured side stripes, per-exercise progress bars and badge counts
+
 ## [1.3.2] - 2026-11-28
 
 ### Fixed

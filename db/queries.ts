@@ -6,7 +6,7 @@ import {
   setLogs,
 } from '@/db/schema';
 import type { Exercise } from '@/db/schema';
-import { eq, and, inArray, lt, asc, sql } from 'drizzle-orm';
+import { eq, and, inArray, lt, asc, desc, isNotNull, sql } from 'drizzle-orm';
 
 // ============================================================================
 // Template Queries
@@ -230,4 +230,20 @@ export function pickLatestSessionSets(
     result.set(row.exerciseId, list);
   }
   return result;
+}
+
+/** Most recent completed sessions, newest first (for the Insights session filter). */
+export function fetchRecentSessions(limit: number): { id: string; templateName: string; completedAt: Date }[] {
+  return db
+    .select({
+      id: workoutSessions.id,
+      templateName: workoutSessions.templateName,
+      completedAt: workoutSessions.completedAt,
+    })
+    .from(workoutSessions)
+    .where(isNotNull(workoutSessions.completedAt))
+    .orderBy(desc(workoutSessions.completedAt))
+    .limit(limit)
+    .all()
+    .filter((s): s is { id: string; templateName: string; completedAt: Date } => s.completedAt !== null);
 }

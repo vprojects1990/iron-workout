@@ -1,384 +1,115 @@
-import { useState, useCallback, useEffect, useMemo } from 'react';
-import { StyleSheet, ScrollView, ActivityIndicator, Pressable, Modal, FlatList } from 'react-native';
+import { useState, useCallback, useMemo, useRef } from 'react';
+import { StyleSheet, ScrollView, ActivityIndicator, Pressable, Modal, FlatList, View as RNView } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, View, useColors } from '@/components/Themed';
-import { useProgressiveOverload, ExerciseProgress, ProgressStatus, SourceWorkout } from '@/hooks/useProgressiveOverload';
 import { useFocusEffect } from 'expo-router';
-import { useSettings, convertWeight } from '@/hooks/useSettings';
 import { Ionicons } from '@expo/vector-icons';
-import { useWorkoutSplits, TemplateWithDetails } from '@/hooks/useWorkoutTemplates';
-import { db } from '@/db';
-import { workoutSessions } from '@/db/schema';
-import { desc, isNotNull } from 'drizzle-orm';
-import { Card, Badge } from '@/components/ui';
-import { Typography } from '@/constants/Typography';
+import { useProgressiveOverload, ExerciseProgress } from '@/hooks/useProgressiveOverload';
+import { useSettings, WeightUnit } from '@/hooks/useSettings';
+import { useWorkoutSplits } from '@/hooks/useWorkoutTemplates';
+import { fetchRecentSessions } from '@/db/queries';
+import { describeProgress, ProgressTone } from '@/components/insights/describeProgress';
+import { Button, SegmentedControl } from '@/components/ui';
+import { Typography, TextStyles } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
 import { haptics } from '@/utils/haptics';
 import { EQUIPMENT_LABELS } from '@/constants/Labels';
 
 type FilterMode = 'all' | 'template' | 'session';
 
-type RecentSession = {
-  id: string;
-  templateName: string;
-  completedAt: Date;
-};
-
-function useRecentSessions(limit: number = 5) {
-  const [sessions, setSessions] = useState<RecentSession[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const fetchSessions = useCallback(async () => {
-    try {
-      setLoading(true);
-      const result = await db
-        .select({
-          id: workoutSessions.id,
-          templateName: workoutSessions.templateName,
-          completedAt: workoutSessions.completedAt,
-        })
-        .from(workoutSessions)
-        .where(isNotNull(workoutSessions.completedAt))
-        .orderBy(desc(workoutSessions.completedAt))
-        .limit(limit);
-
-      setSessions(
-        result
-          .filter((s): s is { id: string; templateName: string; completedAt: Date } => s.completedAt !== null)
-          .map(s => ({
-            id: s.id,
-            templateName: s.templateName,
-            completedAt: s.completedAt,
-          }))
-      );
-    } catch (e) {
-      if (__DEV__) console.error('Failed to fetch recent sessions:', e);
-    } finally {
-      setLoading(false);
-    }
-  }, [limit]);
-
-  useEffect(() => {
-    fetchSessions();
-  }, [fetchSessions]);
-
-  return { sessions, loading, refetch: fetchSessions };
-}
-
-const STATUS_LABELS: Record<ProgressStatus, string> = {
-  progressing: 'Progressing',
-  maintaining: 'Maintaining',
-  stalled: 'Stalled',
-};
-
 const MUSCLE_LABELS: Record<string, string> = {
-  chest: 'Chest',
-  back: 'Back',
-  shoulders: 'Shoulders',
-  biceps: 'Biceps',
-  triceps: 'Triceps',
-  forearms: 'Forearms',
-  quads: 'Quads',
-  hamstrings: 'Hamstrings',
-  glutes: 'Glutes',
-  calves: 'Calves',
-  core: 'Core',
+  chest: 'Chest', back: 'Back', shoulders: 'Shoulders', biceps: 'Biceps', triceps: 'Triceps',
+  forearms: 'Forearms', quads: 'Quads', hamstrings: 'Hamstrings', glutes: 'Glutes', calves: 'Calves', core: 'Core',
 };
-
-const MUSCLE_ORDER = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'forearms', 'quads', 'hamstrings', 'glutes', 'calves', 'core'];
+const MUSCLE_ORDER = Object.keys(MUSCLE_LABELS);
 
 function formatShortDate(date: Date): string {
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
-function formatSourceWorkouts(sourceWorkouts: SourceWorkout[]): string {
-  if (sourceWorkouts.length === 0) return '';
-  const uniqueTemplates = [...new Set(
-    sourceWorkouts.map(sw => sw.templateName).filter((name): name is string => name !== null)
-  )];
-  const hasEmptyWorkouts = sourceWorkouts.some(sw => sw.templateName === null);
-  const parts: string[] = [];
-
-  if (uniqueTemplates.length > 0) {
-    if (uniqueTemplates.length <= 2) {
-      parts.push(uniqueTemplates.join(', '));
-    } else {
-      parts.push(`${uniqueTemplates.slice(0, 2).join(', ')} +${uniqueTemplates.length - 2} more`);
-    }
-  }
-
-  if (hasEmptyWorkouts) {
-    const emptyWorkouts = sourceWorkouts.filter(sw => sw.templateName === null);
-    if (emptyWorkouts.length === 1) {
-      parts.push(`Empty Workout (${formatShortDate(emptyWorkouts[0].date)})`);
-    } else {
-      parts.push(`${emptyWorkouts.length} Empty Workouts`);
-    }
-  }
-
-  return parts.join(', ');
-}
-
-function ProgressBar({ progress, status }: { progress: ExerciseProgress; status: ProgressStatus }) {
+function useToneColor() {
   const colors = useColors();
-  const sessionsAtWeight = progress.sessionsAtCurrentWeight;
-  const percentage = Math.min(sessionsAtWeight / 3, 1) * 100;
+  return (tone: ProgressTone) =>
+    tone === 'progress' ? colors.successText : tone === 'attention' ? colors.warningText : colors.textSecondary;
+}
 
-  const getStatusColor = () => {
-    switch (status) {
-      case 'progressing': return colors.success;
-      case 'maintaining': return colors.warning;
-      case 'stalled': return colors.error;
-    }
-  };
+function ExerciseRow({ progress, unit, isLast }: { progress: ExerciseProgress; unit: WeightUnit; isLast: boolean }) {
+  const colors = useColors();
+  const toneColor = useToneColor();
+  const d = describeProgress(progress, unit);
 
   return (
-    <View style={[styles.progressBarContainer, { backgroundColor: 'transparent' }]}>
-      <View style={[styles.progressBarBackground, { backgroundColor: colors.fillTertiary }]}>
-        <View style={[styles.progressBarFill, { width: `${percentage}%`, backgroundColor: getStatusColor() }]} />
-      </View>
-      <Text style={[styles.progressBarText, { color: colors.textTertiary }]}>
-        {sessionsAtWeight} sessions
-      </Text>
-    </View>
-  );
-}
-
-function ExerciseProgressCard({ progress, weightUnit }: { progress: ExerciseProgress; weightUnit: string }) {
-  const colors = useColors();
-  const displayWeight = progress.currentWeight !== null
-    ? (weightUnit === 'lbs' ? convertWeight(progress.currentWeight, 'lbs') : progress.currentWeight)
-    : null;
-  const sourceText = formatSourceWorkouts(progress.sourceWorkouts);
-
-  const getStatusVariant = (): 'success' | 'warning' | 'error' => {
-    switch (progress.status) {
-      case 'progressing': return 'success';
-      case 'maintaining': return 'warning';
-      case 'stalled': return 'error';
-    }
-  };
-
-  return (
-    <Card variant="filled" style={styles.progressCard} padding="md">
-      <View style={[styles.cardHeader, { backgroundColor: 'transparent' }]}>
-        <View style={[styles.exerciseInfo, { backgroundColor: 'transparent' }]}>
-          <Text style={[styles.exerciseName, { color: colors.text }]}>{progress.exerciseName}</Text>
-          <Text style={[styles.exerciseEquipment, { color: colors.textSecondary }]}>
-            {EQUIPMENT_LABELS[progress.equipment]}
-          </Text>
-        </View>
-        <Badge label={STATUS_LABELS[progress.status]} variant={getStatusVariant()} size="sm" />
-      </View>
-
-      <View style={[styles.cardBody, { backgroundColor: 'transparent' }]}>
-        {displayWeight !== null ? (
-          <>
-            <View style={[styles.weightRow, { backgroundColor: 'transparent' }]}>
-              <Text style={[styles.currentWeight, { color: colors.text }]}>
-                {displayWeight} {weightUnit}
-              </Text>
-              <Text style={[styles.lastSession, { color: colors.textSecondary }]}>
-                Last: {progress.lastSessionReps.join(', ')} reps
-              </Text>
-            </View>
-            <ProgressBar progress={progress} status={progress.status} />
-          </>
-        ) : (
-          <Text style={[styles.noData, { color: colors.textTertiary }]}>No data yet</Text>
-        )}
-
-        {progress.readyToIncrease && (
-          <View style={[styles.recommendation, { backgroundColor: colors.success + '20' }]}>
-            <Ionicons name="arrow-up-circle" size={16} color={colors.success} />
-            <Text style={[styles.recommendationText, { color: colors.success }]}>
-              Ready to increase weight
-            </Text>
-          </View>
-        )}
-
-        {progress.status === 'stalled' && (
-          <View style={[styles.recommendation, { backgroundColor: colors.error + '20' }]}>
-            <Ionicons name="warning" size={16} color={colors.error} />
-            <Text style={[styles.recommendationText, { color: colors.error }]}>
-              Consider deload or variation
-            </Text>
-          </View>
-        )}
-
-        {sourceText && (
-          <View style={[styles.sourceContainer, { borderTopColor: colors.separator, backgroundColor: 'transparent' }]}>
-            <Ionicons name="information-circle-outline" size={12} color={colors.textTertiary} />
-            <Text style={[styles.sourceText, { color: colors.textTertiary }]}>
-              Based on: {sourceText}
-            </Text>
-          </View>
-        )}
-      </View>
-    </Card>
-  );
-}
-
-function MuscleGroupSection({
-  muscle,
-  exercises,
-  weightUnit,
-  expanded,
-  onToggle
-}: {
-  muscle: string;
-  exercises: ExerciseProgress[];
-  weightUnit: string;
-  expanded: boolean;
-  onToggle: () => void;
-}) {
-  const colors = useColors();
-  const progressingCount = exercises.filter(e => e.status === 'progressing').length;
-  const stalledCount = exercises.filter(e => e.status === 'stalled').length;
-
-  const handleToggle = () => {
-    haptics.selection();
-    onToggle();
-  };
-
-  return (
-    <Card variant="filled" style={styles.muscleSection} padding="none">
-      <Pressable
-        style={[styles.muscleSectionHeader, { backgroundColor: colors.fillSecondary }]}
-        onPress={handleToggle}
-      >
-        <View style={[styles.muscleTitleContainer, { backgroundColor: 'transparent' }]}>
-          <Text style={[styles.muscleSectionTitle, { color: colors.text }]}>
-            {MUSCLE_LABELS[muscle] || muscle}
-          </Text>
-          <View style={[styles.muscleStats, { backgroundColor: 'transparent' }]}>
-            {progressingCount > 0 && (
-              <Badge label={String(progressingCount)} variant="success" size="sm" />
-            )}
-            {stalledCount > 0 && (
-              <Badge label={String(stalledCount)} variant="error" size="sm" />
-            )}
-          </View>
-        </View>
-        <Ionicons
-          name={expanded ? 'chevron-up' : 'chevron-down'}
-          size={20}
-          color={colors.textTertiary}
-        />
-      </Pressable>
-
-      {expanded && (
-        <View style={[styles.muscleExercises, { backgroundColor: 'transparent' }]}>
-          {exercises.map(exercise => (
-            <ExerciseProgressCard
-              key={exercise.exerciseId}
-              progress={exercise}
-              weightUnit={weightUnit}
-            />
-          ))}
-        </View>
-      )}
-    </Card>
-  );
-}
-
-function FilterTab({
-  label,
-  active,
-  onPress,
-  hasDropdown,
-}: {
-  label: string;
-  active: boolean;
-  onPress: () => void;
-  hasDropdown?: boolean;
-}) {
-  const colors = useColors();
-
-  return (
-    <Pressable
-      style={[
-        styles.filterTab,
-        { backgroundColor: active ? colors.primary + '20' : colors.fillTertiary },
-      ]}
-      onPress={onPress}
+    <RNView
+      style={styles.exerciseRow}
+      accessible
+      accessibilityLabel={`${progress.exerciseName}, ${d.label}. ${d.trend ?? ''}. ${d.reason}`}
     >
-      <Text
-        style={[
-          styles.filterTabText,
-          { color: active ? colors.primary : colors.textSecondary },
-        ]}
-      >
-        {label}
-      </Text>
-      {hasDropdown && (
-        <Ionicons
-          name="chevron-down"
-          size={12}
-          color={active ? colors.primary : colors.textSecondary}
-          style={{ marginLeft: 2 }}
-        />
-      )}
-    </Pressable>
+      <RNView style={styles.exerciseTop}>
+        <RNView style={styles.exerciseNameBlock}>
+          <Text style={[styles.exerciseName, { color: colors.text }]} numberOfLines={1}>{progress.exerciseName}</Text>
+          <Text style={[styles.exerciseMeta, { color: colors.textTertiary }]}>
+            {EQUIPMENT_LABELS[progress.equipment as keyof typeof EQUIPMENT_LABELS] ?? progress.equipment}
+          </Text>
+        </RNView>
+        <Text style={[styles.statusLabel, { color: toneColor(d.tone) }]}>{d.label}</Text>
+      </RNView>
+      {d.trend && <Text style={[styles.trend, { color: colors.text }]}>{d.trend}</Text>}
+      <Text style={[styles.reason, { color: colors.textSecondary }]}>{d.reason}</Text>
+      {!isLast && <RNView style={[styles.separator, { backgroundColor: colors.separator }]} />}
+    </RNView>
   );
 }
 
-function PickerModal<T extends { id: string }>({
-  visible,
-  onClose,
-  title,
-  items,
-  selectedId,
-  onSelect,
-  renderItem,
+function PickerSheet<T extends { id: string }>({
+  visible, title, items, selectedId, onSelect, onClose, renderLabel, renderDetail, emptyText,
 }: {
   visible: boolean;
-  onClose: () => void;
   title: string;
   items: T[];
   selectedId: string | null;
   onSelect: (id: string) => void;
-  renderItem: (item: T, selected: boolean) => React.ReactNode;
+  onClose: () => void;
+  renderLabel: (item: T) => string;
+  renderDetail: (item: T) => string;
+  emptyText: string;
 }) {
   const colors = useColors();
-
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={styles.modalOverlay}>
-        <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
-          <View style={[styles.modalHeader, { borderBottomColor: colors.separator }]}>
-            <Text style={[styles.modalTitle, { color: colors.text }]}>{title}</Text>
-            <Pressable onPress={onClose} style={styles.modalCloseButton}>
-              <Ionicons name="close" size={24} color={colors.text} />
-            </Pressable>
-          </View>
-          <FlatList
-            data={items}
-            keyExtractor={(item) => item.id}
-            renderItem={({ item }) => (
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+      <View style={[styles.sheet, { backgroundColor: colors.groupedBackground }]}>
+        <RNView style={[styles.sheetHeader, { borderBottomColor: colors.separator }]}>
+          <Text style={[styles.sheetTitle, { color: colors.text }]}>{title}</Text>
+          <Pressable onPress={onClose} style={styles.sheetDone} accessibilityRole="button" accessibilityLabel="Done">
+            <Text style={[styles.sheetDoneText, { color: colors.tint }]}>Done</Text>
+          </Pressable>
+        </RNView>
+        <FlatList
+          data={items}
+          keyExtractor={item => item.id}
+          contentContainerStyle={styles.sheetList}
+          renderItem={({ item }) => {
+            const selected = item.id === selectedId;
+            return (
               <Pressable
-                style={[
-                  styles.modalItem,
-                  { borderBottomColor: colors.separator },
-                  selectedId === item.id && { backgroundColor: colors.primary + '15' },
-                ]}
                 onPress={() => {
                   haptics.selection();
                   onSelect(item.id);
                   onClose();
                 }}
+                style={({ pressed }) => [styles.sheetRow, { backgroundColor: colors.card, borderBottomColor: colors.separator }, pressed && { opacity: 0.6 }]}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
               >
-                {renderItem(item, selectedId === item.id)}
+                <RNView style={styles.sheetRowText}>
+                  <Text style={[styles.sheetRowLabel, { color: colors.text }]}>{renderLabel(item)}</Text>
+                  <Text style={[styles.sheetRowDetail, { color: colors.textSecondary }]}>{renderDetail(item)}</Text>
+                </RNView>
+                {selected && <Ionicons name="checkmark" size={20} color={colors.tint} />}
               </Pressable>
-            )}
-            ListEmptyComponent={
-              <View style={styles.modalEmptyState}>
-                <Text style={[styles.modalEmptyText, { color: colors.textSecondary }]}>
-                  No items available
-                </Text>
-              </View>
-            }
-          />
-        </View>
+            );
+          }}
+          ListEmptyComponent={<Text style={[styles.sheetEmpty, { color: colors.textSecondary }]}>{emptyText}</Text>}
+        />
       </View>
     </Modal>
   );
@@ -386,506 +117,300 @@ function PickerModal<T extends { id: string }>({
 
 export default function InsightsScreen() {
   const { settings } = useSettings();
+  const unit = settings.weightUnit as WeightUnit;
   const colors = useColors();
+  const insets = useSafeAreaInsets();
 
   const [filterMode, setFilterMode] = useState<FilterMode>('all');
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
-  const [showTemplatePicker, setShowTemplatePicker] = useState(false);
-  const [showSessionPicker, setShowSessionPicker] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [expandedMuscles, setExpandedMuscles] = useState<Set<string>>(new Set());
+  const [recentSessions, setRecentSessions] = useState<{ id: string; templateName: string; completedAt: Date }[]>([]);
 
-  const { splits, standaloneTemplates, loading: templatesLoading, refetch: refetchTemplates } = useWorkoutSplits();
-  const { sessions: recentSessions, loading: sessionsLoading, refetch: refetchSessions } = useRecentSessions(5);
+  const { splits, standaloneTemplates, refetch: refetchTemplates } = useWorkoutSplits();
+  const allTemplates = useMemo(() => [...splits.flatMap(s => s.templates), ...standaloneTemplates], [splits, standaloneTemplates]);
 
-  const allTemplates = useMemo(() => {
-    const fromSplits = splits.flatMap(s => s.templates);
-    return [...fromSplits, ...standaloneTemplates];
-  }, [splits, standaloneTemplates]);
-
+  // Only filter by selections that still exist (a template or session may have been deleted)
+  const selectedTemplate = allTemplates.find(t => t.id === selectedTemplateId);
+  const selectedSession = recentSessions.find(s => s.id === selectedSessionId);
   const progressOptions = useMemo(() => {
-    if (filterMode === 'template' && selectedTemplateId) {
-      return { templateId: selectedTemplateId };
-    }
-    if (filterMode === 'session' && selectedSessionId) {
-      return { sessionId: selectedSessionId };
-    }
+    if (filterMode === 'template' && selectedTemplate) return { templateId: selectedTemplate.id };
+    if (filterMode === 'session' && selectedSession) return { sessionId: selectedSession.id };
     return undefined;
-  }, [filterMode, selectedTemplateId, selectedSessionId]);
+  }, [filterMode, selectedTemplate, selectedSession]);
 
   const { exerciseProgress, loading, error, refetch } = useProgressiveOverload(progressOptions);
-  const [expandedMuscles, setExpandedMuscles] = useState<Set<string>>(new Set(MUSCLE_ORDER));
+  const hasLoadedRef = useRef(false);
+  if (!loading) hasLoadedRef.current = true;
 
   useFocusEffect(
     useCallback(() => {
       refetch();
       refetchTemplates();
-      refetchSessions();
-    }, [refetch, refetchTemplates, refetchSessions])
+      try {
+        setRecentSessions(fetchRecentSessions(10));
+      } catch (e) {
+        if (__DEV__) console.error('Failed to fetch recent sessions:', e);
+      }
+    }, [refetch, refetchTemplates])
   );
 
-  const toggleMuscle = (muscle: string) => {
-    setExpandedMuscles(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(muscle)) {
-        newSet.delete(muscle);
-      } else {
-        newSet.add(muscle);
-      }
-      return newSet;
-    });
-  };
-
-  const handleFilterModeChange = (mode: FilterMode) => {
-    haptics.selection();
-    if (mode === filterMode) {
-      if (mode === 'template') setShowTemplatePicker(true);
-      else if (mode === 'session') setShowSessionPicker(true);
-      return;
-    }
-
+  const changeMode = (mode: FilterMode) => {
     setFilterMode(mode);
     if (mode === 'all') {
       setSelectedTemplateId(null);
       setSelectedSessionId(null);
-    } else if (mode === 'template') {
-      setSelectedSessionId(null);
-      setShowTemplatePicker(true);
-    } else if (mode === 'session') {
-      setSelectedTemplateId(null);
-      setShowSessionPicker(true);
+    } else if ((mode === 'template' && !selectedTemplateId) || (mode === 'session' && !selectedSessionId)) {
+      setPickerOpen(true);
     }
   };
 
-  const getFilterLabel = (): string => {
-    if (filterMode === 'all') return 'Showing all workouts';
-    if (filterMode === 'template' && selectedTemplateId) {
-      const template = allTemplates.find(t => t.id === selectedTemplateId);
-      return `Filtered by: ${template?.name || 'Unknown Template'}`;
-    }
-    if (filterMode === 'session' && selectedSessionId) {
-      const session = recentSessions.find(s => s.id === selectedSessionId);
-      return session
-        ? `Filtered by: ${session.templateName} (${formatShortDate(session.completedAt)})`
-        : 'Filtered by: Unknown Session';
-    }
-    return '';
+  const pickerLabel = filterMode === 'template'
+    ? selectedTemplate?.name ?? 'Choose a workout'
+    : selectedSession
+      ? `${selectedSession.templateName} · ${formatShortDate(selectedSession.completedAt)}`
+      : 'Choose a session';
+
+  const withData = exerciseProgress.filter(p => p.currentWeight !== null);
+  const described = withData.map(p => ({ p, d: describeProgress(p, unit) }));
+  const attention = described
+    .filter(x => x.d.needsAttention)
+    .sort((a, b) => Number(b.p.readyToIncrease) - Number(a.p.readyToIncrease));
+  const counts = {
+    progressing: withData.filter(p => p.status === 'progressing').length,
+    holding: withData.filter(p => p.status === 'maintaining').length,
+    stalled: withData.filter(p => p.status === 'stalled').length,
+  };
+  const byMuscle = new Map<string, ExerciseProgress[]>();
+  for (const p of withData) {
+    const list = byMuscle.get(p.primaryMuscle) ?? [];
+    list.push(p);
+    byMuscle.set(p.primaryMuscle, list);
+  }
+  const muscles = [...MUSCLE_ORDER.filter(m => byMuscle.has(m)), ...[...byMuscle.keys()].filter(m => !MUSCLE_ORDER.includes(m))];
+
+  const toggleMuscle = (muscle: string) => {
+    haptics.selection();
+    setExpandedMuscles(prev => {
+      const next = new Set(prev);
+      if (next.has(muscle)) next.delete(muscle);
+      else next.add(muscle);
+      return next;
+    });
   };
 
-  if (loading || templatesLoading || sessionsLoading) {
+  const body = () => {
+    if (!hasLoadedRef.current) {
+      return <ActivityIndicator style={styles.loading} color={colors.textSecondary} />;
+    }
+    if (error) {
+      return (
+        <RNView style={styles.empty}>
+          <Text style={[styles.emptyTitle, { color: colors.text }]}>Couldn’t load insights</Text>
+          <Button title="Try Again" variant="secondary" onPress={refetch} style={{ marginTop: Spacing.lg }} />
+        </RNView>
+      );
+    }
+    if (filterMode !== 'all' && !progressOptions) {
+      return (
+        <RNView style={styles.empty}>
+          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+            {filterMode === 'template' ? 'Choose a workout to see its exercises.' : 'Choose a session to see its exercises.'}
+          </Text>
+        </RNView>
+      );
+    }
+    if (withData.length === 0) {
+      return (
+        <RNView style={styles.empty}>
+          <Ionicons name="analytics-outline" size={40} color={colors.textTertiary} />
+          <Text style={[styles.emptyTitle, { color: colors.text }]}>Not enough data yet</Text>
+          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+            {filterMode === 'all' ? 'Log a few workouts and your progress shows up here.' : 'Nothing logged for this selection.'}
+          </Text>
+        </RNView>
+      );
+    }
     return (
-      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
+      <>
+        <Text style={[styles.summary, { color: colors.textSecondary }]} accessibilityRole="summary">
+          <Text style={{ color: colors.successText }}>{counts.progressing} progressing</Text>
+          {'  ·  '}{counts.holding} holding{'  ·  '}
+          <Text style={{ color: counts.stalled > 0 ? colors.warningText : colors.textSecondary }}>{counts.stalled} stalled</Text>
+        </Text>
+
+        {attention.length > 0 && (
+          <RNView style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]} accessibilityRole="header">Needs attention</Text>
+            <RNView style={[styles.group, { backgroundColor: colors.card, borderColor: colors.separator }]}>
+              {attention.map(({ p }, i) => (
+                <ExerciseRow key={p.exerciseId} progress={p} unit={unit} isLast={i === attention.length - 1} />
+              ))}
+            </RNView>
+          </RNView>
+        )}
+
+        <RNView style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]} accessibilityRole="header">By muscle</Text>
+          <RNView style={[styles.group, { backgroundColor: colors.card, borderColor: colors.separator }]}>
+            {muscles.map((muscle, mi) => {
+              const list = byMuscle.get(muscle) ?? [];
+              const expanded = expandedMuscles.has(muscle);
+              const stalled = list.filter(p => p.status === 'stalled').length;
+              return (
+                <RNView key={muscle}>
+                  <Pressable
+                    onPress={() => toggleMuscle(muscle)}
+                    style={({ pressed }) => [styles.muscleHeader, pressed && { opacity: 0.6 }]}
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded }}
+                    accessibilityLabel={`${MUSCLE_LABELS[muscle] ?? muscle}, ${list.length} exercises${stalled ? `, ${stalled} stalled` : ''}`}
+                  >
+                    <Text style={[styles.muscleName, { color: colors.text }]}>{MUSCLE_LABELS[muscle] ?? muscle}</Text>
+                    <Text style={[styles.muscleCount, { color: stalled ? colors.warningText : colors.textTertiary }]}>
+                      {stalled ? `${stalled} stalled` : `${list.length}`}
+                    </Text>
+                    <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textTertiary} />
+                  </Pressable>
+                  {expanded && (
+                    <RNView style={[styles.muscleBody, { borderTopColor: colors.separator }]}>
+                      {list.map((p, i) => (
+                        <ExerciseRow key={p.exerciseId} progress={p} unit={unit} isLast={i === list.length - 1} />
+                      ))}
+                    </RNView>
+                  )}
+                  {mi < muscles.length - 1 && <RNView style={[styles.separator, { backgroundColor: colors.separator }]} />}
+                </RNView>
+              );
+            })}
+          </RNView>
+        </RNView>
+      </>
     );
-  }
-
-  if (error) {
-    return (
-      <View style={[styles.errorContainer, { backgroundColor: colors.background }]}>
-        <Text style={[styles.errorText, { color: colors.error }]}>Error: {error.message}</Text>
-      </View>
-    );
-  }
-
-  const exercisesByMuscle = exerciseProgress.reduce((acc, exercise) => {
-    const muscle = exercise.primaryMuscle;
-    if (!acc[muscle]) acc[muscle] = [];
-    acc[muscle].push(exercise);
-    return acc;
-  }, {} as Record<string, ExerciseProgress[]>);
-
-  const hasData = exerciseProgress.some(e => e.currentWeight !== null);
-  const totalProgressing = exerciseProgress.filter(e => e.status === 'progressing').length;
-  const totalMaintaining = exerciseProgress.filter(e => e.status === 'maintaining').length;
-  const totalStalled = exerciseProgress.filter(e => e.status === 'stalled').length;
-  const filterLabel = getFilterLabel();
+  };
 
   return (
-    <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.contentContainer}
-    >
-      <View style={[styles.header, { backgroundColor: 'transparent' }]}>
-        <Text style={[styles.title, { color: colors.text }]}>Insights</Text>
-      </View>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.sm }]}>
+        <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">Insights</Text>
 
-      {/* Filter Tabs */}
-      <View style={styles.filterContainer}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterScrollContent}>
-          <FilterTab
-            label="All Workouts"
-            active={filterMode === 'all'}
-            onPress={() => handleFilterModeChange('all')}
-          />
-          <FilterTab
-            label={filterMode === 'template' && selectedTemplateId
-              ? allTemplates.find(t => t.id === selectedTemplateId)?.name || 'By Template'
-              : 'By Template'}
-            active={filterMode === 'template'}
-            onPress={() => handleFilterModeChange('template')}
-            hasDropdown
-          />
-          <FilterTab
-            label={(() => {
-              const session = filterMode === 'session' && selectedSessionId
-                ? recentSessions.find(sess => sess.id === selectedSessionId)
-                : undefined;
-              return session
-                ? `${session.templateName} · ${formatShortDate(session.completedAt)}`
-                : 'Recent Session';
-            })()}
-            active={filterMode === 'session'}
-            onPress={() => handleFilterModeChange('session')}
-            hasDropdown
-          />
-        </ScrollView>
-      </View>
+        <SegmentedControl<FilterMode>
+          options={[
+            { label: 'All', value: 'all' },
+            { label: 'Workout', value: 'template' },
+            { label: 'Session', value: 'session' },
+          ]}
+          selectedValue={filterMode}
+          onValueChange={changeMode}
+        />
 
-      {/* Filter Label */}
-      {filterMode !== 'all' && filterLabel && (
-        <View style={styles.filterLabelContainer}>
-          <Ionicons name="filter" size={14} color={colors.textTertiary} />
-          <Text style={[styles.filterLabelText, { color: colors.textSecondary }]}>{filterLabel}</Text>
+        {filterMode !== 'all' && (
           <Pressable
-            onPress={() => {
-              haptics.tap();
-              setFilterMode('all');
-              setSelectedTemplateId(null);
-              setSelectedSessionId(null);
-            }}
-            style={styles.clearFilterButton}
+            onPress={() => setPickerOpen(true)}
+            style={({ pressed }) => [styles.pickerRow, { backgroundColor: colors.card, borderColor: colors.separator }, pressed && { opacity: 0.6 }]}
+            accessibilityRole="button"
+            accessibilityHint="Opens a list to choose from"
           >
-            <Ionicons name="close-circle" size={16} color={colors.textTertiary} />
+            <Text style={[styles.pickerText, { color: colors.text }]} numberOfLines={1}>{pickerLabel}</Text>
+            <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
           </Pressable>
-        </View>
-      )}
+        )}
 
-      {!hasData ? (
-        <View style={styles.emptyState}>
-          <Ionicons name="analytics-outline" size={48} color={colors.textTertiary} />
-          <Text style={[styles.emptyText, { color: colors.text }]}>Not enough data</Text>
-          <Text style={[styles.emptySubtext, { color: colors.textSecondary }]}>
-            {filterMode === 'all'
-              ? 'Complete some workouts to see insights'
-              : 'No data for this filter. Try selecting a different workout.'}
-          </Text>
-        </View>
+        <RNView style={{ opacity: loading && hasLoadedRef.current ? 0.5 : 1 }}>{body()}</RNView>
+      </ScrollView>
+
+      {filterMode === 'template' ? (
+        <PickerSheet
+          visible={pickerOpen}
+          title="Choose Workout"
+          items={allTemplates}
+          selectedId={selectedTemplateId}
+          onSelect={setSelectedTemplateId}
+          onClose={() => setPickerOpen(false)}
+          renderLabel={t => t.name}
+          renderDetail={t => `${t.exerciseCount} exercises`}
+          emptyText="No workouts yet."
+        />
       ) : (
-        <View style={styles.content}>
-          {/* Overall Summary */}
-          <View style={styles.summaryContainer}>
-            <Card variant="filled" style={[styles.summaryCard, { borderLeftColor: colors.success }]} padding="md">
-              <Text style={[styles.summaryNumber, { color: colors.text }]}>{totalProgressing}</Text>
-              <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>Progressing</Text>
-            </Card>
-            <Card variant="filled" style={[styles.summaryCard, { borderLeftColor: colors.warning }]} padding="md">
-              <Text style={[styles.summaryNumber, { color: colors.text }]}>{totalMaintaining}</Text>
-              <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>Maintaining</Text>
-            </Card>
-            <Card variant="filled" style={[styles.summaryCard, { borderLeftColor: colors.error }]} padding="md">
-              <Text style={[styles.summaryNumber, { color: colors.text }]}>{totalStalled}</Text>
-              <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>Stalled</Text>
-            </Card>
-          </View>
-
-          {/* Muscle Groups */}
-          {MUSCLE_ORDER.filter(muscle => exercisesByMuscle[muscle]?.length > 0).map(muscle => (
-            <MuscleGroupSection
-              key={muscle}
-              muscle={muscle}
-              exercises={exercisesByMuscle[muscle]}
-              weightUnit={settings.weightUnit}
-              expanded={expandedMuscles.has(muscle)}
-              onToggle={() => toggleMuscle(muscle)}
-            />
-          ))}
-        </View>
+        <PickerSheet
+          visible={pickerOpen && filterMode === 'session'}
+          title="Choose Session"
+          items={recentSessions}
+          selectedId={selectedSessionId}
+          onSelect={setSelectedSessionId}
+          onClose={() => setPickerOpen(false)}
+          renderLabel={s => s.templateName}
+          renderDetail={s => formatShortDate(s.completedAt)}
+          emptyText="No completed sessions yet."
+        />
       )}
-
-      {/* Template Picker Modal */}
-      <PickerModal
-        visible={showTemplatePicker}
-        onClose={() => setShowTemplatePicker(false)}
-        title="Select Template"
-        items={allTemplates}
-        selectedId={selectedTemplateId}
-        onSelect={(id) => setSelectedTemplateId(id)}
-        renderItem={(item, selected) => (
-          <View style={[styles.pickerItemContent, { backgroundColor: 'transparent' }]}>
-            <Text style={[styles.pickerItemText, { color: selected ? colors.primary : colors.text }]}>
-              {item.name}
-            </Text>
-            <Text style={[styles.pickerItemSubtext, { color: colors.textSecondary }]}>
-              {item.exerciseCount} exercises
-            </Text>
-          </View>
-        )}
-      />
-
-      {/* Session Picker Modal */}
-      <PickerModal
-        visible={showSessionPicker}
-        onClose={() => setShowSessionPicker(false)}
-        title="Select Recent Session"
-        items={recentSessions}
-        selectedId={selectedSessionId}
-        onSelect={(id) => setSelectedSessionId(id)}
-        renderItem={(item, selected) => (
-          <View style={[styles.pickerItemContent, { backgroundColor: 'transparent' }]}>
-            <Text style={[styles.pickerItemText, { color: selected ? colors.primary : colors.text }]}>
-              {item.templateName}
-            </Text>
-            <Text style={[styles.pickerItemSubtext, { color: colors.textSecondary }]}>
-              {formatShortDate(item.completedAt)}
-            </Text>
-          </View>
-        )}
-      />
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  contentContainer: {
-    paddingBottom: Spacing.xxxl,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  errorContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: Spacing.xl,
-  },
-  errorText: {
-    ...Typography.body,
-    textAlign: 'center',
-  },
-  header: {
-    padding: Spacing.xl,
-    paddingTop: 60,
-  },
-  title: {
-    ...Typography.largeTitle,
-  },
-  emptyState: {
-    padding: Spacing.section,
-    alignItems: 'center',
-  },
-  emptyText: {
-    ...Typography.headline,
-    marginTop: Spacing.lg,
-  },
-  emptySubtext: {
-    ...Typography.subhead,
-    marginTop: Spacing.sm,
-    textAlign: 'center',
-  },
-  content: {
-    paddingHorizontal: Spacing.xl,
-  },
-  summaryContainer: {
+  container: { flex: 1 },
+  content: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xxxl, gap: Spacing.lg },
+  title: { ...TextStyles.screenTitle },
+  loading: { marginTop: Spacing.section },
+  pickerRow: {
     flexDirection: 'row',
-    gap: Spacing.sm,
-    marginBottom: Spacing.xl,
-  },
-  summaryCard: {
-    flex: 1,
-    borderLeftWidth: 3,
-  },
-  summaryNumber: {
-    ...Typography.title1,
-  },
-  summaryLabel: {
-    ...Typography.caption1,
-    marginTop: 2,
-  },
-  muscleSection: {
-    marginBottom: Spacing.md,
-  },
-  muscleSectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    padding: Spacing.lg,
+    minHeight: 44,
+    paddingHorizontal: Spacing.lg,
     borderRadius: Radius.large,
+    borderWidth: StyleSheet.hairlineWidth,
+    marginTop: -Spacing.sm,
   },
-  muscleTitleContainer: {
+  pickerText: { ...Typography.body, flex: 1 },
+  summary: { ...Typography.subhead, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  section: { gap: Spacing.sm },
+  sectionTitle: { ...Typography.headline, paddingHorizontal: Spacing.xs },
+  group: { borderRadius: Radius.large, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  exerciseRow: { paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md },
+  exerciseTop: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.md },
+  exerciseNameBlock: { flex: 1 },
+  exerciseName: { ...Typography.body, fontWeight: '600' },
+  exerciseMeta: { ...Typography.footnote },
+  statusLabel: { ...Typography.subhead, fontWeight: '600' },
+  trend: { ...TextStyles.numericSmall, marginTop: Spacing.sm },
+  reason: { ...Typography.footnote, marginTop: Spacing.xs },
+  separator: { position: 'absolute', left: Spacing.lg, right: 0, bottom: 0, height: StyleSheet.hairlineWidth },
+  muscleHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
+    minHeight: 48,
+    paddingHorizontal: Spacing.lg,
   },
-  muscleSectionTitle: {
-    ...Typography.headline,
-  },
-  muscleStats: {
-    flexDirection: 'row',
-    gap: Spacing.xs,
-  },
-  muscleExercises: {
-    padding: Spacing.sm,
-  },
-  progressCard: {
-    marginBottom: Spacing.sm,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-  exerciseInfo: {
-    flex: 1,
-  },
-  exerciseName: {
-    ...Typography.subhead,
-    fontWeight: '600',
-  },
-  exerciseEquipment: {
-    ...Typography.caption1,
-    marginTop: 2,
-  },
-  cardBody: {
-    marginTop: Spacing.sm,
-  },
-  weightRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  currentWeight: {
-    ...Typography.headline,
-  },
-  lastSession: {
-    ...Typography.caption1,
-  },
-  noData: {
-    ...Typography.footnote,
-    fontStyle: 'italic',
-  },
-  progressBarContainer: {
-    marginTop: Spacing.sm,
+  muscleName: { ...Typography.body, fontWeight: '600', flex: 1 },
+  muscleCount: { ...Typography.subhead, fontVariant: ['tabular-nums'] },
+  muscleBody: { borderTopWidth: StyleSheet.hairlineWidth },
+  empty: { alignItems: 'center', paddingVertical: Spacing.section, gap: Spacing.sm },
+  emptyTitle: { ...Typography.headline },
+  emptyText: { ...Typography.subhead, textAlign: 'center' },
+  sheet: { flex: 1 },
+  sheetHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.sm,
+    justifyContent: 'center',
+    minHeight: 56,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  progressBarBackground: {
-    flex: 1,
-    height: 6,
-    borderRadius: 3,
-    overflow: 'hidden',
-  },
-  progressBarFill: {
-    height: '100%',
-    borderRadius: 3,
-  },
-  progressBarText: {
-    ...Typography.caption2,
-    width: 60,
-  },
-  recommendation: {
-    marginTop: Spacing.sm,
-    padding: Spacing.sm,
-    borderRadius: Radius.small,
+  sheetTitle: { ...Typography.headline },
+  sheetDone: { position: 'absolute', right: Spacing.sm, minWidth: 44, minHeight: 44, justifyContent: 'center', paddingHorizontal: Spacing.sm },
+  sheetDoneText: { ...Typography.body, fontWeight: '600' },
+  sheetList: { paddingVertical: Spacing.lg },
+  sheetRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.xs,
+    minHeight: 56,
+    paddingHorizontal: Spacing.lg,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  recommendationText: {
-    ...Typography.caption1,
-    fontWeight: '500',
-  },
-  sourceContainer: {
-    marginTop: Spacing.sm,
-    paddingTop: Spacing.sm,
-    borderTopWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.xs,
-  },
-  sourceText: {
-    ...Typography.caption2,
-    flex: 1,
-  },
-  filterContainer: {
-    paddingHorizontal: Spacing.xl,
-    marginBottom: Spacing.lg,
-  },
-  filterScrollContent: {
-    gap: Spacing.sm,
-  },
-  filterTab: {
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    borderRadius: Radius.full,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  filterTabText: {
-    ...Typography.footnote,
-    fontWeight: '500',
-  },
-  filterLabelContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: Spacing.xl,
-    marginBottom: Spacing.md,
-    gap: Spacing.xs,
-  },
-  filterLabelText: {
-    ...Typography.caption1,
-    flex: 1,
-  },
-  clearFilterButton: {
-    padding: Spacing.xs,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'flex-end',
-  },
-  modalContent: {
-    borderTopLeftRadius: Radius.xl,
-    borderTopRightRadius: Radius.xl,
-    maxHeight: '70%',
-    paddingBottom: 34,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: Spacing.lg,
-    borderBottomWidth: 1,
-  },
-  modalTitle: {
-    ...Typography.headline,
-  },
-  modalCloseButton: {
-    padding: Spacing.xs,
-  },
-  modalItem: {
-    padding: Spacing.lg,
-    borderBottomWidth: 1,
-  },
-  modalEmptyState: {
-    padding: Spacing.section,
-    alignItems: 'center',
-  },
-  modalEmptyText: {
-    ...Typography.subhead,
-  },
-  pickerItemContent: {},
-  pickerItemText: {
-    ...Typography.body,
-    fontWeight: '500',
-  },
-  pickerItemSubtext: {
-    ...Typography.caption1,
-    marginTop: 2,
-  },
+  sheetRowText: { flex: 1 },
+  sheetRowLabel: { ...Typography.body },
+  sheetRowDetail: { ...Typography.footnote },
+  sheetEmpty: { ...Typography.subhead, textAlign: 'center', marginTop: Spacing.xl },
 });
