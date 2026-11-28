@@ -5,6 +5,7 @@ import { eq, isNull } from 'drizzle-orm';
 import { fetchExercisesByIds, fetchTemplateExercisesWithDetails, fetchLastSessionSets } from '@/db/queries';
 import { mergeRestoredExercises } from './restoreExercises';
 import { loadExercisePreferencesSafe, toExerciseSettings } from '@/db/exercisePreferences';
+import { scheduleRestEnd, cancelRestEnd } from '@/utils/restNotification';
 import { useAppState } from '@/hooks/useAppState';
 import type { ActiveSetData, ExerciseSettings, WorkoutExercise } from '@/types';
 import { logError } from '@/utils/errorLog';
@@ -417,6 +418,15 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
     },
     []
   );
+
+  // Keep the lock-screen "rest over" alert in step with the timer: scheduled while rest runs,
+  // cancelled when it's skipped, ends in the app, or the workout finishes or is abandoned.
+  // On launch (and after a restore, which resets the timer) this clears any stale alert.
+  const restEndTime = activeWorkout?.restEndTime ?? null;
+  useEffect(() => {
+    if (restEndTime !== null && restEndTime - Date.now() >= 1000) void scheduleRestEnd(restEndTime);
+    else void cancelRestEnd();
+  }, [restEndTime]);
 
   const startRestTimer = useCallback((seconds: number) => {
     setActiveWorkout(prev => {

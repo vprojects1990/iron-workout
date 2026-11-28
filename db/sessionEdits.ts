@@ -1,0 +1,35 @@
+import { and, eq, inArray } from 'drizzle-orm';
+import { db } from '@/db';
+import { setLogs } from '@/db/schema';
+import type { SessionDiff } from '@/utils/sessionEdit';
+
+type Transactor = Pick<typeof db, 'transaction'>;
+
+/**
+ * Apply edits to a finished workout's sets in one synchronous transaction: any failure rolls
+ * everything back (Drizzle's expo-sqlite transactions must not be async; `.run()` only).
+ */
+export function applySessionDiff(sessionId: string, diff: SessionDiff, database: Transactor = db): void {
+  database.transaction(tx => {
+    if (diff.deletes.length > 0) {
+      // Scoped to this session too, so a wrong diff can never touch another workout
+      tx.delete(setLogs).where(and(eq(setLogs.sessionId, sessionId), inArray(setLogs.id, diff.deletes))).run();
+    }
+    for (const u of diff.updates) {
+      tx.update(setLogs).set({ setNumber: u.setNumber, weight: u.weight, reps: u.reps }).where(and(eq(setLogs.sessionId, sessionId), eq(setLogs.id, u.id))).run();
+    }
+    diff.inserts.forEach((s, i) => {
+      tx.insert(setLogs)
+        .values({
+          id: `set-${Date.now()}-${s.setNumber}-${i}-${Math.random().toString(36).substring(2, 9)}`,
+          sessionId,
+          exerciseId: s.exerciseId,
+          setNumber: s.setNumber,
+          reps: s.reps,
+          weight: s.weight,
+          restSeconds: null,
+        })
+        .run();
+    });
+  });
+}

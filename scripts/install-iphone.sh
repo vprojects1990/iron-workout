@@ -38,6 +38,14 @@ fi
 echo "→ Generating the iOS project"
 CI=1 npx expo prebuild --platform ios
 
+# A free Apple ID can't sign push notifications. plugins/withoutPushEntitlement.js removes the
+# entitlement expo-notifications adds; stop here if a future SDK brings it back.
+if grep -q "aps-environment" ios/IronWorkout/IronWorkout.entitlements 2>/dev/null; then
+  echo "✗ The iOS project asks for push notifications (aps-environment), which a free Apple ID can't sign." >&2
+  echo "  Check plugins/withoutPushEntitlement.js still runs after expo-notifications in app.config.ts." >&2
+  exit 1
+fi
+
 echo "→ Building Release for $DEVICE_ID (team $TEAM_ID)"
 xcodebuild -workspace ios/IronWorkout.xcworkspace -scheme IronWorkout -configuration Release \
   -destination "id=$DEVICE_ID" -derivedDataPath ios/build -allowProvisioningUpdates \

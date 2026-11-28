@@ -66,7 +66,8 @@ export function useWorkoutHistory() {
   return { history, loading, error, refetch: fetchHistory };
 }
 
-export function useWorkoutDetails(sessionId: string | null) {
+/** @param refreshKey change it to reload the same session (e.g. after its sets were edited) */
+export function useWorkoutDetails(sessionId: string | null, refreshKey = 0) {
   // Details are tagged with the session they belong to: a recycled list cell must never
   // show another session's sets while its own query is in flight.
   const [result, setResult] = useState<{ sessionId: string; details: ExerciseDetail[] } | null>(null);
@@ -161,7 +162,7 @@ export function useWorkoutDetails(sessionId: string | null) {
     return () => {
       cancelled = true;
     };
-  }, [sessionId]);
+  }, [sessionId, refreshKey]);
 
   const ready = sessionId !== null && result?.sessionId === sessionId;
   return {
