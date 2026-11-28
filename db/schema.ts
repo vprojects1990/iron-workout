@@ -110,6 +110,13 @@ export const userSettings = sqliteTable('user_settings', {
   theme: text('theme').notNull().default('system'), // light | dark | system
 });
 
+// Per-exercise preferences that outlive a workout (rest time, unit override)
+export const exercisePreferences = sqliteTable('exercise_preferences', {
+  exerciseId: text('exercise_id').primaryKey().references(() => exercises.id),
+  restSeconds: integer('rest_seconds'), // null = use the default rest
+  weightUnit: text('weight_unit'), // kg | lbs | null = use the app setting
+});
+
 // Type exports
 export type WorkoutSplit = typeof workoutSplits.$inferSelect;
 export type NewWorkoutSplit = typeof workoutSplits.$inferInsert;
@@ -130,3 +137,4 @@ export type MealLog = typeof mealLogs.$inferSelect;
 export type NewMealLog = typeof mealLogs.$inferInsert;
 export type FoodCache = typeof foodCache.$inferSelect;
 export type FoodSearchCache = typeof foodSearchCache.$inferSelect;
+export type ExercisePreference = typeof exercisePreferences.$inferSelect;

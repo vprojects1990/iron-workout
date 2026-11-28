@@ -5,6 +5,7 @@ import { eq, inArray } from 'drizzle-orm';
 import { fetchTemplateDetails, fetchTemplateExercisesWithDetails } from '@/db/queries';
 import * as Crypto from 'expo-crypto';
 import { validateCustomExercise, type CustomExerciseInput } from '@/utils/customExercise';
+import type { TemplateTargets } from '@/utils/templateTargets';
 
 export type TemplateWithDetails = {
   id: string;
@@ -440,7 +441,7 @@ export function useWorkoutMutations() {
   // Replace all exercises in a template (batch delete + insert in a transaction)
   async function replaceTemplateExercises(
     templateId: string,
-    newExercises: Array<{ exerciseId: string }>
+    newExercises: Array<{ exerciseId: string } & Partial<TemplateTargets>>
   ): Promise<void> {
     db.transaction((tx) => {
       // Delete all existing exercises for this template
@@ -457,9 +458,10 @@ export function useWorkoutMutations() {
           templateId,
           exerciseId: exercise.exerciseId,
           orderIndex: i,
-          targetSets: null,
-          targetRepMin: null,
-          targetRepMax: null,
+          // Keep the targets: progression ("ready to increase") reads targetRepMax
+          targetSets: exercise.targetSets ?? null,
+          targetRepMin: exercise.targetRepMin ?? null,
+          targetRepMax: exercise.targetRepMax ?? null,
         }).run();
       }
     });

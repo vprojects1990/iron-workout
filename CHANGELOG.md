@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.2] - 2026-11-28
+
+### Fixed
+- Saving an edited template no longer erases its rep targets. Before this, every save set each exercise's sets and rep range to empty, which also stopped Insights from marking exercises "ready to increase". Templates that already lost their targets show "Set targets" until you set them again
+- New splits now keep targets too (they were always saved empty)
+
+### Added
+- Each exercise in the template editor and the New Split wizard shows its targets ("3 × 8–12"). Tap it to change sets and the rep range. Newly added exercises start at 3 × 8–12
+- A workout opens with each exercise's target number of sets (or last session's count when there's no target)
+- An exercise's rest time and kg/lbs choice from the workout's options sheet are remembered for future workouts, including after an app restart. Picking the same value as Settings clears the exercise's own choice, so it follows Settings again. They're included in backups (older backups still restore)
+- Each logged set records the rest that followed it
+
+### Changed
+- PRODUCT.md: restore exists, and meals can be logged any day up to today
+
 ## [1.8.1] - 2026-11-28
 
 ### Changed

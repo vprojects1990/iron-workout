@@ -56,4 +56,23 @@ describe('mergeRestoredExercises', () => {
     const result = mergeRestoredExercises([], new Map(), [{ id: 'c1', exerciseId: 'curl', setNumber: 1, reps: 12, weight: 14 }], [curl]);
     expect(result).toHaveLength(1);
   });
+
+  it('pads to the template target sets when there is one, and never drops logged sets', () => {
+    const benchTarget = { ...bench, targetSets: 4 };
+    expect(mergeRestoredExercises([benchTarget], new Map([['bench', 2]]), [], [])[0].sets).toHaveLength(4);
+    const logged = [1, 2, 3, 4, 5].map(n => ({ id: `l${n}`, exerciseId: 'bench', setNumber: n, reps: 8, weight: 80 }));
+    expect(mergeRestoredExercises([benchTarget], new Map(), logged, [])[0].sets).toHaveLength(5);
+  });
+
+  it('gives every exercise its remembered settings', () => {
+    const result = mergeRestoredExercises(
+      [bench],
+      new Map(),
+      [{ id: 'c1', exerciseId: 'curl', setNumber: 1, reps: 10, weight: 12 }],
+      [curl],
+      id => (id === 'bench' ? { restSecondsOverride: 120, weightUnitOverride: 'lbs' } : { restSecondsOverride: null, weightUnitOverride: null })
+    );
+    expect(result[0].settings).toEqual({ restSecondsOverride: 120, weightUnitOverride: 'lbs' });
+    expect(result[1].settings).toEqual({ restSecondsOverride: null, weightUnitOverride: null });
+  });
 });

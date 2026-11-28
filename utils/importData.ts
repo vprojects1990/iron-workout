@@ -11,8 +11,10 @@ import {
   mealTargets,
   mealLogs,
   userSettings,
+  exercisePreferences,
 } from '@/db/schema';
 import { eq, isNotNull } from 'drizzle-orm';
+import { REST_OPTIONS } from '@/constants/Training';
 import { deleteMealPhoto } from '@/utils/mealImage';
 import { logError } from '@/utils/errorLog';
 
@@ -98,6 +100,8 @@ export interface ParsedBackup {
   mealTargets: (typeof mealTargets.$inferInsert)[];
   meals: (typeof mealLogs.$inferInsert)[];
   settings: { weightUnit: 'kg' | 'lbs'; defaultRestSeconds: number; theme: 'light' | 'dark' | 'system' } | null;
+  /** Remembered rest/unit per exercise (absent from backups made before 1.8.2). */
+  exercisePreferences: (typeof exercisePreferences.$inferInsert)[];
   /** Entries left out: unknown exercises, unfinished sessions, ids clashing with built-in exercises. */
   skipped: number;
 }
@@ -231,6 +235,24 @@ export function parseBackup(json: string, knownExerciseIds: Set<string>, builtIn
   });
   assertUniqueIds(meals, 'meal');
 
+  // Optional: older backups don't have it. Unknown values are dropped, not fatal.
+  const seenPrefs = new Set<string>();
+  const exercisePreferenceRows = rows(data, 'exercisePreferences')
+    .map(r => {
+      const rest = r.restSeconds;
+      const unit = r.weightUnit;
+      return {
+        exerciseId: str(r, 'exerciseId', 'exercise preference'),
+        restSeconds: (REST_OPTIONS as readonly unknown[]).includes(rest) ? (rest as number) : null,
+        weightUnit: unit === 'kg' || unit === 'lbs' ? unit : null,
+      };
+    })
+    .filter(p => {
+      if (seenPrefs.has(p.exerciseId)) throw new BackupError('The backup lists the same exercise preference twice.');
+      seenPrefs.add(p.exerciseId);
+      return keep(exerciseIds.has(p.exerciseId) && (p.restSeconds !== null || p.weightUnit !== null));
+    });
+
   const settingsRow = rows(data, 'userSettings')[0];
   let settings: ParsedBackup['settings'] = null;
   if (settingsRow) {
@@ -255,6 +277,7 @@ export function parseBackup(json: string, knownExerciseIds: Set<string>, builtIn
     mealTargets: mealTargetRows,
     meals,
     settings,
+    exercisePreferences: exercisePreferenceRows,
     skipped,
   };
 }
@@ -307,6 +330,7 @@ export function restoreBackup(backup: ParsedBackup, database: Transactor = db): 
     tx.delete(workoutSplits).run();
     tx.delete(mealLogs).run();
     tx.delete(mealTargets).run();
+    tx.delete(exercisePreferences).run();
 
     for (const e of backup.customExercises) {
       tx.insert(exercises)
@@ -333,6 +357,7 @@ export function restoreBackup(backup: ParsedBackup, database: Transactor = db): 
     insertAll(setLogs, backup.setLogs);
     insertAll(mealTargets, backup.mealTargets);
     insertAll(mealLogs, backup.meals);
+    insertAll(exercisePreferences, backup.exercisePreferences);
 
     if (backup.settings) {
       tx.insert(userSettings)

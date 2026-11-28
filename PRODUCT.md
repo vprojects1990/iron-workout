@@ -26,8 +26,8 @@ A private, local-only tracker built for one person's routine: no accounts, no cl
 ## Capabilities and Constraints
 - Expo / React Native, with SQLite through Drizzle and all data on the device.
 - Light and dark mode follow the system setting. Units can be kg or lbs.
-- Data can be exported to JSON, but there is no import or restore yet.
-- Known gap: meal logging is currently limited to Monday through Friday.
+- Data can be exported to a JSON backup and restored from one (Settings). Meal photos aren't included in the backup.
+- Meals can be logged for any day up to today.
 - Out of scope: App Store or Play distribution, accounts, cloud sync, onboarding for other users, and in-app feedback.
 
 ## Brand Commitments

@@ -79,6 +79,15 @@ export async function runMigrations() {
     )
   `);
 
+  // Per-exercise rest and unit, remembered between workouts (v1.8.2)
+  await db.run(sql`
+    CREATE TABLE IF NOT EXISTS exercise_preferences (
+      exercise_id TEXT PRIMARY KEY REFERENCES exercises(id),
+      rest_seconds INTEGER,
+      weight_unit TEXT
+    )
+  `);
+
   // Initialize default settings if not exists
   await db.run(sql`
     INSERT OR IGNORE INTO user_settings (id, weight_unit, default_rest_seconds, theme)

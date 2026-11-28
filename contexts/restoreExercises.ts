@@ -1,7 +1,10 @@
-import type { ActiveSetData, WorkoutExercise } from '@/types';
+import type { ActiveSetData, ExerciseSettings, WorkoutExercise } from '@/types';
+import { startingSetCount } from '@/utils/templateTargets';
 
 export type LoggedSet = { id: string; exerciseId: string; setNumber: number; reps: number; weight: number };
-export type ExerciseInfo = { exerciseId: string; name: string; equipment: string };
+export type ExerciseInfo = { exerciseId: string; name: string; equipment: string; targetSets?: number | null };
+
+const NO_SETTINGS: ExerciseSettings = { restSecondsOverride: null, weightUnitOverride: null };
 
 function buildSets(logged: LoggedSet[], targetCount: number, exerciseId: string, stamp: number): ActiveSetData[] {
   const sets: ActiveSetData[] = [];
@@ -21,8 +24,9 @@ function buildSets(logged: LoggedSet[], targetCount: number, exerciseId: string,
 
 /**
  * Rebuild an in-progress workout after an app restart.
- * - Template exercises come back in template order, padded to last session's set count
- *   (at least 1, and never fewer than the highest logged set).
+ * - Template exercises come back in template order, padded to the template's target sets
+ *   (else last session's count; at least 1, and never fewer than the highest logged set).
+ * - Each exercise gets its remembered rest and unit from `settingsFor`.
  * - Exercises logged but not in the template (added mid-workout) follow, with one empty
  *   set after their logged ones.
  */
@@ -30,7 +34,8 @@ export function mergeRestoredExercises(
   templateExercises: ExerciseInfo[],
   previousSetCounts: Map<string, number>,
   loggedSets: LoggedSet[],
-  extraExerciseInfo: ExerciseInfo[]
+  extraExerciseInfo: ExerciseInfo[],
+  settingsFor: (exerciseId: string) => ExerciseSettings = () => NO_SETTINGS
 ): WorkoutExercise[] {
   const byExercise = new Map<string, LoggedSet[]>();
   for (const set of loggedSets) {
@@ -47,14 +52,14 @@ export function mergeRestoredExercises(
     // set_logs can't tell two cards of the same exercise apart: logged sets go to the first one
     const logged = seen.has(ex.exerciseId) ? [] : byExercise.get(ex.exerciseId) ?? [];
     seen.add(ex.exerciseId);
-    const target = Math.max(previousSetCounts.get(ex.exerciseId) ?? 0, maxLogged(logged), 1);
+    const target = Math.max(startingSetCount(ex.targetSets, previousSetCounts.get(ex.exerciseId) ?? 0), maxLogged(logged));
     result.push({
       id: `${ex.exerciseId}-restored-${stamp}-${index}`,
       exerciseId: ex.exerciseId,
       name: ex.name,
       equipment: ex.equipment,
       sets: buildSets(logged, target, ex.exerciseId, stamp),
-      settings: { restSecondsOverride: null, weightUnitOverride: null },
+      settings: settingsFor(ex.exerciseId),
     });
   });
 
@@ -68,7 +73,7 @@ export function mergeRestoredExercises(
       name: info.name,
       equipment: info.equipment,
       sets: buildSets(logged, maxLogged(logged) + 1, exerciseId, stamp),
-      settings: { restSecondsOverride: null, weightUnitOverride: null },
+      settings: settingsFor(exerciseId),
     });
   }
   return result;
