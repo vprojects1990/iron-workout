@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.1] - 2026-11-28
+
+### Fixed
+- Resuming a template workout after the app was closed brought back only exercises that already had logged sets; the full template now returns in order, padded to last session's set count, with any exercises added mid-workout after it
+
 ## [1.3.0] - 2026-11-28
 
 ### Changed
