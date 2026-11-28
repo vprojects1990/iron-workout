@@ -3,6 +3,8 @@ import { db } from '@/db';
 import { workoutTemplates, templateExercises, exercises, workoutSplits } from '@/db/schema';
 import { eq, inArray } from 'drizzle-orm';
 import { fetchTemplateDetails, fetchTemplateExercisesWithDetails } from '@/db/queries';
+import * as Crypto from 'expo-crypto';
+import { validateCustomExercise, type CustomExerciseInput } from '@/utils/customExercise';
 
 export type TemplateWithDetails = {
   id: string;
@@ -194,43 +196,74 @@ export function useTemplateExercises(templateId: string | null) {
 }
 
 // Hook to get all exercises for exercise picker
+export type PickerExercise = {
+  id: string;
+  name: string;
+  equipment: string;
+  primaryMuscle: string;
+  isCustom: boolean;
+};
+
+const exerciseColumns = {
+  id: exercises.id,
+  name: exercises.name,
+  equipment: exercises.equipment,
+  primaryMuscle: exercises.primaryMuscle,
+  isCustom: exercises.isCustom,
+};
+
 export function useAllExercises() {
-  const [exerciseList, setExerciseList] = useState<Array<{
-    id: string;
-    name: string;
-    equipment: string;
-    primaryMuscle: string;
-  }>>([]);
+  const [exerciseList, setExerciseList] = useState<PickerExercise[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
-  useEffect(() => {
-    async function fetchExercises() {
-      try {
-        setLoading(true);
-        const result = await db
-          .select({
-            id: exercises.id,
-            name: exercises.name,
-            equipment: exercises.equipment,
-            primaryMuscle: exercises.primaryMuscle,
-          })
-          .from(exercises)
-          .orderBy(exercises.primaryMuscle, exercises.name);
-
-        setExerciseList(result);
-        setError(null);
-      } catch (e) {
-        setError(e instanceof Error ? e : new Error('Failed to fetch exercises'));
-      } finally {
-        setLoading(false);
-      }
+  const refetch = useCallback(async () => {
+    try {
+      const result = await db
+        .select(exerciseColumns)
+        .from(exercises)
+        .orderBy(exercises.primaryMuscle, exercises.name);
+      setExerciseList(result);
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e : new Error('Failed to fetch exercises'));
+    } finally {
+      setLoading(false);
     }
-
-    fetchExercises();
   }, []);
 
-  return { exercises: exerciseList, loading, error };
+  useEffect(() => {
+    void refetch();
+  }, [refetch]);
+
+  /** Show a just-created exercise straight away, before the refetch lands. */
+  const addLocal = useCallback((exercise: PickerExercise) => {
+    setExerciseList(prev => (prev.some(e => e.id === exercise.id) ? prev : [...prev, exercise]));
+  }, []);
+
+  return { exercises: exerciseList, loading, error, refetch, addLocal };
+}
+
+/** Thrown when the exercise can't be created; the message is safe to show. */
+export class CustomExerciseError extends Error {}
+
+/**
+ * Create your own exercise. Validates again against a fresh read of the database
+ * (never trusts the form), then inserts it synchronously. Returns the new row.
+ */
+export function createCustomExercise(input: CustomExerciseInput): PickerExercise {
+  const existing = db.select(exerciseColumns).from(exercises).all();
+  const result = validateCustomExercise(input, existing);
+  if (!result.ok) throw new CustomExerciseError(result.message);
+  const row: PickerExercise = {
+    id: `custom-${Crypto.randomUUID()}`,
+    ...result.value,
+    isCustom: true,
+  };
+  db.insert(exercises)
+    .values({ ...row, secondaryMuscles: null })
+    .run();
+  return row;
 }
 
 // Hook for database mutations (create, update, delete)

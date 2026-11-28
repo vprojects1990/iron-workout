@@ -1,147 +1,414 @@
-import { useState, useMemo, useCallback } from 'react';
-import { StyleSheet, Pressable, TextInput, Modal, KeyboardAvoidingView, Platform } from 'react-native';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import {
+  StyleSheet,
+  Pressable,
+  TextInput,
+  Modal,
+  KeyboardAvoidingView,
+  Platform,
+  Keyboard,
+  Alert,
+  View as RNView,
+  useWindowDimensions,
+} from 'react-native';
 import { FlashList } from '@shopify/flash-list';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+  withTiming,
+  useReducedMotion,
+  runOnJS,
+} from 'react-native-reanimated';
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { Text, View, useColors } from '@/components/Themed';
 import { SheetHeader } from '@/components/ui/SheetHeader';
-import { useAllExercises } from '@/hooks/useWorkoutTemplates';
-import { Ionicons } from '@expo/vector-icons';
+import { Badge } from '@/components/ui/Badge';
+import {
+  useAllExercises,
+  createCustomExercise,
+  CustomExerciseError,
+  type PickerExercise,
+} from '@/hooks/useWorkoutTemplates';
 import { Typography } from '@/constants/Typography';
-import { Spacing, Radius } from '@/constants/Spacing';
-import { EQUIPMENT_LABELS } from '@/constants/Labels';
+import { Spacing, Radius, Layout } from '@/constants/Spacing';
+import { EQUIPMENT_LABELS, MUSCLE_LABELS } from '@/constants/Labels';
+import {
+  MAX_EXERCISE_NAME,
+  cleanName,
+  findNameMatches,
+  labelFor,
+  titleCase,
+  validateCustomExercise,
+  type ExerciseLike,
+} from '@/utils/customExercise';
+import { logError } from '@/utils/errorLog';
+import { CreateExerciseForm, type ExistingNotice } from './CreateExerciseForm';
 
-export { EQUIPMENT_LABELS } from '@/constants/Labels';
+export { EQUIPMENT_LABELS, MUSCLE_LABELS } from '@/constants/Labels';
 
-export const MUSCLE_LABELS: Record<string, string> = {
-  chest: 'Chest',
-  back: 'Back',
-  shoulders: 'Shoulders',
-  biceps: 'Biceps',
-  triceps: 'Triceps',
-  forearms: 'Forearms',
-  quads: 'Quads',
-  hamstrings: 'Hamstrings',
-  glutes: 'Glutes',
-  calves: 'Calves',
-  core: 'Core',
-};
+type SelectedExercise = { id: string; name: string; equipment: string; primaryMuscle: string };
 
 type SectionHeader = { type: 'header'; muscle: string };
-type ExerciseItem = { type: 'exercise'; id: string; name: string; equipment: string; primaryMuscle: string };
-type ListItem = SectionHeader | ExerciseItem;
+type ExerciseItem = { type: 'exercise' } & PickerExercise;
+type CreateItem = { type: 'create'; name: string };
+type ListItem = SectionHeader | ExerciseItem | CreateItem;
 
 type ExercisePickerModalProps = {
   visible: boolean;
   onClose: () => void;
-  onSelect: (exercise: { id: string; name: string; equipment: string; primaryMuscle: string }) => void;
+  onSelect: (exercise: SelectedExercise) => void;
 };
+
+/** Critically damped: settles without overshoot, since nothing was flicked. */
+const SLIDE_SPRING = { duration: 350, dampingRatio: 1 };
+const FADE = { duration: 200 };
+const EDGE_WIDTH = 28;
 
 export function ExercisePickerModal({ visible, onClose, onSelect }: ExercisePickerModalProps) {
   const colors = useColors();
-  const { exercises: allExercises, loading } = useAllExercises();
+  const { width } = useWindowDimensions();
+  const reduceMotion = useReducedMotion();
+  const { exercises: allExercises, loading, refetch, addLocal } = useAllExercises();
+
   const [searchQuery, setSearchQuery] = useState('');
+  const [mode, setMode] = useState<'browse' | 'create'>('browse');
+  const [name, setName] = useState('');
+  const [primaryMuscle, setPrimaryMuscle] = useState<string | null>(null);
+  const [equipment, setEquipment] = useState<string | null>(null);
+  const nameRef = useRef<TextInput>(null);
+  // The insert is synchronous; this only stops a double tap creating (or alerting) twice
+  const creatingRef = useRef(false);
+
+  // 0 = browsing, 1 = creating. One value drives both views so Back can reverse mid-slide.
+  const progress = useSharedValue(0);
+  // Where the views should rest (mirrors `mode` on the UI thread) and where a swipe began
+  const restAt = useSharedValue(0);
+  const swipeStart = useSharedValue(1);
+
+  const resetAll = useCallback(() => {
+    setSearchQuery('');
+    setMode('browse');
+    setName('');
+    setPrimaryMuscle(null);
+    setEquipment(null);
+    creatingRef.current = false;
+    restAt.value = 0;
+    progress.value = 0;
+  }, [progress, restAt]);
+
+  // Start fresh each time the sheet opens (resetting on close would show the reset
+  // while the sheet slides away), and pick up exercises created or restored elsewhere
+  const wasVisible = useRef(false);
+  useEffect(() => {
+    const opened = visible && !wasVisible.current;
+    wasVisible.current = visible;
+    if (!opened) return;
+    resetAll();
+    void refetch();
+  }, [visible, resetAll, refetch]);
+
+  const query = cleanName(searchQuery);
 
   const listData = useMemo<ListItem[]>(() => {
-    const filtered = allExercises.filter(ex =>
-      ex.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      ex.primaryMuscle.toLowerCase().includes(searchQuery.toLowerCase())
+    const q = query.toLowerCase();
+    const filtered = allExercises.filter(
+      ex => ex.name.toLowerCase().includes(q) || ex.primaryMuscle.toLowerCase().includes(q)
     );
 
-    const grouped = filtered.reduce((acc, ex) => {
-      const muscle = ex.primaryMuscle;
-      if (!acc[muscle]) acc[muscle] = [];
-      acc[muscle].push(ex);
-      return acc;
-    }, {} as Record<string, typeof filtered>);
+    // A Map, not an object: a restored backup can hold any muscle string (even "toString")
+    const grouped = new Map<string, PickerExercise[]>();
+    for (const ex of filtered) {
+      const group = grouped.get(ex.primaryMuscle);
+      if (group) group.push(ex);
+      else grouped.set(ex.primaryMuscle, [ex]);
+    }
 
     const items: ListItem[] = [];
-    for (const [muscle, exercises] of Object.entries(grouped)) {
+    if (!q) items.push({ type: 'create', name: '' });
+    for (const [muscle, exercises] of grouped) {
       items.push({ type: 'header', muscle });
-      for (const ex of exercises) {
-        items.push({ type: 'exercise', ...ex });
-      }
+      for (const ex of exercises) items.push({ type: 'exercise', ...ex });
     }
+    // Offered even for an exact match: the same name with other equipment is allowed,
+    // and the form points at the existing one with "Use it"
+    if (q) items.push({ type: 'create', name: query });
     return items;
-  }, [allExercises, searchQuery]);
+  }, [allExercises, query]);
 
   const handleClose = () => {
-    setSearchQuery('');
+    Keyboard.dismiss();
     onClose();
   };
 
-  const handleSelect = useCallback((exercise: { id: string; name: string; equipment: string; primaryMuscle: string }) => {
-    setSearchQuery('');
-    onSelect(exercise);
-  }, [onSelect]);
+  const handleSelect = useCallback(
+    (exercise: SelectedExercise) => {
+      onSelect({
+        id: exercise.id,
+        name: exercise.name,
+        equipment: exercise.equipment,
+        primaryMuscle: exercise.primaryMuscle,
+      });
+    },
+    [onSelect]
+  );
 
-  const renderItem = useCallback(({ item }: { item: ListItem }) => {
-    if (item.type === 'header') {
-      return (
-        <View style={styles.sectionHeader}>
-          <Text style={[styles.muscleTitle, { color: colors.textTertiary }]}>
-            {MUSCLE_LABELS[item.muscle] || item.muscle}
-          </Text>
-        </View>
-      );
+  const slideTo = useCallback(
+    (target: 0 | 1, velocity = 0) => {
+      progress.value = reduceMotion ? withTiming(target, FADE) : withSpring(target, { ...SLIDE_SPRING, velocity });
+    },
+    [progress, reduceMotion]
+  );
+
+  const openCreate = useCallback(
+    (prefill: string) => {
+      setName(titleCase(prefill).substring(0, MAX_EXERCISE_NAME));
+      setPrimaryMuscle(null);
+      setEquipment(null);
+      setMode('create');
+      restAt.value = 1;
+      slideTo(1);
+      // Next frame, once the create view is no longer hidden from accessibility
+      requestAnimationFrame(() => nameRef.current?.focus());
+    },
+    [slideTo, restAt]
+  );
+
+  const goBack = useCallback(() => {
+    Keyboard.dismiss();
+    setMode('browse');
+    restAt.value = 0;
+    slideTo(0);
+  }, [slideTo, restAt]);
+
+  const finishSwipeBack = useCallback(() => {
+    Keyboard.dismiss();
+    setMode('browse');
+  }, []);
+
+  // Edge swipe back: the view follows the finger 1:1 from wherever it was (even mid-slide);
+  // on release the direction decides, and the finger's speed is handed to the spring
+  const edgeSwipe = useMemo(
+    () =>
+      Gesture.Pan()
+        .enabled(mode === 'create' && !reduceMotion)
+        .hitSlop({ left: 0, width: EDGE_WIDTH })
+        .activeOffsetX(10)
+        .failOffsetY([-15, 15])
+        .onStart(() => {
+          swipeStart.value = progress.value;
+        })
+        .onUpdate(e => {
+          progress.value = Math.min(1, Math.max(0, swipeStart.value - e.translationX / width));
+        })
+        .onEnd(e => {
+          const back = e.velocityX > 50 || (Math.abs(e.velocityX) <= 50 && progress.value < 0.5);
+          // A Back tap during the swipe already set the rest point to browse: never spring
+          // back to a create view that no longer takes touches
+          if (back) restAt.value = 0;
+          progress.value = withSpring(restAt.value, { ...SLIDE_SPRING, velocity: -e.velocityX / width });
+          if (back) runOnJS(finishSwipeBack)();
+        }),
+    [mode, reduceMotion, width, progress, swipeStart, restAt, finishSwipeBack]
+  );
+
+  const browseStyle = useAnimatedStyle(() =>
+    reduceMotion
+      ? { opacity: 1 - progress.value }
+      : { transform: [{ translateX: -progress.value * width * 0.3 }] }
+  );
+  const createStyle = useAnimatedStyle(() =>
+    reduceMotion
+      ? { opacity: progress.value }
+      : { transform: [{ translateX: (1 - progress.value) * width }] }
+  );
+
+  // Duplicate / already-exists notice, recomputed on every keystroke (in-memory, ~200 rows)
+  const nameMatches = useMemo(() => findNameMatches(name, allExercises), [name, allExercises]);
+  const notice: ExistingNotice = useMemo(() => {
+    if (nameMatches.length === 0) return null;
+    if (equipment) {
+      const match = nameMatches.find(m => m.equipment === equipment);
+      return match ? { kind: 'duplicate', match } : null;
     }
-    return (
-      <Pressable
-        style={[styles.exerciseItem, { borderBottomColor: colors.separator }]}
-        onPress={() => handleSelect(item)}
-      >
-        <Text style={[styles.exerciseItemName, { color: colors.text }]}>{item.name}</Text>
-        <Text style={[styles.exerciseItemEquipment, { color: colors.textTertiary }]}>
-          {EQUIPMENT_LABELS[item.equipment] || item.equipment}
-        </Text>
-      </Pressable>
-    );
-  }, [colors, handleSelect]);
+    return { kind: 'exists', matches: nameMatches };
+  }, [nameMatches, equipment]);
+
+  const valid = validateCustomExercise({ name, primaryMuscle, equipment }, allExercises).ok;
+
+  const handleCreate = () => {
+    if (!valid || creatingRef.current) return;
+    creatingRef.current = true;
+    try {
+      const created = createCustomExercise({ name, primaryMuscle, equipment });
+      addLocal(created);
+      void refetch();
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Keyboard.dismiss();
+      handleSelect(created);
+    } catch (e) {
+      creatingRef.current = false;
+      if (e instanceof CustomExerciseError) {
+        Alert.alert('Can’t create this exercise', e.message);
+      } else {
+        logError('create-exercise', e);
+        Alert.alert('Couldn’t save the exercise', 'Please try again.');
+      }
+    }
+  };
+
+  // The screen that opened the picker gives its own light haptic for any selection
+  const handleUseExisting = (exercise: ExerciseLike) => {
+    Keyboard.dismiss();
+    handleSelect(exercise);
+  };
+
+  const renderItem = useCallback(
+    ({ item }: { item: ListItem }) => {
+      if (item.type === 'header') {
+        return (
+          <RNView style={styles.sectionHeader}>
+            <Text style={[styles.muscleTitle, { color: colors.textTertiary }]}>
+              {labelFor(MUSCLE_LABELS, item.muscle)}
+            </Text>
+          </RNView>
+        );
+      }
+      if (item.type === 'create') {
+        const label = item.name ? `Create “${item.name}”` : 'Create Exercise';
+        return (
+          <Pressable
+            style={({ pressed }) => [
+              styles.createRow,
+              { borderBottomColor: colors.separator },
+              pressed && { backgroundColor: colors.fillTertiary },
+            ]}
+            onPress={() => openCreate(item.name)}
+            accessibilityRole="button"
+            accessibilityLabel={item.name ? `Create exercise named ${item.name}` : 'Create exercise'}
+          >
+            <Ionicons name="add-circle-outline" size={22} color={colors.tint} />
+            <Text style={[styles.createText, { color: colors.tint }]} numberOfLines={1}>
+              {label}
+            </Text>
+          </Pressable>
+        );
+      }
+      return (
+        <Pressable
+          style={({ pressed }) => [
+            styles.exerciseItem,
+            { borderBottomColor: colors.separator },
+            pressed && { backgroundColor: colors.fillTertiary },
+          ]}
+          onPress={() => handleSelect(item)}
+        >
+          <Text style={[styles.exerciseItemName, { color: colors.text }]} numberOfLines={2}>
+            {item.name}
+          </Text>
+          <RNView style={styles.itemMeta}>
+            {item.isCustom ? <Badge label="Custom" size="sm" /> : null}
+            <Text style={[styles.exerciseItemEquipment, { color: colors.textTertiary }]}>
+              {labelFor(EQUIPMENT_LABELS, item.equipment)}
+            </Text>
+          </RNView>
+        </Pressable>
+      );
+    },
+    [colors, handleSelect, openCreate]
+  );
+
+  const creating = mode === 'create';
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={handleClose}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={{ flex: 1 }}
-        keyboardVerticalOffset={0}
-      >
-        <View style={[styles.container, { backgroundColor: colors.background }]}>
-          <SheetHeader title="Add Exercise" left={{ label: 'Cancel', onPress: handleClose }} />
+      <GestureHandlerRootView style={styles.flex}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.flex}>
+          <View style={[styles.container, { backgroundColor: colors.background }]}>
+            {/* Browse */}
+            <Animated.View
+              style={[styles.layer, { backgroundColor: colors.background }, browseStyle]}
+              pointerEvents={creating ? 'none' : 'auto'}
+              accessibilityElementsHidden={creating}
+              importantForAccessibility={creating ? 'no-hide-descendants' : 'auto'}
+            >
+              <SheetHeader title="Add Exercise" left={{ label: 'Cancel', onPress: handleClose }} />
 
-          <View style={styles.searchContainer}>
-            <Ionicons name="search" size={20} color={colors.textTertiary} style={styles.searchIcon} />
-            <TextInput
-              style={[styles.searchInput, { backgroundColor: colors.inputBackground, color: colors.text }]}
-              placeholder="Search exercises..."
-              placeholderTextColor={colors.textTertiary}
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-            />
+              <RNView style={styles.searchContainer}>
+                <Ionicons name="search" size={20} color={colors.textTertiary} style={styles.searchIcon} />
+                <TextInput
+                  style={[styles.searchInput, { backgroundColor: colors.inputBackground, color: colors.text }]}
+                  placeholder="Search exercises..."
+                  placeholderTextColor={colors.textTertiary}
+                  value={searchQuery}
+                  onChangeText={setSearchQuery}
+                  autoCorrect={false}
+                  returnKeyType="search"
+                />
+              </RNView>
+
+              {loading ? (
+                <Text style={[styles.loadingText, { color: colors.textTertiary }]}>Loading exercises...</Text>
+              ) : (
+                <FlashList
+                  data={listData}
+                  renderItem={renderItem}
+                  getItemType={item => item.type}
+                  keyExtractor={item =>
+                    item.type === 'header' ? `header-${item.muscle}` : item.type === 'create' ? 'create' : item.id
+                  }
+                  keyboardShouldPersistTaps="handled"
+                  keyboardDismissMode="on-drag"
+                />
+              )}
+            </Animated.View>
+
+            {/* Create */}
+            <GestureDetector gesture={edgeSwipe}>
+              <Animated.View
+                style={[styles.layer, { backgroundColor: colors.background }, createStyle]}
+                pointerEvents={creating ? 'auto' : 'none'}
+                accessibilityElementsHidden={!creating}
+                importantForAccessibility={creating ? 'auto' : 'no-hide-descendants'}
+                accessibilityViewIsModal={creating}
+              >
+                <SheetHeader
+                  title="New Exercise"
+                  left={{ label: 'Back', back: true, onPress: goBack, accessibilityLabel: 'Back to exercises' }}
+                  right={{ label: 'Create', onPress: handleCreate, disabled: !valid, emphasis: true }}
+                />
+                <CreateExerciseForm
+                  ref={nameRef}
+                  name={name}
+                  primaryMuscle={primaryMuscle}
+                  equipment={equipment}
+                  notice={notice}
+                  onChangeName={setName}
+                  onChangeMuscle={setPrimaryMuscle}
+                  onChangeEquipment={setEquipment}
+                  onUseExisting={handleUseExisting}
+                />
+              </Animated.View>
+            </GestureDetector>
           </View>
-
-          {loading ? (
-            <Text style={[styles.loadingText, { color: colors.textTertiary }]}>Loading exercises...</Text>
-          ) : (
-            <FlashList
-              data={listData}
-              renderItem={renderItem}
-              getItemType={item => item.type}
-              keyExtractor={item => item.type === 'header' ? `header-${item.muscle}` : item.id}
-              keyboardShouldPersistTaps="handled"
-              ListEmptyComponent={
-                <Text style={[styles.loadingText, { color: colors.textTertiary }]}>
-                  No exercises found
-                </Text>
-              }
-            />
-          )}
-        </View>
-      </KeyboardAvoidingView>
+        </KeyboardAvoidingView>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
   container: {
     flex: 1,
+    overflow: 'hidden',
+  },
+  layer: {
+    ...StyleSheet.absoluteFillObject,
   },
   searchContainer: {
     flexDirection: 'row',
@@ -174,15 +441,36 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm,
   },
+  createRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    minHeight: Layout.listItemMinHeight,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  createText: {
+    ...Typography.body,
+    fontWeight: '600',
+    flexShrink: 1,
+  },
   exerciseItem: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: Spacing.md,
     padding: Spacing.lg,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   exerciseItemName: {
     ...Typography.body,
+    flexShrink: 1,
+  },
+  itemMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
   },
   exerciseItemEquipment: {
     ...Typography.footnote,

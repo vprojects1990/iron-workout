@@ -6,3 +6,4 @@ export { ListItem } from './ListItem';
 export { SegmentedControl } from './SegmentedControl';
 export { SwipeableRow } from './SwipeableRow';
 export { SheetHeader, type SheetAction } from './SheetHeader';
+export { Chip } from './Chip';

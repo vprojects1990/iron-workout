@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, View, Pressable, ActivityIndicator } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Text, useColors } from '@/components/Themed';
 import { Typography } from '@/constants/Typography';
 import { Spacing } from '@/constants/Spacing';
@@ -13,6 +14,8 @@ export interface SheetAction {
   /** Confirming actions (Save, Done, Create) are bold, like iOS. */
   emphasis?: boolean;
   accessibilityLabel?: string;
+  /** Shows a back chevron before the label, for a view that behaves like an iOS push. */
+  back?: boolean;
 }
 
 interface SheetHeaderProps {
@@ -40,15 +43,20 @@ export function SheetHeader({ title, left, right }: SheetHeaderProps) {
           {a.busy ? (
             <ActivityIndicator size="small" color={colors.textSecondary} />
           ) : (
-            <Text
-              style={[
-                styles.actionText,
-                a.emphasis && styles.emphasis,
-                { color: a.disabled ? colors.textTertiary : colors.tint },
-              ]}
-            >
-              {a.label}
-            </Text>
+            <View style={styles.labelRow}>
+              {a.back ? (
+                <Ionicons name="chevron-back" size={24} color={a.disabled ? colors.textTertiary : colors.tint} style={styles.chevron} />
+              ) : null}
+              <Text
+                style={[
+                  styles.actionText,
+                  a.emphasis && styles.emphasis,
+                  { color: a.disabled ? colors.textTertiary : colors.tint },
+                ]}
+              >
+                {a.label}
+              </Text>
+            </View>
           )}
         </Pressable>
       )}
@@ -87,6 +95,14 @@ const styles = StyleSheet.create({
     minWidth: 44,
     justifyContent: 'center',
     paddingHorizontal: Spacing.sm,
+  },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  chevron: {
+    marginLeft: -Spacing.xs,
+    marginRight: -2,
   },
   actionText: {
     ...Typography.body,

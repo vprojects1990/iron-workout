@@ -36,6 +36,7 @@ jest.mock('expo-image-picker', () => ({
 jest.mock('react-native-reanimated', () => {
   const Reanimated = require('react-native-reanimated/mock');
   Reanimated.default.call = () => {};
+  Reanimated.useReducedMotion = () => false;
   return Reanimated;
 });
 
