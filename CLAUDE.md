@@ -1,4 +1,4 @@
-# Gym Track - Development Workflow Rules
+# Iron Workout - Development Workflow Rules
 
 ## Overview
 
@@ -313,7 +313,7 @@ Use the doc-updater agent to update documentation for the new feature
 ## Directory Structure
 
 ```
-gym-track/
+iron-workout/
 ├── CLAUDE.md                    # This file - workflow rules
 ├── docs/
 │   ├── plans/                   # Requirements documents

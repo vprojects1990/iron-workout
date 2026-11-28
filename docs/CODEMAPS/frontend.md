@@ -152,7 +152,7 @@ The settings screen includes a "Export Data" action that exports all user data t
 **Implementation details:**
 - Uses `expo-file-system` (`File` / `Paths` API) to write a temporary JSON file to the cache directory
 - Uses `expo-sharing` to open the native share sheet
-- File is named `gymtrack-export-YYYY-MM-DD.json`
+- File is named `ironworkout-export-YYYY-MM-DD.json`
 - Includes `exportVersion` (currently 1) and `appVersion` metadata
 - Temp file is cleaned up in a `finally` block after sharing
 

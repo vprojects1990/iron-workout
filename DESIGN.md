@@ -1,5 +1,5 @@
 ---
-name: Gym Track
+name: Iron Workout
 description: A personal iPhone training and nutrition log, native iOS with a light brand touch.
 colors:
   ink-navy: "#1A1A2E"
@@ -141,13 +141,13 @@ components:
     padding: "2px 4px"
 ---
 
-# Design System: Gym Track
+# Design System: Iron Workout
 
 ## Overview
 
 **Creative North Star: "The Training Log"**
 
-Gym Track is a notebook you keep at the gym, not a hype machine. Its job is to take a number (reps, weight, a meal) in a couple of seconds and give it back later in a form you can read. Surfaces are calm and factual. Numbers carry the weight of the page, and colour only shows up to say something: a set is done, a PR was hit, rest is counting down.
+Iron Workout is a notebook you keep at the gym, not a hype machine. Its job is to take a number (reps, weight, a meal) in a couple of seconds and give it back later in a form you can read. Surfaces are calm and factual. Numbers carry the weight of the page, and colour only shows up to say something: a set is done, a PR was hit, rest is counting down.
 
 The visual stance is **native iOS, lightly branded**. Structure, navigation and controls behave like an Apple app: a bottom tab bar for the four sections (Workout, History, Nutrition, Insights), stacks for drilling in, sheets for focused tasks, and system haptics. The brand only lives in a few precise places: the coral tint, DM Sans for text, Space Mono for logged numbers, and the navy ink that replaces pure black.
 

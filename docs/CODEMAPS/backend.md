@@ -207,7 +207,7 @@ The app supports exporting all user data to a JSON file directly on-device (no s
 |--------|-------|
 | Trigger | Settings screen > "Export Data" |
 | Implementation | `utils/exportData.ts` |
-| File format | JSON (`gymtrack-export-YYYY-MM-DD.json`) |
+| File format | JSON (`ironworkout-export-YYYY-MM-DD.json`; older `gymtrack-export-*.json` files still restore) |
 | Dependencies | `expo-file-system` (File/Paths API), `expo-sharing` |
 | Temp storage | Cache directory (cleaned up after sharing) |
 | Export version | 1 (included in payload for future import compatibility) |

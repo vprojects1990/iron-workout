@@ -1,10 +1,10 @@
-# Workout Tracker - Architecture Overview
+# Iron Workout - Architecture Overview
 
 > Version 1.1.0 | Last updated: 2026-02-18
 
 ## Project Overview
 
-Workout Tracker is a React Native workout tracking application built with Expo. It provides workout template management (including split exercise editing), live session tracking, progressive overload monitoring, workout history analysis, meal/nutrition tracking, USDA food search with weight-based macro estimation, and data export to JSON. The codebase follows a modular architecture with centralized types, shared database queries, date utilities, label constants, and reusable animation hooks.
+Iron Workout is a React Native workout tracking application built with Expo. It provides workout template management (including split exercise editing), live session tracking, progressive overload monitoring, workout history analysis, meal/nutrition tracking, USDA food search with weight-based macro estimation, and data export to JSON. The codebase follows a modular architecture with centralized types, shared database queries, date utilities, label constants, and reusable animation hooks.
 
 ## System Architecture
 
@@ -52,7 +52,7 @@ Workout Tracker is a React Native workout tracking application built with Expo. 
 ## Directory Structure
 
 ```
-workout-tracker/
+iron-workout/
 ├── app/                          # Expo Router screens
 │   ├── _layout.tsx              # Root layout with providers
 │   ├── index.tsx                # Redirect to tabs
