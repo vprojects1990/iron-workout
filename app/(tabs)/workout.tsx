@@ -13,6 +13,7 @@ import { Typography, TextStyles } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
 import { haptics } from '@/utils/haptics';
 import { formatLastPerformed } from '@/utils/dates';
+import { logError } from '@/utils/errorLog';
 
 const DAY_ABBREVIATIONS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -177,7 +178,7 @@ export default function WorkoutScreen() {
               await deleteWorkoutSplit(split.id);
               reload();
             } catch (e) {
-              if (__DEV__) console.error('Error deleting split:', e);
+              logError('delete-split', e);
               Alert.alert('Couldn’t delete split', 'Please try again.');
             }
           },
@@ -191,7 +192,7 @@ export default function WorkoutScreen() {
       await deleteWorkoutTemplate(templateId);
       reload();
     } catch (e) {
-      if (__DEV__) console.error('Error deleting template:', e);
+      logError('delete-template', e);
       Alert.alert('Couldn’t delete workout', 'Please try again.');
     }
   };

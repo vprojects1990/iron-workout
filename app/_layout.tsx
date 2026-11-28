@@ -13,13 +13,17 @@ import { ThemeProvider } from '@/contexts/ThemeContext';
 import { ActiveWorkoutProvider } from '@/contexts/ActiveWorkoutContext';
 import { View, Text } from '@/components/Themed';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { installGlobalErrorHandlers } from '@/utils/errorLog';
 
-// Re-export our custom ErrorBoundary for expo-router to use
-export { ErrorBoundary } from '@/components/ErrorBoundary';
+// expo-router renders this when the layout or its providers throw; it logs the error and shows the fallback
+export { RouteErrorBoundary as ErrorBoundary } from '@/components/ErrorBoundary';
 
 export const unstable_settings = {
   initialRouteName: '(tabs)',
 };
+
+// Record uncaught errors and unhandled promise rejections to the on-device error log
+installGlobalErrorHandlers();
 
 SplashScreen.preventAutoHideAsync();
 
@@ -107,6 +111,13 @@ function RootLayoutNav() {
         />
         <Stack.Screen
           name="settings"
+          options={{
+            presentation: 'modal',
+            headerShown: false,
+          }}
+        />
+        <Stack.Screen
+          name="error-log"
           options={{
             presentation: 'modal',
             headerShown: false,

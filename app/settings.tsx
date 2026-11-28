@@ -11,6 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Card, SegmentedControl, SheetHeader } from '@/components/ui';
 import { Typography } from '@/constants/Typography';
 import { Spacing, Radius, Layout } from '@/constants/Spacing';
+import { logError } from '@/utils/errorLog';
 
 type Theme = 'light' | 'dark' | 'system';
 
@@ -49,7 +50,7 @@ export default function SettingsScreen() {
       setPicking(true);
       backup = await pickBackup();
     } catch (e) {
-      if (__DEV__) console.error('Backup read error:', e);
+      logError('backup-read', e);
       Alert.alert(
         'Couldn’t read backup',
         e instanceof BackupError ? e.message : 'That file couldn’t be opened. Choose an Iron Workout export (.json).'
@@ -90,7 +91,7 @@ export default function SettingsScreen() {
             try {
               restoreBackup(parsed);
             } catch (e) {
-              if (__DEV__) console.error('Restore error:', e);
+              logError('restore', e);
               setRestoring(false);
               Alert.alert('Restore failed', 'Nothing was changed. Please try again.');
               return;
@@ -99,7 +100,7 @@ export default function SettingsScreen() {
             try {
               if (parsed.settings) await setTheme(parsed.settings.theme);
             } catch (e) {
-              if (__DEV__) console.error('Theme apply error:', e);
+              logError('theme-apply', e);
             }
             void refetchSettings();
             setRestoring(false);
@@ -116,7 +117,7 @@ export default function SettingsScreen() {
       await exportData();
     } catch (e) {
       Alert.alert('Export Failed', 'Something went wrong while exporting your data. Please try again.');
-      if (__DEV__) console.error('Export error:', e);
+      logError('export', e);
     } finally {
       setExporting(false);
     }
@@ -251,6 +252,25 @@ export default function SettingsScreen() {
           <Text style={[styles.footnote, { color: colors.textSecondary }]}>
             Backups include workouts, templates, meals and settings. Meal photos stay on this phone.
           </Text>
+        </View>
+
+        {/* Troubleshooting Section */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+            TROUBLESHOOTING
+          </Text>
+          <Card variant="filled" style={styles.card} padding="none">
+            <Pressable
+              onPress={() => router.push('/error-log')}
+              style={({ pressed }) => [styles.actionRow, pressed && { opacity: 0.6 }]}
+              accessibilityRole="button"
+              accessibilityHint="Shows errors the app has recorded on this phone"
+            >
+              <Ionicons name="document-text-outline" size={20} color={colors.textSecondary} />
+              <Text style={[styles.actionText, { color: colors.text }]}>Error Log</Text>
+              <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+            </Pressable>
+          </Card>
         </View>
 
       </ScrollView>

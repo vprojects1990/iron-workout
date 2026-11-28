@@ -6,6 +6,7 @@ import { fetchExercisesByIds, fetchTemplateExercisesWithDetails, fetchLastSessio
 import { mergeRestoredExercises } from './restoreExercises';
 import { useAppState } from '@/hooks/useAppState';
 import type { ActiveSetData, ExerciseSettings, WorkoutExercise } from '@/types';
+import { logError } from '@/utils/errorLog';
 
 // Re-export types for backward compatibility
 export type { ActiveSetData, ExerciseSettings, WorkoutExercise } from '@/types';
@@ -132,7 +133,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
           });
         }
       } catch (error) {
-        if (__DEV__) console.error('Failed to check for active workout:', error);
+        logError('restore-active-workout', error);
       } finally {
         setIsLoading(false);
       }
@@ -220,7 +221,6 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
           restEndTime: null,
         });
       } catch (error) {
-        if (__DEV__) console.error('Failed to start workout:', error);
         throw error;
       }
     },
@@ -286,7 +286,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
           };
         });
       } catch (error) {
-        if (__DEV__) console.error('Failed to save set to DB:', error);
+        logError('save-set-db', error);
         // Rollback optimistic update on failure
         setActiveWorkout(prev => {
           if (!prev) return null;
@@ -458,7 +458,6 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
 
       setActiveWorkout(null);
     } catch (error) {
-      if (__DEV__) console.error('Failed to complete workout:', error);
       throw error;
     }
   }, []);
@@ -473,7 +472,6 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
 
       setActiveWorkout(null);
     } catch (error) {
-      if (__DEV__) console.error('Failed to abandon workout:', error);
       throw error;
     }
   }, []);

@@ -15,6 +15,7 @@ import { haptics } from '@/utils/haptics';
 import { EQUIPMENT_LABELS } from '@/constants/Labels';
 import { formatDuration } from '@/utils/dates';
 import { groupSessionsByWeek, formatSessionDate } from '@/components/history/groupSessionsByWeek';
+import { logError } from '@/utils/errorLog';
 
 function SessionCard({
   item,
@@ -134,7 +135,7 @@ export default function HistoryScreen() {
                 refetch();
                 refetchDashboard();
               } catch (e) {
-                if (__DEV__) console.error('Error deleting session:', e);
+                logError('delete-session', e);
                 Alert.alert('Couldn’t delete workout', 'Please try again.');
               }
             },

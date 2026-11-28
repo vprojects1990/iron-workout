@@ -14,6 +14,7 @@ import {
 } from '@/db/schema';
 import { eq, isNotNull } from 'drizzle-orm';
 import { deleteMealPhoto } from '@/utils/mealImage';
+import { logError } from '@/utils/errorLog';
 
 /** Thrown with a message that is safe to show the user as-is. */
 export class BackupError extends Error {}
@@ -343,7 +344,7 @@ export function restoreBackup(backup: ParsedBackup, database: Transactor = db): 
 
   for (const photo of oldPhotos) {
     void deleteMealPhoto(photo).catch(e => {
-      if (__DEV__) console.error('Failed to remove old meal photo:', e);
+      logError('remove-old-photo', e);
     });
   }
 }

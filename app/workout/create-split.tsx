@@ -20,6 +20,7 @@ import { Card, Button, Badge, SheetHeader, SheetAction } from '@/components/ui';
 import { ExercisePickerModal, EQUIPMENT_LABELS } from '@/components/workout';
 import { Typography } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
+import { logError } from '@/utils/errorLog';
 
 type Exercise = {
   id: string;
@@ -159,7 +160,7 @@ export default function CreateSplitScreen() {
       router.back();
     } catch (error) {
       Alert.alert('Error', 'Failed to save split. Please try again.');
-      if (__DEV__) console.error('Error saving split:', error);
+      logError('save-split', error);
     } finally {
       setSaving(false);
     }

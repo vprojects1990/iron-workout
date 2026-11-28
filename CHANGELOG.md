@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.0] - 2026-11-28
+
+### Added
+- On-device error log. Caught errors, screen crashes (the screen ErrorBoundary and expo-router's route boundary), uncaught JavaScript errors and, in release builds, unhandled promise rejections are written as JSON lines to the app's private `logs/errors.log`. It rotates at 256KB and keeps one previous file. Messages and stacks are capped in size, and API keys and the bound values of failed database queries are removed
+- Settings → Troubleshooting → Error Log lists recent entries, newest first; tap an entry to see the stack. Share sends the log as a text file, and Clear deletes it. Crashes inside iOS itself are still kept by iOS under Analytics Data
+
+### Changed
+- A failure while discarding a workout from the "Leave Workout?" dialog now shows an alert instead of failing silently
+- All `console.error` calls now go through `logError(source, e)` in `utils/errorLog.ts`, so errors are recorded in release builds too (the console is still used in development)
+
 ## [1.6.5] - 2026-11-28
 
 ### Fixed

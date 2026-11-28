@@ -41,6 +41,7 @@ Everything you record stays on your device. No accounts, no cloud sync, no ads.
 - **Light & dark mode** — follows your phone's settings automatically.
 - **Kg or lbs** — pick whichever you prefer.
 - **Configurable rest periods** and other small tweaks in Settings.
+- **Error log**: if anything goes wrong it's saved on your phone, under Settings → Error Log, where you can share or clear it.
 
 ---
 

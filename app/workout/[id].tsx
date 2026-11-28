@@ -17,6 +17,7 @@ import { Audio } from 'expo-av';
 import { Button, SegmentedControl } from '@/components/ui';
 import { Typography, TextStyles } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
+import { logError } from '@/utils/errorLog';
 
 /** Route id used by "Start Empty Workout": a session with no template. */
 const EMPTY_WORKOUT_ID = 'empty';
@@ -103,7 +104,7 @@ export default function ActiveWorkoutScreen() {
                   startingRef.current = false;
                   setInitialized(false);
                 } catch (e) {
-                  if (__DEV__) console.error('Failed to discard workout:', e);
+                  logError('discard-workout', e);
                   Alert.alert('Couldn’t discard workout', 'Please try again.');
                 }
               },
@@ -154,7 +155,7 @@ export default function ActiveWorkoutScreen() {
         setInitialized(true);
       } catch (e) {
         startingRef.current = false;
-        if (__DEV__) console.error('Failed to start workout:', e);
+        logError('start-workout', e);
         Alert.alert('Couldn’t start workout', 'Please try again.');
         router.back();
       }
@@ -171,7 +172,7 @@ export default function ActiveWorkoutScreen() {
     try {
       setPreviousSets(fetchLastSessionSets(exerciseIdsKey.split(','), sessionId));
     } catch (e) {
-      if (__DEV__) console.error('Failed to load previous sets:', e);
+      logError('load-previous-sets', e);
     }
   }, [exerciseIdsKey, sessionId]);
 
@@ -205,8 +206,13 @@ export default function ActiveWorkoutScreen() {
           text: 'Discard',
           style: 'destructive',
           onPress: async () => {
-            await abandonWorkout();
-            router.back();
+            try {
+              await abandonWorkout();
+              router.back();
+            } catch (e) {
+              logError('discard-workout', e);
+              Alert.alert('Couldn’t discard workout', 'Please try again.');
+            }
           },
         },
       ]
@@ -249,7 +255,7 @@ export default function ActiveWorkoutScreen() {
       await contextCompleteSet(exercise.id, setNumber, reps, convertToKg(weight, unit));
       startRestTimer(exercise.settings.restSecondsOverride ?? defaultRestSeconds);
     } catch (e) {
-      if (__DEV__) console.error('Failed to save set:', e);
+      logError('save-set', e);
       Alert.alert('Couldn’t save set', 'Please try logging it again.');
     }
   };
@@ -268,7 +274,7 @@ export default function ActiveWorkoutScreen() {
       setIsComplete(true);
     } catch (e) {
       setSummary(null);
-      if (__DEV__) console.error('Error finishing workout:', e);
+      logError('finish-workout', e);
       Alert.alert('Couldn’t finish workout', 'Your sets are still saved. Try Finish again.');
     }
   };
