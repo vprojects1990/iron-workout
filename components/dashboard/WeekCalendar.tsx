@@ -2,11 +2,6 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, useColors } from '@/components/Themed';
 import { Spacing, Radius } from '@/constants/Spacing';
-import Animated, {
-  useAnimatedStyle,
-  withSpring,
-  FadeIn,
-} from 'react-native-reanimated';
 
 interface WeekCalendarProps {
   workoutDays: number[]; // Array of day indices (0 = Monday, 6 = Sunday) that had workouts
@@ -29,11 +24,7 @@ export function WeekCalendar({ workoutDays }: WeekCalendarProps) {
         const isPast = index < currentDay;
 
         return (
-          <Animated.View
-            key={index}
-            entering={FadeIn.delay(index * 50).duration(300)}
-            style={styles.dayContainer}
-          >
+          <View key={index} style={styles.dayContainer}>
             <Text
               style={[
                 styles.dayLabel,
@@ -61,7 +52,7 @@ export function WeekCalendar({ workoutDays }: WeekCalendarProps) {
                 <View style={[styles.dotInner, { backgroundColor: colors.success }]} />
               )}
             </View>
-          </Animated.View>
+          </View>
         );
       })}
     </View>

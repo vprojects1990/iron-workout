@@ -97,7 +97,7 @@ function PickerSheet<T extends { id: string }>({
                   onSelect(item.id);
                   onClose();
                 }}
-                style={({ pressed }) => [styles.sheetRow, { backgroundColor: colors.card, borderBottomColor: colors.separator }, pressed && { opacity: 0.6 }]}
+                style={({ pressed }) => [styles.sheetRow, { backgroundColor: pressed ? colors.fillPrimary : colors.card, borderBottomColor: colors.separator }]}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
               >
@@ -264,7 +264,7 @@ export default function InsightsScreen() {
                 <RNView key={muscle}>
                   <Pressable
                     onPress={() => toggleMuscle(muscle)}
-                    style={({ pressed }) => [styles.muscleHeader, pressed && { opacity: 0.6 }]}
+                    style={({ pressed }) => [styles.muscleHeader, pressed && { backgroundColor: colors.fillPrimary }]}
                     accessibilityRole="button"
                     accessibilityState={{ expanded }}
                     accessibilityLabel={`${MUSCLE_LABELS[muscle] ?? muscle}, ${list.length} exercises${stalled ? `, ${stalled} stalled` : ''}`}
@@ -310,7 +310,7 @@ export default function InsightsScreen() {
         {filterMode !== 'all' && (
           <Pressable
             onPress={() => setPickerOpen(true)}
-            style={({ pressed }) => [styles.pickerRow, { backgroundColor: colors.card, borderColor: colors.separator }, pressed && { opacity: 0.6 }]}
+            style={({ pressed }) => [styles.pickerRow, { backgroundColor: pressed ? colors.fillPrimary : colors.card, borderColor: colors.separator }]}
             accessibilityRole="button"
             accessibilityHint="Opens a list to choose from"
           >

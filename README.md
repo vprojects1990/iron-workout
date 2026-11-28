@@ -1,6 +1,6 @@
 # Iron Workout
 
-A simple, beautiful workout and nutrition tracker for iPhone and Android. Plan your training, log your sets in real time, and keep an eye on what you eat — all in one app.
+A workout and nutrition tracker for iPhone and Android. Plan your split, log each set as you lift, and log what you eat, all in one app that keeps your data on your phone.
 
 [![MIT License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -8,7 +8,7 @@ A simple, beautiful workout and nutrition tracker for iPhone and Android. Plan y
 
 ## What is Iron Workout?
 
-Iron Workout is a personal fitness companion that lives on your phone. It helps you stick to a training plan, see your progress over time, and stay on top of your nutrition — without the clutter and subscriptions you find in most fitness apps.
+Iron Workout is a personal fitness companion that lives on your phone. It helps you stick to a training plan, see your progress over time, and stay on top of your nutrition, without the clutter and subscriptions you find in most fitness apps.
 
 Everything you record stays on your device. No accounts, no cloud sync, no ads.
 
@@ -17,30 +17,30 @@ Everything you record stays on your device. No accounts, no cloud sync, no ads.
 ## What can it do?
 
 ### Plan your training
-- **Workout splits** — group your routine into a plan that suits you (Push/Pull/Legs, Upper/Lower, Full Body, anything you like).
-- **Custom templates** — build your own workouts and assign them to specific days of the week so you always know what's on for today.
-- **170+ exercises built in** — organised by muscle group and equipment, so you can pick something quickly without searching the web.
-- **Your own exercises** — missing one? Create it from the exercise picker with a name, muscle and equipment, and it's ready to use straight away.
+- **Workout splits**: group your routine into a plan that suits you (Push/Pull/Legs, Upper/Lower, Full Body, anything you like).
+- **Custom templates**: build your own workouts and assign them to specific days of the week so you always know what's on for today.
+- **205 exercises built in**: organised by muscle group and equipment, so you can pick something quickly without searching the web.
+- **Your own exercises**: missing one? Create it from the exercise picker with a name, muscle and equipment, and it's ready to use straight away.
 
 ### Track your workouts as you train
-- **Live session timer** — starts automatically when you begin a workout.
-- **Set logging** — tap to record reps and weight as you go.
-- **Rest timer** — counts down between sets with a sound when it's time to lift again.
-- **Personal record celebrations** — a little confetti moment when you beat a previous best.
+- **Live session timer**: starts automatically when you begin a workout.
+- **Set logging**: tap to record reps and weight as you go.
+- **Rest timer**: counts down between sets with a sound when it's time to lift again.
+- **Personal record celebrations**: a little confetti moment when you beat a previous best.
 
 ### See your progress
-- **Workout history** — every session you've completed, with duration and stats.
-- **Insights** — visualise how you're improving over weeks and months.
-- **Streaks** — keep your training consistent and watch the streak grow.
+- **Workout history**: every session you've completed, with duration and stats.
+- **Insights**: visualise how you're improving over weeks and months.
+- **Streaks**: keep your training consistent and watch the streak grow.
 
 ### Track your nutrition
-- **Meal logging** — record meals with calories, protein, carbs, fat, and a photo.
-- **Food search** — look up foods in the official USDA database and let the app fill in the macros for you.
-- **Weekly overview** — a Mon–Sun view that shows how well you're hitting your daily targets.
+- **Meal logging**: record meals with calories, protein, carbs, fat, and a photo.
+- **Food search**: look up foods in the official USDA database and let the app fill in the macros for you.
+- **Weekly overview**: a Mon-Sun view that shows how well you're hitting your daily targets.
 
 ### Make it yours
-- **Light & dark mode** — follows your phone's settings automatically.
-- **Kg or lbs** — pick whichever you prefer.
+- **Light & dark mode**: follows your phone's settings automatically.
+- **Kg or lbs**: pick whichever you prefer.
 - **Configurable rest periods** and other small tweaks in Settings.
 - **Error log**: if anything goes wrong it's saved on your phone, under Settings → Error Log, where you can share or clear it.
 
@@ -50,7 +50,7 @@ Everything you record stays on your device. No accounts, no cloud sync, no ads.
 
 Iron Workout is a mobile app built with **React Native** and **Expo**, the same toolkit used by many popular apps to run on both iPhone and Android from a single codebase. Your data is stored locally on your phone using **SQLite**, a small, reliable database that's been around for decades and is used inside countless apps you already use every day.
 
-That's the gist — the rest is implementation detail.
+That's the gist. The rest is implementation detail.
 
 ---
 
@@ -123,7 +123,7 @@ For a deeper dive into the codebase, see [docs/CODEMAPS/](docs/CODEMAPS/INDEX.md
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
 
 ## Acknowledgments
 
