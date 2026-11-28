@@ -4,7 +4,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'Iron Workout',
   slug: 'gym-track',
-  version: '1.6.2',
+  version: '1.6.3',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'ironworkout',
@@ -16,7 +16,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     backgroundColor: '#ffffff',
   },
   ios: {
-    bundleIdentifier: 'com.gymtrack.app',
+    bundleIdentifier: 'com.vprojects1990.ironworkout',
     supportsTablet: true,
   },
   android: {

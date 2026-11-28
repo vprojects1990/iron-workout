@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.3] - 2026-11-28
+
+### Changed
+- The iOS bundle ID is now `com.vprojects1990.ironworkout` so the app can be signed with a free Apple ID (free accounts need a bundle ID that no one else has registered). The Android package is unchanged
+- New `npm run ios:phone` script builds a Release version and installs it on a connected iPhone. README has an "Install on your iPhone" guide covering the 7-day re-sign
+
+### Notes
+- 1.6.1 kept `com.gymtrack.app` to protect installed data. Nothing had ever been installed natively, so changing the iOS ID now loses nothing
+
 ## [1.6.2] - 2026-11-28
 
 ### Security

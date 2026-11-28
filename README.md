@@ -54,7 +54,7 @@ That's the gist — the rest is implementation detail.
 
 ## Getting the app
 
-Iron Workout is a personal app and isn't distributed through the App Store. To run it on your own iPhone, use Expo Go or an EAS internal build; see the [development guide](#for-developers) below.
+Iron Workout is a personal app and isn't distributed through the App Store. It's installed on the owner's iPhone straight from a Mac with a free Apple ID; see [Install on your iPhone](#install-on-your-iphone-free-apple-id) below.
 
 ---
 
@@ -83,6 +83,26 @@ Get a free API key at [fdc.nal.usda.gov](https://fdc.nal.usda.gov/api-key-signup
 ```bash
 export USDA_API_KEY=your_key_here
 ```
+
+### Install on your iPhone (free Apple ID)
+A Release build includes the app's code, so the app runs on its own without the dev server.
+
+**One-time setup**
+1. Install CocoaPods: `brew install cocoapods`.
+2. In Xcode → Settings → Accounts, add your Apple ID. That creates a free "Personal Team". Then choose Manage Certificates → **+** → Apple Development.
+3. Connect the iPhone to the Mac by USB, unlock it and tap **Trust**. Open Xcode → Window → Devices and Simulators once so the phone is detected. Then, on the iPhone, go to Settings → Privacy & Security → **Developer Mode** and turn it on (the phone restarts). The switch only appears after the phone has been connected to Xcode.
+4. Put `USDA_API_KEY=...` in `.env`, which is gitignored. Expo reads it at build time and includes the key in the app. Without it, food search won't work in the installed app.
+
+**Install (and reinstall each week)**
+```bash
+npm run ios:phone   # expo run:ios --device --configuration Release
+```
+Pick your iPhone and your Personal Team when asked. The first time only, on the phone go to Settings → General → VPN & Device Management → your Apple ID → **Trust**.
+
+- Apple stops free builds after **7 days**. When the app won't open, connect the phone and run `npm run ios:phone` again. Your data is kept.
+- **Never delete the app from the phone.** Deleting it erases all its data. From time to time, export a backup (Settings → Export) to Files or iCloud Drive.
+- The bundle ID is `com.vprojects1990.ironworkout`. Free accounts need a bundle ID that no one else has registered. Reinstall with the same Apple ID and bundle ID so the app keeps its data.
+- Free accounts allow at most 3 sideloaded apps on a device and 10 new app IDs per week.
 
 ### Production builds
 ```bash
