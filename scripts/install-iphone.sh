@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Build a Release copy of Iron Workout and install it on the connected iPhone.
+# Free Apple ID builds expire after 7 days; run this again to re-sign. App data is kept.
+# Usage: npm run ios:phone
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# Signing team: the OU of the Apple Development certificate (override with TEAM_ID=...)
+# Taken from the first *valid* Apple Development identity, so expired or renewed certificates are skipped
+if [ -z "${TEAM_ID:-}" ]; then
+  CERT_SHA=$(security find-identity -v -p codesigning 2>/dev/null \
+    | grep -m1 'Apple Development' | awk '{print $2}' || true)
+  if [ -n "$CERT_SHA" ]; then
+    TEAM_ID=$(security find-certificate -a -Z -p 2>/dev/null \
+      | awk -v sha="$CERT_SHA" '/^SHA-1 hash:/{keep=($3==sha)} keep' \
+      | openssl x509 -noout -subject 2>/dev/null \
+      | sed -nE 's/.*OU ?= ?([A-Z0-9]{10}).*/\1/p' || true)
+  fi
+fi
+if [ -z "${TEAM_ID:-}" ]; then
+  echo "No valid Apple Development certificate found. Xcode → Settings → Accounts → Manage Certificates → + → Apple Development." >&2
+  exit 1
+fi
+
+# First connected physical iPhone (override with DEVICE_ID=...). Only the "Devices" section,
+# not "Devices Offline" or "Simulators".
+if [ -z "${DEVICE_ID:-}" ]; then
+  DEVICE_ID=$(xcrun xctrace list devices 2>/dev/null \
+    | sed -n '/^== Devices ==$/,/^== /p' | grep -v '^==' \
+    | grep -vi 'mac' \
+    | grep -oE '\(([0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}|[0-9a-fA-F]{40})\)$' | tr -d '()' | head -1 || true)
+fi
+if [ -z "${DEVICE_ID:-}" ]; then
+  echo "No iPhone found. Plug it in, unlock it and tap Trust." >&2
+  exit 1
+fi
+
+echo "→ Generating the iOS project"
+CI=1 npx expo prebuild --platform ios
+
+echo "→ Building Release for $DEVICE_ID (team $TEAM_ID)"
+xcodebuild -workspace ios/IronWorkout.xcworkspace -scheme IronWorkout -configuration Release \
+  -destination "id=$DEVICE_ID" -derivedDataPath ios/build -allowProvisioningUpdates \
+  DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic -quiet build
+
+echo "→ Installing on the iPhone"
+xcrun devicectl device install app --device "$DEVICE_ID" ios/build/Build/Products/Release-iphoneos/IronWorkout.app
+echo "✔ Installed. Open Iron Workout on your phone."

@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.4] - 2026-11-28
+
+### Fixed
+- iOS builds with Xcode 27: a config plugin (`plugins/withPodsDeploymentTarget.js`) raises every CocoaPods target to iOS 15.1. Xcode 27 rejects pods that declare older targets (react-native-svg's and SDWebImage's resource bundles declared 12.4 and 9.0)
+- `npm run ios:phone` now runs `scripts/install-iphone.sh`, which uses xcodebuild and devicectl directly. `expo run:ios --device` couldn't find the iPhone and fell back to looking for the Simulator. The script detects the signing team and the connected iPhone by itself (override with `TEAM_ID=` / `DEVICE_ID=`)
+
 ## [1.6.3] - 2026-11-28
 
 ### Changed
