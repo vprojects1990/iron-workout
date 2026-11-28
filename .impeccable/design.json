@@ -1,0 +1,482 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-28T07:56:03+00:00",
+  "title": "Design System: Gym Track",
+  "extensions": {
+    "colorMeta": {
+      "ink-navy": {
+        "role": "primary",
+        "displayName": "Ink Navy",
+        "canonical": "#1A1A2E",
+        "oklch": "oklch(22.8% 0.038 283)",
+        "tonalRamp": [
+          "#0A0B0F",
+          "#24242C",
+          "#40414F",
+          "#5E5F74",
+          "#7F8096",
+          "#A2A3B4",
+          "#C7C8D2",
+          "#EDEEF5"
+        ]
+      },
+      "effort-coral": {
+        "role": "primary",
+        "displayName": "Effort Coral",
+        "canonical": "#E94560",
+        "oklch": "oklch(63.3% 0.199 16)",
+        "tonalRamp": [
+          "#1C0205",
+          "#421319",
+          "#751B2B",
+          "#AE223E",
+          "#D64B5E",
+          "#E8838B",
+          "#F5B6B9",
+          "#FFE2E3"
+        ]
+      },
+      "done-mint": {
+        "role": "secondary",
+        "displayName": "Done Mint",
+        "canonical": "#06D6A0",
+        "oklch": "oklch(77.7% 0.160 167)",
+        "tonalRamp": [
+          "#001008",
+          "#002E1F",
+          "#005236",
+          "#00794F",
+          "#009C70",
+          "#62B997",
+          "#A6D6C1",
+          "#D6F8E9"
+        ]
+      },
+      "warning-amber": {
+        "role": "tertiary",
+        "displayName": "Warning Amber",
+        "canonical": "#FF9500",
+        "oklch": "oklch(76.5% 0.175 63)",
+        "tonalRamp": [
+          "#170600",
+          "#3A1C00",
+          "#693100",
+          "#9B4600",
+          "#C16900",
+          "#D5955A",
+          "#E8C19F",
+          "#FFE9D1"
+        ]
+      },
+      "streak-flame-dark": {
+        "role": "tertiary",
+        "displayName": "Streak Flame (dark)",
+        "canonical": "#FFD60A",
+        "oklch": "oklch(88.5% 0.181 95)",
+        "tonalRamp": [
+          "#110A00",
+          "#2F2400",
+          "#553F00",
+          "#7E5C00",
+          "#A17F00",
+          "#BBA44C",
+          "#D6C999",
+          "#F8EFCD"
+        ]
+      },
+      "error-coral-dark": {
+        "role": "tertiary",
+        "displayName": "Error Coral (dark)",
+        "canonical": "#FF6B6B",
+        "oklch": "oklch(71.2% 0.181 23)",
+        "tonalRamp": [
+          "#1A0304",
+          "#401515",
+          "#722224",
+          "#A92E34",
+          "#D05454",
+          "#E38884",
+          "#F2B9B5",
+          "#FFE3E0"
+        ]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Canvas",
+        "canonical": "#F8F9FA",
+        "oklch": "oklch(98.2% 0.002 248)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#414242",
+          "#606162",
+          "#828283",
+          "#A4A5A6",
+          "#C9C9C9",
+          "#EEEEEF"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "canonical": "#FFFFFF",
+        "oklch": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "fill": {
+        "role": "neutral",
+        "displayName": "Fill",
+        "canonical": "#F2F2F7",
+        "oklch": "oklch(96.3% 0.007 286)",
+        "tonalRamp": [
+          "#0B0B0C",
+          "#252526",
+          "#424244",
+          "#616164",
+          "#828286",
+          "#A5A5A7",
+          "#C9C9CB",
+          "#EEEEEF"
+        ]
+      },
+      "separator": {
+        "role": "neutral",
+        "displayName": "Separator",
+        "canonical": "#E5E5EA",
+        "oklch": "oklch(92.3% 0.007 286)",
+        "tonalRamp": [
+          "#0B0B0C",
+          "#252526",
+          "#424244",
+          "#616164",
+          "#828286",
+          "#A5A5A7",
+          "#C9C9CB",
+          "#EEEEEF"
+        ]
+      },
+      "text-secondary": {
+        "role": "neutral",
+        "displayName": "Text Secondary",
+        "canonical": "#3C3C43",
+        "oklch": "oklch(35.9% 0.012 286)",
+        "tonalRamp": [
+          "#0B0B0C",
+          "#252527",
+          "#414146",
+          "#606067",
+          "#818188",
+          "#A4A4AA",
+          "#C9C9CC",
+          "#EEEEF0"
+        ]
+      },
+      "text-tertiary": {
+        "role": "neutral",
+        "displayName": "Text Tertiary",
+        "canonical": "#6C6C70",
+        "oklch": "oklch(53.3% 0.006 286)",
+        "tonalRamp": [
+          "#0B0B0C",
+          "#252526",
+          "#424244",
+          "#616164",
+          "#828285",
+          "#A5A5A7",
+          "#C9C9CA",
+          "#EEEEEF"
+        ]
+      },
+      "text-quaternary": {
+        "role": "neutral",
+        "displayName": "Text Quaternary",
+        "canonical": "#8E8E93",
+        "oklch": "oklch(64.8% 0.007 286)",
+        "tonalRamp": [
+          "#0B0B0C",
+          "#252526",
+          "#424244",
+          "#616165",
+          "#828286",
+          "#A5A5A8",
+          "#C9C9CB",
+          "#EEEEF0"
+        ]
+      },
+      "canvas-dark": {
+        "role": "neutral",
+        "displayName": "Canvas (dark)",
+        "canonical": "#0F0F14",
+        "oklch": "oklch(17.1% 0.010 285)",
+        "tonalRamp": [
+          "#0B0B0C",
+          "#252527",
+          "#414245",
+          "#606166",
+          "#818288",
+          "#A4A4A9",
+          "#C9C9CB",
+          "#EEEEF0"
+        ]
+      },
+      "surface-dark": {
+        "role": "neutral",
+        "displayName": "Surface (dark)",
+        "canonical": "#1A1A24",
+        "oklch": "oklch(22.2% 0.019 285)",
+        "tonalRamp": [
+          "#0B0B0D",
+          "#252528",
+          "#414148",
+          "#60606B",
+          "#81818C",
+          "#A4A4AC",
+          "#C8C8CE",
+          "#EEEEF2"
+        ]
+      },
+      "surface-elevated-dark": {
+        "role": "neutral",
+        "displayName": "Elevated Surface (dark)",
+        "canonical": "#252530",
+        "oklch": "oklch(26.9% 0.020 285)",
+        "tonalRamp": [
+          "#0B0B0D",
+          "#242529",
+          "#414149",
+          "#60606B",
+          "#81818D",
+          "#A4A4AD",
+          "#C8C8CE",
+          "#EEEEF2"
+        ]
+      },
+      "border-dark": {
+        "role": "neutral",
+        "displayName": "Border (dark)",
+        "canonical": "#38383A",
+        "oklch": "oklch(34.1% 0.003 286)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252526",
+          "#424243",
+          "#616163",
+          "#828284",
+          "#A5A5A6",
+          "#C9C9CA",
+          "#EEEEEF"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Large screen titles (iOS Large Title)."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section titles (iOS Title 2)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card titles, list headers, exercise names, button labels."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default text and inputs."
+      },
+      "footnote": {
+        "displayName": "Footnote",
+        "purpose": "Supporting text and error messages."
+      },
+      "label": {
+        "displayName": "Stat Label",
+        "purpose": "Uppercase labels under numbers."
+      },
+      "numeric": {
+        "displayName": "Logged Number",
+        "purpose": "Weight and rep inputs (Space Mono, tabular)."
+      },
+      "timer": {
+        "displayName": "Timer",
+        "purpose": "Rest timer countdown."
+      }
+    },
+    "shadows": [
+      {
+        "name": "xs",
+        "value": "0 1px 1px rgba(0,0,0,0.04)",
+        "purpose": "Pressed card/button state."
+      },
+      {
+        "name": "small",
+        "value": "0 1px 2px rgba(0,0,0,0.05)",
+        "purpose": "Currently on buttons and default cards (drift under Flat-By-Default)."
+      },
+      {
+        "name": "medium",
+        "value": "0 2px 8px rgba(0,0,0,0.08)",
+        "purpose": "Elevated cards, dropdowns."
+      },
+      {
+        "name": "large",
+        "value": "0 4px 16px rgba(0,0,0,0.12)",
+        "purpose": "Popovers."
+      },
+      {
+        "name": "xl",
+        "value": "0 8px 24px rgba(0,0,0,0.16)",
+        "purpose": "Modals."
+      }
+    ],
+    "motion": [
+      {
+        "name": "press-scale-button",
+        "value": "spring to scale 0.95, overshoot 1.02, settle 1.0",
+        "purpose": "Button press feedback (hooks/usePressScale.ts)."
+      },
+      {
+        "name": "press-scale-card",
+        "value": "spring to scale 0.97, overshoot 1.01; damping 15 / stiffness 350",
+        "purpose": "Tappable card feedback."
+      },
+      {
+        "name": "input-focus",
+        "value": "border width 1 → 1.5, 150ms timing",
+        "purpose": "Input focus and error state."
+      },
+      {
+        "name": "set-complete",
+        "value": "check badge spring-in + success haptic",
+        "purpose": "Completing a set."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "max-content",
+        "value": "428px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main commit action; Ink Navy in light, Effort Coral in dark.",
+      "html": "<button class=\"ds-btn-primary\">Start Workout</button>",
+      "css": ".ds-btn-primary{background:#1A1A2E;color:#FFFFFF;font-family:'DM Sans', -apple-system, system-ui, sans-serif;font-size:17px;font-weight:600;letter-spacing:-0.41px;height:50px;padding:0 20px;border:none;border-radius:12px;transition:transform .18s cubic-bezier(.34,1.56,.64,1);} .ds-btn-primary:active{transform:scale(.95);} .ds-btn-primary:focus-visible{outline:2px solid #E94560;outline-offset:2px;}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Supporting action on a Fill well.",
+      "html": "<button class=\"ds-btn-secondary\">Add Set</button>",
+      "css": ".ds-btn-secondary{background:#F2F2F7;color:#1A1A2E;font-family:'DM Sans', -apple-system, system-ui, sans-serif;font-size:17px;font-weight:600;height:50px;padding:0 20px;border:none;border-radius:12px;transition:transform .18s cubic-bezier(.34,1.56,.64,1);} .ds-btn-secondary:active{transform:scale(.95);} .ds-btn-secondary:focus-visible{outline:2px solid #E94560;outline-offset:2px;}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Low-emphasis text action.",
+      "html": "<button class=\"ds-btn-ghost\">Skip</button>",
+      "css": ".ds-btn-ghost{background:transparent;color:#1A1A2E;font-family:'DM Sans', -apple-system, system-ui, sans-serif;font-size:17px;font-weight:600;height:50px;padding:0 20px;border:none;border-radius:12px;} .ds-btn-ghost:active{opacity:.6;} .ds-btn-ghost:focus-visible{outline:2px solid #E94560;outline-offset:2px;}"
+    },
+    {
+      "name": "Outline Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Flat surface with a hairline; the preferred card under the flat rule.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-title\">Upper A</div><div class=\"ds-card-meta\">6 exercises · Monday</div></div>",
+      "css": ".ds-card{background:#FFFFFF;border:1px solid #E5E5EA;border-radius:12px;padding:16px;font-family:'DM Sans', -apple-system, system-ui, sans-serif;} .ds-card-title{font-size:17px;font-weight:600;color:#1A1A2E;letter-spacing:-0.41px;} .ds-card-meta{font-size:13px;color:#6C6C70;margin-top:4px;}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "44pt field; border thickens on focus.",
+      "html": "<input class=\"ds-input\" placeholder=\"Template name\">",
+      "css": ".ds-input{background:#FFFFFF;color:#1A1A2E;font-family:'DM Sans', -apple-system, system-ui, sans-serif;font-size:17px;height:44px;padding:0 12px;border:1px solid #E5E5EA;border-radius:8px;transition:border-color .15s,box-shadow .15s;} .ds-input::placeholder{color:#8E8E93;} .ds-input:focus-visible{outline:none;border-color:#1A1A2E;box-shadow:0 0 0 .5px #1A1A2E;}"
+    },
+    {
+      "name": "Set Row",
+      "kind": "custom",
+      "refersTo": "set-input",
+      "description": "Signature: set number, Space Mono weight/reps, circular complete button; completed rows turn mint.",
+      "html": "<div class=\"ds-set\"><span class=\"ds-set-n\">1</span><input class=\"ds-set-in\" value=\"80\"><input class=\"ds-set-in\" value=\"8\"><button class=\"ds-set-go\" aria-label=\"Complete set\">&#10003;</button></div><div class=\"ds-set ds-set-done\"><span class=\"ds-set-n\">2</span><span class=\"ds-set-val\">80</span><span class=\"ds-set-val\">8</span><span class=\"ds-set-badge\">&#10003;</span></div>",
+      "css": ".ds-set{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:8px;font-family:'DM Sans', -apple-system, system-ui, sans-serif;} .ds-set-n{width:40px;text-align:center;font-weight:700;font-size:14px;color:#6C6C70;font-variant-numeric:tabular-nums;} .ds-set-in,.ds-set-val{flex:1;height:44px;background:#FFFFFF;border:1px solid #E5E5EA;border-radius:8px;font-family:'Space Mono', ui-monospace, monospace;font-size:24px;text-align:center;color:#1A1A2E;line-height:44px;} .ds-set-in:focus-visible{outline:none;border-color:#1A1A2E;} .ds-set-go{width:36px;height:36px;border-radius:18px;border:none;background:#E94560;color:#FFFFFF;font-size:16px;} .ds-set-go:active{transform:scale(.9);} .ds-set-go:focus-visible{outline:2px solid #1A1A2E;outline-offset:2px;} .ds-set-done{background:rgba(6,214,160,.03);} .ds-set-done .ds-set-n{color:#06D6A0;} .ds-set-done .ds-set-val{border-color:transparent;background:transparent;} .ds-set-badge{width:28px;height:28px;border-radius:14px;background:#06D6A0;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:14px;margin:0 4px;}"
+    },
+    {
+      "name": "Rest Timer",
+      "kind": "custom",
+      "description": "Signature: dark blur overlay with 64pt Space Mono countdown.",
+      "html": "<div class=\"ds-rest\"><div class=\"ds-rest-label\">REST</div><div class=\"ds-rest-time\">1:24</div></div>",
+      "css": ".ds-rest{background:rgba(15,15,20,.82);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:16px;padding:24px;text-align:center;} .ds-rest-label{font-family:'DM Sans', -apple-system, system-ui, sans-serif;font-size:12px;font-weight:500;letter-spacing:.5px;color:#E94560;} .ds-rest-time{font-family:'Space Mono', ui-monospace, monospace;font-size:64px;line-height:72px;font-weight:700;letter-spacing:-1px;color:#FFFFFF;font-variant-numeric:tabular-nums;}"
+    },
+    {
+      "name": "Tab Bar",
+      "kind": "nav",
+      "description": "Standard iOS bottom tab bar; coral selected tint.",
+      "html": "<nav class=\"ds-tabs\"><a class=\"ds-tab ds-tab-on\" href=\"#\">Workout</a><a class=\"ds-tab\" href=\"#\">History</a><a class=\"ds-tab\" href=\"#\">Nutrition</a><a class=\"ds-tab\" href=\"#\">Insights</a></nav>",
+      "css": ".ds-tabs{display:flex;justify-content:space-around;height:49px;align-items:center;background:#F8F9FA;border-top:.5px solid #E5E5EA;font-family:'DM Sans', -apple-system, system-ui, sans-serif;} .ds-tab{font-size:11px;font-weight:500;color:#8E8E93;text-decoration:none;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;} .ds-tab-on{color:#E94560;} .ds-tab:focus-visible{outline:2px solid #E94560;border-radius:6px;}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Training Log",
+    "overview": "Gym Track is a notebook you keep at the gym, not a hype machine. Its job is to take a number (reps, weight, a meal) in a couple of seconds and give it back later in a form you can read. Surfaces are calm and factual. Numbers carry the weight of the page, and colour only shows up to say something: a set is done, a PR was hit, rest is counting down.\n\nThe visual stance is **native iOS, lightly branded**. Structure, navigation and controls behave like an Apple app: a bottom tab bar for the four sections (Workout, History, Nutrition, Insights), stacks for drilling in, sheets for focused tasks, and system haptics. The brand only lives in a few precise places: the coral tint, DM Sans for text, Space Mono for logged numbers, and the navy ink that replaces pure black.\n\nThe component feel is **crisp and minimal**: hairline separators, flat surfaces, grouped lists before bespoke cards. The log should read clearly at arm's length, so hierarchy comes from size and weight, not from boxes and shadows. Generic fitness-app hype, web-ported UI and dense spreadsheet tables are all explicit anti-references.",
+    "keyCharacteristics": [
+      "Numbers are the hero: tabular, monospaced, large where they're logged.",
+      "Colour is a state signal, never decoration.",
+      "Native iOS structure; brand in tint, type and ink only.",
+      "Flat, hairline-separated surfaces over floating cards.",
+      "Light and Dark Mode are both first-class."
+    ],
+    "rules": [
+      {
+        "name": "The Signal Rule",
+        "body": "Colour means state. Coral is effort or achievement, mint is done, amber is warning. If a colour on screen isn't saying one of those things, it should be neutral.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink Rule",
+        "body": "Text is never pure black. Light-mode text is Ink Navy, and dark-mode text is white with a tiered opacity.",
+        "section": "colors"
+      },
+      {
+        "name": "The Logged-Number Rule",
+        "body": "Any number the user entered or will enter (weight, reps, time remaining) uses Space Mono with tabular figures. Any number the app computed for display (stats, streaks) uses DM Sans Bold, also tabular.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat-By-Default Rule",
+        "body": "Surfaces are flat at rest. Use a tonal step or a hairline before you reach for a shadow. The blur behind the rest timer is the one sanctioned material.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** use iOS-native structure: the tab bar for top-level sections, push for drill-down, sheets for self-contained tasks, and system haptics on every commit action.",
+      "**Do** keep every tappable control at 44 pt or larger (`Layout.listItemMinHeight`).",
+      "**Do** set logged numbers in Space Mono with tabular figures, and make them the largest thing in their row.",
+      "**Do** use Done Mint only for completion, and Effort Coral only for the tint, effort and PRs.",
+      "**Do** separate content with a tonal step or a 1 pt hairline before you reach for a shadow.",
+      "**Do** design and check both Light and Dark Mode for every screen."
+    ],
+    "donts": [
+      "**Don't** use generic fitness-app hype: neon gradients, aggressive imagery or motivational slogans.",
+      "**Don't** port web UI: Bootstrap-style cards, web-shaped buttons, hover affordances, or custom navigation in place of iOS patterns.",
+      "**Don't** build dense spreadsheet tables of tiny numbers. Each logged value gets room and hierarchy.",
+      "**Don't** use pure black text, or use colour as decoration.",
+      "**Don't** use the unused muscle-group colours (`muscleChest` and the rest in `Colors.ts`) as general accents. They are a palette for muscle tags only."
+    ]
+  }
+}
