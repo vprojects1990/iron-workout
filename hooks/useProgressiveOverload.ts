@@ -29,6 +29,54 @@ export type ExerciseProgress = {
   sourceWorkouts: SourceWorkout[];
 };
 
+export type SetWithSession = {
+  sessionId: string;
+  setNumber: number;
+  weight: number;
+  reps: number;
+  completedAt: Date;
+  templateName: string;
+};
+
+export type SessionGroup = {
+  weight: number;
+  reps: number[];
+  completedAt: Date;
+  templateName: string;
+  maxWeight: number;
+};
+
+/**
+ * Group an exercise's sets by session, ordered newest session first and by set number
+ * within a session. `weight` is the session's first set's weight.
+ */
+export function groupSetsBySessionNewestFirst(sets: SetWithSession[]): Map<string, SessionGroup> {
+  const sorted = [...sets].sort(
+    (a, b) =>
+      b.completedAt.getTime() - a.completedAt.getTime() ||
+      // completedAt is stored in whole seconds; break ties deterministically (ids start with a creation timestamp)
+      b.sessionId.localeCompare(a.sessionId) ||
+      a.setNumber - b.setNumber
+  );
+  const groups = new Map<string, SessionGroup>();
+  for (const set of sorted) {
+    const existing = groups.get(set.sessionId);
+    if (existing) {
+      existing.reps.push(set.reps);
+      existing.maxWeight = Math.max(existing.maxWeight, set.weight);
+    } else {
+      groups.set(set.sessionId, {
+        weight: set.weight,
+        reps: [set.reps],
+        completedAt: set.completedAt,
+        templateName: set.templateName,
+        maxWeight: set.weight,
+      });
+    }
+  }
+  return groups;
+}
+
 export type ProgressiveOverloadOptions = {
   sessionId?: string;
   templateId?: string;
@@ -190,18 +238,13 @@ export function useProgressiveOverload(options?: ProgressiveOverloadOptions) {
 
         const exerciseSets = setLogsByExercise.get(exerciseId) || [];
 
-        const allSets: {
-          sessionId: string;
-          weight: number;
-          reps: number;
-          completedAt: Date;
-          templateName: string;
-        }[] = exerciseSets
+        const allSets: SetWithSession[] = exerciseSets
           .filter(set => sessionMap.has(set.sessionId))
           .map(set => {
             const session = sessionMap.get(set.sessionId)!;
             return {
               sessionId: set.sessionId,
+              setNumber: set.setNumber,
               weight: set.weight,
               reps: set.reps,
               completedAt: session.completedAt!,
@@ -228,30 +271,8 @@ export function useProgressiveOverload(options?: ProgressiveOverloadOptions) {
           continue;
         }
 
-        // Group by session and track source workouts
-        const sessionGroups = new Map<string, {
-          weight: number;
-          reps: number[];
-          completedAt: Date;
-          templateName: string;
-          maxWeight: number;
-        }>();
-
-        for (const set of allSets) {
-          const existing = sessionGroups.get(set.sessionId);
-          if (existing) {
-            existing.reps.push(set.reps);
-            existing.maxWeight = Math.max(existing.maxWeight, set.weight);
-          } else {
-            sessionGroups.set(set.sessionId, {
-              weight: set.weight,
-              reps: [set.reps],
-              completedAt: set.completedAt,
-              templateName: set.templateName,
-              maxWeight: set.weight,
-            });
-          }
-        }
+        // Group by session, newest session first (the query returns set_logs unordered)
+        const sessionGroups = groupSetsBySessionNewestFirst(allSets);
 
         // Build sourceWorkouts array
         const sourceWorkouts: SourceWorkout[] = Array.from(sessionGroups.entries()).map(
