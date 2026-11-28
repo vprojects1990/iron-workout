@@ -18,7 +18,7 @@ A fast, uncluttered log of training and nutrition. Success means logging a set o
 A private, local-only tracker built for one person's routine: no accounts, no cloud, no ads, no subscriptions. It is not trying to compete with Strong, Hevy, or JEFIT for a market.
 
 ## Operating Context
-- Workouts are organised as splits, which contain templates assigned to weekdays. A session is started from a suggested or chosen template, or as an empty workout.
+- The owner currently trains a 4-day Upper / Lower / Upper / Lower split. Workouts are organised as splits, which contain templates assigned to weekdays. A session is started from a suggested or chosen template, or as an empty workout.
 - During a session: a live session timer, set logging, a rest-timer countdown with sound, PR celebrations, and workouts that persist across app restarts.
 - Nutrition: meal CRUD with calories, protein, carbs, fat, and a photo, plus USDA food search with weight-based macro estimation and a weekly overview.
 - Review: history, insights (sparklines, progressive-overload status: progressing, maintaining, or stalled), and streaks.
@@ -28,7 +28,7 @@ A private, local-only tracker built for one person's routine: no accounts, no cl
 - Light and dark mode follow the system setting. Units can be kg or lbs.
 - Data can be exported to JSON, but there is no import or restore yet.
 - Known gap: meal logging is currently limited to Monday through Friday.
-- Out of scope: App Store or Play distribution, accounts, cloud sync, and onboarding for other users.
+- Out of scope: App Store or Play distribution, accounts, cloud sync, onboarding for other users, and in-app feedback.
 
 ## Brand Commitments
 The app is named "Workout Tracker" in `app.config.ts` and "Gym Track" in the repo and README. A logo exists at `assets/images/logo.svg`. No voice or identity rules have been committed.

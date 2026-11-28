@@ -252,13 +252,19 @@ Quiet and solid, with feedback carried by motion and haptics, not colour shifts.
 - In dark mode the input background is a translucent grey fill rather than a solid surface.
 
 ### Navigation
-The standard expo-router bottom tab bar with four tabs: Workout, History, Nutrition, Insights. Selected icons use Effort Coral and unselected ones are 8E8E93 grey. Icons are FontAwesome today. Settings and Feedback open as stack screens from Workout.
+The standard expo-router bottom tab bar with four tabs: Workout, History, Nutrition, Insights. Selected icons use Effort Coral and unselected ones are 8E8E93 grey. Icons are FontAwesome today. Settings opens as a sheet from Workout.
 
 ### Set Row (signature)
-The heart of the app. A row has the set number, a Space Mono weight input and a reps input (each 44 pt, 8 pt corners, input background), and a 36 pt circular complete button in the exercise's accent colour. When a set is completed, the row switches to a faint mint wash, the number turns mint, a 28 pt mint check badge springs in, and a success haptic fires.
+The heart of the app, and the place logging speed is won or lost. The target spec (implemented in `components/workout/SetInput.tsx`):
+- A row holds the set number, a weight input, a reps input and a complete button.
+- **Inputs:** 44 pt tall, 8 pt corners, input background, Space Mono with tabular figures, centred.
+- **Previous values:** each set's placeholders show the matching set from the last session (`80`, `8`), so an unchanged set needs no typing.
+- **Complete button:** circular, 44 pt hit area, Done Mint.
+- **Completed state:** the row takes a faint mint wash, the number turns mint, a mint check badge springs in, and a success haptic fires.
+- **Removing a set** is never a small red icon next to the set number.
 
 ### Rest Timer (signature)
-A dark system blur over the workout, a 64 pt Space Mono countdown, and coral accents. It plays a sound when the rest period ends.
+A compact countdown that never hides the workout: Space Mono digits in Effort Coral, with −15 s, +15 s and Skip controls. It plays a sound and a success haptic when rest ends.
 
 ### Badge
 A small 4 pt-cornered pill with 2/4 pt padding and SemiBold 11 pt text. It comes in primary, success, warning, error, teal and neutral (Fill) variants.
@@ -286,3 +292,4 @@ A small 4 pt-cornered pill with 2/4 pt padding and SemiBold 11 pt text. It comes
 - **The icons aren't SF Symbols.** The tab bar and UI use FontAwesome (the Expo vector-icons package), where iOS convention is SF Symbols.
 - **Shadows are on buttons and default cards.** That contradicts the Flat-By-Default rule.
 - **Type sizes are fixed.** Text styles are hard-coded point sizes in DM Sans, so they don't follow Dynamic Type.
+- **The shipped set row and rest timer don't match the spec.** The active-workout and empty-workout screens each define their own local set row (13 pt system-font inputs about 26 pt tall, a 32 pt complete button, a 20 pt red remove icon) and a full-screen tap-to-dismiss rest overlay in mint. `components/workout/SetInput.tsx`, `ExerciseCard.tsx` and `RestTimer.tsx` are closer to the spec but unused.
