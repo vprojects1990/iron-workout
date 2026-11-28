@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.2] - 2026-11-28
+
+### Security
+- Upgraded drizzle-orm to 0.45.4, which fixes advisory GHSA-gpj5-g38j-94v9 on escaping SQL identifiers. It wasn't exploitable here, because every table and column name is fixed in code
+- Ran `npm audit fix` without `--force`. Expo moved to 54.0.38 (still SDK 54). An `overrides` entry (`"expo": "$expo"`) now keeps the dev CLI on the app's own Expo: without it, `npm audit fix` added a second Expo (SDK 57) nested inside the CLI. `npm audit --omit=dev` went from 39 issues (2 critical, 20 high) to 22 (5 high, 0 critical). The remaining high-severity issues are in expo-router's deep-link parsing (`query-string`) and in build-time tooling (`image-size`, `postcss`); they wait on a future Expo SDK
+- `babel-preset-expo` and `expo-asset` are now direct dependencies, so tests and Metro always find them. The expo-crypto, expo-file-system, expo-font and expo-image-picker patch versions are aligned with SDK 54
+
 ## [1.6.1] - 2026-11-28
 
 ### Changed
