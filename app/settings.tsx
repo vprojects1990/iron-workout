@@ -147,9 +147,9 @@ export default function SettingsScreen() {
           </Text>
           <Pressable onPress={handleExport} disabled={exporting}>
             <Card variant="filled" style={styles.card}>
-              <View style={styles.feedbackRow}>
+              <View style={styles.actionRow}>
                 <Ionicons name="download-outline" size={20} color={colors.primary} />
-                <Text style={[styles.feedbackText, { color: colors.text }]}>
+                <Text style={[styles.actionText, { color: colors.text }]}>
                   Export Data
                 </Text>
                 {exporting ? (
@@ -162,23 +162,6 @@ export default function SettingsScreen() {
           </Pressable>
         </View>
 
-        {/* Support Section */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-            SUPPORT
-          </Text>
-          <Pressable onPress={() => router.push('/feedback')}>
-            <Card variant="filled" style={styles.card}>
-              <View style={styles.feedbackRow}>
-                <Ionicons name="chatbubble-outline" size={20} color={colors.primary} />
-                <Text style={[styles.feedbackText, { color: colors.text }]}>
-                  Send Feedback
-                </Text>
-                <Ionicons name="chevron-forward" size={20} color={colors.textTertiary} />
-              </View>
-            </Card>
-          </Pressable>
-        </View>
       </ScrollView>
     </View>
   );
@@ -247,12 +230,12 @@ const styles = StyleSheet.create({
   segmentedControl: {
     marginTop: Spacing.xs,
   },
-  feedbackRow: {
+  actionRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.md,
   },
-  feedbackText: {
+  actionText: {
     ...Typography.body,
     flex: 1,
   },

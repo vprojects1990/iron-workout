@@ -41,7 +41,6 @@ Everything you record stays on your device. No accounts, no cloud sync, no ads.
 - **Light & dark mode** — follows your phone's settings automatically.
 - **Kg or lbs** — pick whichever you prefer.
 - **Configurable rest periods** and other small tweaks in Settings.
-- **Built-in feedback** — report a bug or suggest a feature straight from the Settings screen.
 
 ---
 
@@ -55,7 +54,7 @@ That's the gist — the rest is implementation detail.
 
 ## Getting the app
 
-The app is currently in private beta and being prepared for the App Store. If you're a developer who wants to run it locally, see the [development guide](#for-developers) below.
+Gym Track is a personal app and isn't distributed through the App Store. To run it on your own iPhone, use Expo Go or an EAS internal build; see the [development guide](#for-developers) below.
 
 ---
 

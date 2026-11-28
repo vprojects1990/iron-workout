@@ -29,7 +29,6 @@ The app entry point is `app/_layout.tsx`, which sets up:
                 <Stack.Screen name="workout/create-split" presentation="modal" />
                 <Stack.Screen name="workout/edit-template" presentation="modal" />
                 <Stack.Screen name="settings" presentation="modal" />
-                <Stack.Screen name="feedback" presentation="modal" />
               </Stack>
             </NavigationThemeProvider>
           </ErrorBoundary>
@@ -62,7 +61,6 @@ The app entry point is `app/_layout.tsx`, which sets up:
 | Create Split | `workout/create-split.tsx` | Multi-step wizard for creating splits |
 | Edit Template | `workout/edit-template.tsx` | Edit exercises in an existing template (add, remove, reorder) |
 | Settings | `settings.tsx` | User preferences and data export |
-| Feedback | `feedback.tsx` | Bug report / feature request form |
 
 ## Component Library
 
