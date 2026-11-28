@@ -46,3 +46,13 @@ xcodebuild -workspace ios/IronWorkout.xcworkspace -scheme IronWorkout -configura
 echo "→ Installing on the iPhone"
 xcrun devicectl device install app --device "$DEVICE_ID" ios/build/Build/Products/Release-iphoneos/IronWorkout.app
 echo "✔ Installed. Open Iron Workout on your phone."
+
+# Free Apple ID profiles expire after 7 days, sometimes sooner if Xcode reused one made earlier
+PROFILE=ios/build/Build/Products/Release-iphoneos/IronWorkout.app/embedded.mobileprovision
+EXPIRES=$(security cms -D -i "$PROFILE" 2>/dev/null | plutil -extract ExpirationDate raw -o - - 2>/dev/null || true)
+if [ -n "$EXPIRES" ]; then
+  # The profile date is UTC; show it in local time
+  EPOCH=$(TZ=UTC date -j -f '%Y-%m-%dT%H:%M:%SZ' "$EXPIRES" '+%s' 2>/dev/null || true)
+  WHEN=$([ -n "$EPOCH" ] && date -r "$EPOCH" '+%a %d %b %Y, %H:%M' || echo "$EXPIRES")
+  echo "  The app stops opening after $WHEN. Run npm run ios:phone again before then."
+fi

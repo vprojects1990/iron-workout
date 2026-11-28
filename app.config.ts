@@ -4,7 +4,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'Iron Workout',
   slug: 'gym-track',
-  version: '1.7.0',
+  version: '1.7.1',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'ironworkout',
@@ -53,6 +53,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   extra: {
     usdaApiKey: process.env.USDA_API_KEY ?? '',
+    // When this build was made; shown in Settings. Evaluated at build time by expo-constants' build phase
+    buildDate: new Date().toISOString(),
     router: {},
     eas: {
       projectId: 'd56f816f-d776-40af-addb-7b8f634351c4',
