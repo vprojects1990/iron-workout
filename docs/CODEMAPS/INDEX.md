@@ -68,7 +68,6 @@ workout-tracker/
 │   │   ├── create-split.tsx     # Create split wizard
 │   │   └── edit-template.tsx    # Edit template exercises
 │   ├── settings.tsx             # App settings
-│   └── feedback.tsx             # Bug report / feedback form
 ├── components/                   # Reusable components
 │   ├── ui/                      # Base UI primitives (Button, Card use usePressScale)
 │   ├── dashboard/               # Dashboard widgets
@@ -263,7 +262,6 @@ Stack Navigator (Root)
     ├── workout/create-split   → Split wizard
     ├── workout/edit-template  → Edit template exercises
     ├── settings               → Settings
-    └── feedback               → Feedback form
 ```
 
 ### Template Exercise Editing Flow
@@ -330,7 +328,7 @@ Enter weight (grams) → estimateMacros()
 
 | Service | Purpose | Integration |
 |---------|---------|-------------|
-| Vercel Functions | Feedback API | POST /api/feedback |
+| Vercel Functions | Feedback API (retired 2026-11-28; no longer called by the app) | POST /api/feedback |
 | GitHub Issues | Bug tracking | Created via Vercel API |
 | USDA FoodData Central | Food nutrient lookup | GET /fdc/v1/foods/search (free API key) |
 

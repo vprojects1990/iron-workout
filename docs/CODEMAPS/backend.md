@@ -4,7 +4,9 @@
 
 ## Overview
 
-The backend is a minimal Vercel Serverless Function that handles feedback submission from the mobile app. It creates GitHub Issues for bug reports and feature requests.
+> **Retired (2026-11-28, v1.4.1):** the app no longer has a feedback screen or calls this endpoint. The `workout-tracker-api` deployment should be taken down and its GitHub token revoked. Kept below for reference.
+
+The backend is a minimal Vercel Serverless Function that handled feedback submission from the mobile app. It creates GitHub Issues for bug reports and feature requests.
 
 ## Location
 
@@ -156,7 +158,7 @@ The API is deployed on Vercel:
 
 ## Mobile App Integration
 
-The mobile app calls this endpoint from `app/feedback.tsx`:
+The mobile app used to call this endpoint from `app/feedback.tsx` (removed in v1.4.1):
 
 ```typescript
 const response = await fetch('https://workout-tracker-api.vercel.app/api/feedback', {
