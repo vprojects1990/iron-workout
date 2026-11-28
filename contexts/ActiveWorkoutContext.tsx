@@ -2,7 +2,8 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { db } from '@/db';
 import { workoutSessions, setLogs } from '@/db/schema';
 import { eq, isNull } from 'drizzle-orm';
-import { fetchExercisesByIds } from '@/db/queries';
+import { fetchExercisesByIds, fetchTemplateExercisesWithDetails, fetchLastSessionSets } from '@/db/queries';
+import { mergeRestoredExercises } from './restoreExercises';
 import { useAppState } from '@/hooks/useAppState';
 import type { ActiveSetData, ExerciseSettings, WorkoutExercise } from '@/types';
 
@@ -119,7 +120,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
             .from(setLogs)
             .where(eq(setLogs.sessionId, session.id));
 
-          const exerciseState = await rebuildExerciseState(completedSets);
+          const exerciseState = rebuildExerciseState(completedSets, session.templateId, session.id);
 
           setActiveWorkout({
             sessionId: session.id,
@@ -137,7 +138,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
       }
     }
 
-    checkForActiveWorkout();
+    void checkForActiveWorkout();
   }, []);
 
   // -------------------------------------------------------------------------
@@ -520,71 +521,24 @@ export function useActiveWorkoutContext() {
 // Helper Functions
 // ============================================================================
 
-async function rebuildExerciseState(
-  completedSets: Array<{
-    exerciseId: string;
-    setNumber: number;
-    reps: number;
-    weight: number;
-    id: string;
-  }>
-): Promise<WorkoutExercise[]> {
-  if (completedSets.length === 0) return [];
+function rebuildExerciseState(
+  completedSets: Array<{ exerciseId: string; setNumber: number; reps: number; weight: number; id: string }>,
+  templateId: string | null,
+  sessionId: string
+): WorkoutExercise[] {
+  const templateExercises = templateId ? fetchTemplateExercisesWithDetails(templateId) : [];
+  const templateIds = templateExercises.map(e => e.exerciseId);
+  const previous = fetchLastSessionSets(templateIds, sessionId);
+  const previousCounts = new Map([...previous].map(([id, sets]) => [id, sets.length]));
 
-  const setsByExercise = completedSets.reduce(
-    (acc, set) => {
-      if (!acc[set.exerciseId]) acc[set.exerciseId] = [];
-      acc[set.exerciseId].push(set);
-      return acc;
-    },
-    {} as Record<string, typeof completedSets>
+  const templateIdSet = new Set(templateIds);
+  const extraIds = [...new Set(completedSets.map(s => s.exerciseId))].filter(id => !templateIdSet.has(id));
+  const extraInfo = fetchExercisesByIds(extraIds).map(e => ({ exerciseId: e.id, name: e.name, equipment: e.equipment }));
+
+  return mergeRestoredExercises(
+    templateExercises.map(e => ({ exerciseId: e.exerciseId, name: e.name, equipment: e.equipment })),
+    previousCounts,
+    completedSets,
+    extraInfo
   );
-
-  const exerciseIds = Object.keys(setsByExercise);
-
-  const exerciseDetails = fetchExercisesByIds(exerciseIds);
-
-  const result: WorkoutExercise[] = [];
-
-  for (const [exerciseId, sets] of Object.entries(setsByExercise)) {
-    const exerciseInfo = exerciseDetails.find(e => e.id === exerciseId);
-    if (!exerciseInfo) continue;
-
-    // Defensive check for empty sets array
-    const maxSetNumber = sets.length > 0 ? Math.max(...sets.map(s => s.setNumber)) : 0;
-    const setsArray: SetData[] = [];
-
-    for (let i = 1; i <= maxSetNumber; i++) {
-      const completedSet = sets.find(s => s.setNumber === i);
-      setsArray.push({
-        id: completedSet?.id || `pending-${Date.now()}-${i}`,
-        setNumber: i,
-        reps: completedSet?.reps ?? null,
-        weight: completedSet?.weight ?? null,
-        completed: !!completedSet,
-        dbSynced: !!completedSet,
-      });
-    }
-
-    // Add one empty set for the next entry
-    setsArray.push({
-      id: `pending-${Date.now()}-next`,
-      setNumber: maxSetNumber + 1,
-      reps: null,
-      weight: null,
-      completed: false,
-      dbSynced: false,
-    });
-
-    result.push({
-      id: `${exerciseId}-restored-${Date.now()}`,
-      exerciseId,
-      name: exerciseInfo.name,
-      equipment: exerciseInfo.equipment,
-      sets: setsArray,
-      settings: { restSecondsOverride: null, weightUnitOverride: null },
-    });
-  }
-
-  return result;
 }
