@@ -1,115 +1,115 @@
-import { StyleSheet, Pressable, ActivityIndicator, Alert } from 'react-native';
+import { StyleSheet, Pressable, ActivityIndicator, Alert, View as RNView } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, View, useColors } from '@/components/Themed';
 import { useWorkoutHistory, WorkoutHistoryItem, useWorkoutDetails, useHistoryMutations } from '@/hooks/useWorkoutHistory';
 import { useWorkoutDashboard } from '@/hooks/useWorkoutDashboard';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { useSettings, convertWeight } from '@/hooks/useSettings';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { useSettings, convertWeight, WeightUnit } from '@/hooks/useSettings';
 import { Ionicons } from '@expo/vector-icons';
-import { Card, Badge, SwipeableRow } from '@/components/ui';
-import { Typography } from '@/constants/Typography';
+import { Button, SwipeableRow } from '@/components/ui';
+import { Typography, TextStyles } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
 import { haptics } from '@/utils/haptics';
 import { EQUIPMENT_LABELS } from '@/constants/Labels';
-import { formatRelativeDate, formatDuration } from '@/utils/dates';
+import { formatDuration } from '@/utils/dates';
+import { groupSessionsByWeek, formatSessionDate } from '@/components/history/groupSessionsByWeek';
 
-function HistoryCard({
+function SessionCard({
   item,
-  weightUnit,
+  unit,
   expanded,
   onToggle,
 }: {
   item: WorkoutHistoryItem;
-  weightUnit: string;
+  unit: WeightUnit;
   expanded: boolean;
   onToggle: () => void;
 }) {
   const colors = useColors();
   const { details, loading } = useWorkoutDetails(expanded ? item.id : null);
 
-  const handleToggle = () => {
-    haptics.selection();
-    onToggle();
-  };
-
   return (
-    <Card variant="default" style={styles.historyCard} padding="none">
-      <Pressable style={styles.cardHeader} onPress={handleToggle}>
-        <View style={[styles.headerLeft, { backgroundColor: 'transparent' }]}>
-          <Text style={[styles.templateName, { color: colors.text }]}>
-            {item.templateName}
+    <RNView style={[styles.card, { backgroundColor: colors.card, borderColor: colors.separator }]}>
+      <Pressable
+        style={styles.cardHeader}
+        onPress={() => {
+          haptics.selection();
+          onToggle();
+        }}
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+        accessibilityLabel={`${item.templateName}, ${formatSessionDate(item.completedAt)}, ${formatDuration(item.durationSeconds)}, ${item.exerciseCount} exercises, ${item.totalSets} sets`}
+      >
+        <RNView style={styles.cardTitleBlock}>
+          <Text style={[styles.cardTitle, { color: colors.text }]} numberOfLines={1}>{item.templateName}</Text>
+          <Text style={[styles.cardMeta, { color: colors.textSecondary }]}>
+            {formatSessionDate(item.completedAt)} · {formatDuration(item.durationSeconds)} · {item.exerciseCount} exercises · {item.totalSets} sets
           </Text>
-          <Text style={[styles.date, { color: colors.textSecondary }]}>
-            {formatRelativeDate(item.completedAt)}
-          </Text>
-        </View>
-        <View style={[styles.headerRight, { backgroundColor: 'transparent' }]}>
-          <Badge
-            label={formatDuration(item.durationSeconds)}
-            variant="default"
-            size="sm"
-          />
-          <Ionicons
-            name={expanded ? 'chevron-up' : 'chevron-down'}
-            size={20}
-            color={colors.textTertiary}
-          />
-        </View>
+        </RNView>
+        <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textTertiary} />
       </Pressable>
 
-      {!expanded && (
-        <View style={[styles.cardSummary, { backgroundColor: 'transparent' }]}>
-          <Text style={[styles.summaryText, { color: colors.textTertiary }]}>
-            {item.exerciseCount} exercises · {item.totalSets} sets
-          </Text>
-        </View>
-      )}
-
       {expanded && (
-        <View style={[styles.cardDetails, { borderTopColor: colors.separator, backgroundColor: 'transparent' }]}>
+        <RNView style={[styles.details, { borderTopColor: colors.separator }]}>
           {loading ? (
-            <ActivityIndicator size="small" color={colors.primary} style={{ marginVertical: 10 }} />
+            <ActivityIndicator size="small" color={colors.textSecondary} style={styles.detailsLoading} />
           ) : (
             details.map(exercise => (
-              <View key={exercise.exerciseId} style={[styles.exerciseRow, { backgroundColor: 'transparent' }]}>
-                <View style={[styles.exerciseNameContainer, { backgroundColor: 'transparent' }]}>
-                  <Text style={[styles.exerciseSets, { color: colors.textTertiary }]}>
-                    {exercise.sets.length}x
-                  </Text>
-                  <View style={[styles.exerciseNameColumn, { backgroundColor: 'transparent' }]}>
-                    <Text style={[styles.exerciseName, { color: colors.text }]}>
-                      {exercise.name}
-                    </Text>
-                    <Text style={[styles.exerciseEquipment, { color: colors.textTertiary }]}>
-                      {EQUIPMENT_LABELS[exercise.equipment]}
-                    </Text>
-                  </View>
-                </View>
-                <View style={[styles.exerciseWeightContainer, { backgroundColor: 'transparent' }]}>
-                  <Text style={[styles.exerciseWeight, { color: colors.text }]}>
-                    {convertWeight(exercise.maxWeight, weightUnit as 'kg' | 'lbs')} {weightUnit}
-                  </Text>
+              <RNView key={exercise.exerciseId} style={styles.exercise}>
+                <RNView style={styles.exerciseHeader}>
+                  <Text style={[styles.exerciseName, { color: colors.text }]} numberOfLines={1}>{exercise.name}</Text>
                   {exercise.isPR && (
-                    <Badge label="PR" variant="warning" size="sm" />
+                    <RNView style={[styles.prTag, { backgroundColor: colors.accent + '1F' }]}>
+                      <Text style={[styles.prText, { color: colors.accentText }]}>PR</Text>
+                    </RNView>
                   )}
-                </View>
-              </View>
+                </RNView>
+                <Text style={[styles.exerciseMeta, { color: colors.textTertiary }]}>
+                  {EQUIPMENT_LABELS[exercise.equipment as keyof typeof EQUIPMENT_LABELS] ?? exercise.equipment}
+                </Text>
+                <Text
+                  style={[styles.sets, { color: colors.text }]}
+                  accessibilityLabel={exercise.sets.map((s, i) => `Set ${i + 1}: ${convertWeight(s.weight, unit)} ${unit} for ${s.reps}`).join('. ')}
+                >
+                  {exercise.sets.map(s => `${convertWeight(s.weight, unit)} × ${s.reps}`).join('   ')}
+                </Text>
+              </RNView>
             ))
           )}
-        </View>
+        </RNView>
       )}
-    </Card>
+    </RNView>
   );
 }
 
 export default function HistoryScreen() {
   const colors = useColors();
+  const insets = useSafeAreaInsets();
   const { history, loading, error, refetch } = useWorkoutHistory();
   const { deleteWorkoutSession } = useHistoryMutations();
   const { refetch: refetchDashboard } = useWorkoutDashboard();
   const { settings } = useSettings();
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const unit = settings.weightUnit as WeightUnit;
+
+  // The most recent session starts open; others open on tap (several can be open).
+  // Explicit choices are stored per session, so they survive the newest session changing.
+  const [overrides, setOverrides] = useState<Map<string, boolean>>(new Map());
+  const latestId = history[0]?.id;
+  const isExpanded = useCallback(
+    (id: string) => overrides.get(id) ?? id === latestId,
+    [overrides, latestId]
+  );
+  const toggle = useCallback(
+    (id: string) => {
+      setOverrides(prev => new Map(prev).set(id, !(prev.get(id) ?? id === latestId)));
+    },
+    [latestId]
+  );
+
+  const hasLoadedRef = useRef(false);
+  if (!loading) hasLoadedRef.current = true;
 
   useFocusEffect(
     useCallback(() => {
@@ -117,46 +117,49 @@ export default function HistoryScreen() {
     }, [refetch])
   );
 
-  const toggleExpanded = useCallback((id: string) => {
-    setExpandedId(prev => (prev === id ? null : id));
-  }, []);
+  const handleDelete = useCallback(
+    (item: WorkoutHistoryItem) => {
+      Alert.alert(
+        `Delete ${item.templateName}?`,
+        `This removes the ${formatSessionDate(item.completedAt)} session and its ${item.totalSets} sets from your history.`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Delete',
+            style: 'destructive',
+            onPress: async () => {
+              try {
+                await deleteWorkoutSession(item.id);
+                refetch();
+                refetchDashboard();
+              } catch (e) {
+                if (__DEV__) console.error('Error deleting session:', e);
+                Alert.alert('Couldn’t delete workout', 'Please try again.');
+              }
+            },
+          },
+        ]
+      );
+    },
+    [deleteWorkoutSession, refetch, refetchDashboard]
+  );
 
-  const handleDeleteSession = useCallback(async (sessionId: string) => {
-    try {
-      await deleteWorkoutSession(sessionId);
-      refetch();
-      refetchDashboard();
-    } catch (e) {
-      Alert.alert('Error', 'Failed to delete workout. Please try again.');
-      if (__DEV__) console.error('Error deleting session:', e);
-    }
-  }, [deleteWorkoutSession, refetch, refetchDashboard]);
+  const rows = useMemo(() => groupSessionsByWeek(history, new Date()), [history]);
+  const extraData = useMemo(() => ({ overrides, unit, latestId }), [overrides, unit, latestId]);
 
-  const renderHistoryItem = useCallback(({ item }: { item: WorkoutHistoryItem }) => (
-    <SwipeableRow onDelete={() => handleDeleteSession(item.id)} deleteLabel="Delete workout" itemId={item.id}>
-      <HistoryCard
-        item={item}
-        weightUnit={settings.weightUnit}
-        expanded={expandedId === item.id}
-        onToggle={() => toggleExpanded(item.id)}
-      />
-    </SwipeableRow>
-  ), [expandedId, settings.weightUnit, handleDeleteSession, toggleExpanded]);
-
-  if (loading) {
+  if (!hasLoadedRef.current) {
     return (
-      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
+      <View style={[styles.centered, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.textSecondary} />
       </View>
     );
   }
 
   if (error) {
     return (
-      <View style={[styles.errorContainer, { backgroundColor: colors.background }]}>
-        <Text style={[styles.errorText, { color: colors.text }]}>
-          Failed to load history
-        </Text>
+      <View style={[styles.centered, { backgroundColor: colors.background }]}>
+        <Text style={[styles.emptyTitle, { color: colors.text }]}>Couldn’t load history</Text>
+        <Button title="Try Again" variant="secondary" onPress={refetch} style={{ marginTop: Spacing.lg }} />
       </View>
     );
   }
@@ -164,29 +167,41 @@ export default function HistoryScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <FlashList
-        data={history}
-        renderItem={renderHistoryItem}
-        keyExtractor={item => item.id}
-        extraData={expandedId}
-        contentContainerStyle={styles.listContentContainer}
-        ListHeaderComponent={
-          <View style={[styles.header, { backgroundColor: 'transparent' }]}>
-            <Text style={[styles.title, { color: colors.text }]}>History</Text>
-            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-              Your past workouts
-            </Text>
-          </View>
+        data={rows}
+        keyExtractor={row => (row.type === 'header' ? `h-${row.key}` : row.item.id)}
+        getItemType={row => row.type}
+        extraData={extraData}
+        contentContainerStyle={{ ...styles.listContent, paddingTop: insets.top + Spacing.sm }}
+        ListHeaderComponent={<Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">History</Text>}
+        renderItem={({ item: row }) =>
+          row.type === 'header' ? (
+            <RNView style={styles.weekHeader}>
+              <Text style={[styles.weekTitle, { color: colors.text }]} accessibilityRole="header">{row.title}</Text>
+              <Text style={[styles.weekMeta, { color: colors.textSecondary }]}>
+                {row.count} {row.count === 1 ? 'workout' : 'workouts'}
+              </Text>
+            </RNView>
+          ) : (
+            <SwipeableRow
+              itemId={row.item.id}
+              onDelete={() => handleDelete(row.item)}
+              deleteLabel={`Delete ${row.item.templateName}, ${formatSessionDate(row.item.completedAt)}`}
+            >
+              <SessionCard
+                item={row.item}
+                unit={unit}
+                expanded={isExpanded(row.item.id)}
+                onToggle={() => toggle(row.item.id)}
+              />
+            </SwipeableRow>
+          )
         }
         ListEmptyComponent={
-          <View style={styles.emptyState}>
-            <Ionicons name="time-outline" size={48} color={colors.textTertiary} />
-            <Text style={[styles.emptyText, { color: colors.text }]}>
-              No workouts yet
-            </Text>
-            <Text style={[styles.emptySubtext, { color: colors.textSecondary }]}>
-              Complete a workout to see it here
-            </Text>
-          </View>
+          <RNView style={styles.empty}>
+            <Ionicons name="time-outline" size={40} color={colors.textTertiary} />
+            <Text style={[styles.emptyTitle, { color: colors.text }]}>No workouts yet</Text>
+            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>Finished workouts show up here, newest first.</Text>
+          </RNView>
         }
       />
     </View>
@@ -194,120 +209,35 @@ export default function HistoryScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  listContentContainer: {
-    paddingBottom: Spacing.xxxl,
-    paddingHorizontal: Spacing.xl,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  errorContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: Spacing.xl,
-  },
-  errorText: {
-    ...Typography.body,
-    textAlign: 'center',
-  },
-  header: {
-    padding: Spacing.xl,
-    paddingTop: 60,
-  },
-  title: {
-    ...Typography.largeTitle,
-  },
-  subtitle: {
-    ...Typography.subhead,
-    marginTop: Spacing.xs,
-  },
-  emptyState: {
-    padding: Spacing.section,
-    alignItems: 'center',
-  },
-  emptyText: {
-    ...Typography.headline,
-    marginTop: Spacing.lg,
-  },
-  emptySubtext: {
-    ...Typography.subhead,
-    marginTop: Spacing.sm,
-  },
-  historyCard: {
-    // No marginBottom - SwipeableRow handles spacing
-  },
-  cardHeader: {
+  container: { flex: 1 },
+  centered: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: Spacing.xl },
+  listContent: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xxxl },
+  title: { ...TextStyles.screenTitle, marginBottom: Spacing.sm },
+  weekHeader: {
     flexDirection: 'row',
+    alignItems: 'baseline',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: Spacing.lg,
+    paddingHorizontal: Spacing.xs,
+    paddingTop: Spacing.lg,
+    paddingBottom: Spacing.sm,
   },
-  headerLeft: {
-    flex: 1,
-  },
-  templateName: {
-    ...Typography.headline,
-  },
-  date: {
-    ...Typography.footnote,
-    marginTop: 2,
-  },
-  headerRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-  },
-  cardSummary: {
-    paddingHorizontal: Spacing.lg,
-    paddingBottom: Spacing.md,
-  },
-  summaryText: {
-    ...Typography.footnote,
-  },
-  cardDetails: {
-    borderTopWidth: 1,
-    padding: Spacing.md,
-  },
-  exerciseRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: Spacing.sm,
-  },
-  exerciseNameContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    gap: Spacing.sm,
-  },
-  exerciseSets: {
-    ...Typography.subhead,
-    fontWeight: '600',
-    width: 24,
-  },
-  exerciseNameColumn: {
-    flex: 1,
-  },
-  exerciseName: {
-    ...Typography.subhead,
-    fontWeight: '500',
-  },
-  exerciseEquipment: {
-    ...Typography.caption2,
-  },
-  exerciseWeightContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-  },
-  exerciseWeight: {
-    ...Typography.subhead,
-    fontWeight: '600',
-  },
+  weekTitle: { ...Typography.headline },
+  weekMeta: { ...Typography.footnote },
+  card: { borderRadius: Radius.large, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, padding: Spacing.lg, minHeight: 56 },
+  cardTitleBlock: { flex: 1 },
+  cardTitle: { ...Typography.headline },
+  cardMeta: { ...Typography.footnote, marginTop: 2, fontVariant: ['tabular-nums'] },
+  details: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm },
+  detailsLoading: { marginVertical: Spacing.md },
+  exercise: { paddingVertical: Spacing.sm },
+  exerciseHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  exerciseName: { ...Typography.body, fontWeight: '600', flexShrink: 1 },
+  exerciseMeta: { ...Typography.footnote },
+  prTag: { borderRadius: Radius.xs, paddingHorizontal: Spacing.xs, paddingVertical: 1 },
+  prText: { ...TextStyles.badge },
+  sets: { ...TextStyles.numericSmall, marginTop: Spacing.xs, lineHeight: 22 },
+  empty: { alignItems: 'center', paddingVertical: Spacing.section, gap: Spacing.sm },
+  emptyTitle: { ...Typography.headline },
+  emptyText: { ...Typography.subhead, textAlign: 'center' },
 });

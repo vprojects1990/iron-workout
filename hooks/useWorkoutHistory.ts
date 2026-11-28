@@ -66,17 +66,20 @@ export function useWorkoutHistory() {
 }
 
 export function useWorkoutDetails(sessionId: string | null) {
-  const [details, setDetails] = useState<ExerciseDetail[]>([]);
+  // Details are tagged with the session they belong to: a recycled list cell must never
+  // show another session's sets while its own query is in flight.
+  const [result, setResult] = useState<{ sessionId: string; details: ExerciseDetail[] } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
     if (!sessionId) {
-      setDetails([]);
+      setResult(null);
       return;
     }
 
     const currentSessionId = sessionId;
+    let cancelled = false;
 
     async function fetchDetails() {
       try {
@@ -91,7 +94,7 @@ export function useWorkoutDetails(sessionId: string | null) {
 
         const session = sessions[0];
         if (!session) {
-          setDetails([]);
+          if (!cancelled) setResult({ sessionId: currentSessionId, details: [] });
           return;
         }
 
@@ -111,7 +114,7 @@ export function useWorkoutDetails(sessionId: string | null) {
         const exerciseIds = [...new Set(logs.map(l => l.exerciseId))];
 
         if (exerciseIds.length === 0) {
-          setDetails([]);
+          if (!cancelled) setResult({ sessionId: currentSessionId, details: [] });
           return;
         }
 
@@ -140,19 +143,29 @@ export function useWorkoutDetails(sessionId: string | null) {
           };
         });
 
-        setDetails(exerciseDetails);
+        if (cancelled) return;
+        setResult({ sessionId: currentSessionId, details: exerciseDetails });
         setError(null);
       } catch (e) {
-        setError(e instanceof Error ? e : new Error('Failed to fetch details'));
+        if (!cancelled) setError(e instanceof Error ? e : new Error('Failed to fetch details'));
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
 
-    fetchDetails();
+    void fetchDetails();
+    return () => {
+      cancelled = true;
+    };
   }, [sessionId]);
 
-  return { details, loading, error };
+  const ready = sessionId !== null && result?.sessionId === sessionId;
+  return {
+    details: ready ? result.details : [],
+    // Until this session's details arrive, report loading (covers the first frame and recycled cells)
+    loading: sessionId !== null && (loading || !ready),
+    error,
+  };
 }
 
 // Hook for history mutations

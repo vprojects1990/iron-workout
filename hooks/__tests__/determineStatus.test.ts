@@ -50,4 +50,19 @@ describe('determineStatus', () => {
     const result = determineStatus([8, 8, 8], [], 12, 1);
     expect(result).toEqual({ status: 'maintaining', readyToIncrease: false });
   });
+
+  it('counts a weight increase as progressing even with fewer reps', () => {
+    const result = determineStatus([7, 7, 6], [8, 8, 8], 12, 1, true);
+    expect(result).toEqual({ status: 'progressing', readyToIncrease: false });
+  });
+
+  it('still flags ready-to-increase before checking weight', () => {
+    const result = determineStatus([12, 12, 12], [10, 10, 10], 12, 1, true);
+    expect(result).toEqual({ status: 'progressing', readyToIncrease: true });
+  });
+
+  it('says add weight when weight went up and every set still hit the target', () => {
+    const result = determineStatus([12, 12, 12], [12, 12, 12], 12, 1, true);
+    expect(result).toEqual({ status: 'progressing', readyToIncrease: true });
+  });
 });

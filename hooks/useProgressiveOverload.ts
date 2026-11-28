@@ -27,6 +27,10 @@ export type ExerciseProgress = {
   sessionsAtCurrentWeight: number;
   readyToIncrease: boolean;
   sourceWorkouts: SourceWorkout[];
+  /** Previous session's working weight (kg), or null with only one session. */
+  previousWeight: number | null;
+  /** Up to the last 5 sessions' working (first-set) weights (kg), oldest to newest. */
+  weightTrend: number[];
 };
 
 export type SetWithSession = {
@@ -86,7 +90,9 @@ export function determineStatus(
   lastReps: number[],
   prevReps: number[],
   targetMax: number,
-  sessionsAtWeight: number
+  sessionsAtWeight: number,
+  /** True when the latest session's weight is above the previous session's. */
+  weightIncreased: boolean = false
 ): { status: ProgressStatus; readyToIncrease: boolean } {
   if (lastReps.length === 0) {
     return { status: 'maintaining', readyToIncrease: false };
@@ -96,6 +102,11 @@ export function determineStatus(
   const allHitMax = lastReps.every(r => r >= targetMax);
   if (allHitMax) {
     return { status: 'progressing', readyToIncrease: true };
+  }
+
+  // Moving up in weight is progress, even if reps dipped at the new weight
+  if (weightIncreased) {
+    return { status: 'progressing', readyToIncrease: false };
   }
 
   // Check if stalled (3+ sessions at same weight without progress)
@@ -267,6 +278,8 @@ export function useProgressiveOverload(options?: ProgressiveOverloadOptions) {
             sessionsAtCurrentWeight: 0,
             readyToIncrease: false,
             sourceWorkouts: [],
+            previousWeight: null,
+            weightTrend: [],
           });
           continue;
         }
@@ -302,7 +315,8 @@ export function useProgressiveOverload(options?: ProgressiveOverloadOptions) {
           lastSession.reps,
           prevSession?.reps || [],
           templateEx.targetRepMax ?? 12,
-          sessionsAtWeight
+          sessionsAtWeight,
+          prevSession !== undefined && lastSession.weight > prevSession.weight
         );
 
         progressList.push({
@@ -319,6 +333,9 @@ export function useProgressiveOverload(options?: ProgressiveOverloadOptions) {
           sessionsAtCurrentWeight: sessionsAtWeight,
           readyToIncrease,
           sourceWorkouts,
+          previousWeight: prevSession?.weight ?? null,
+          // Same measure as currentWeight / previousWeight: each session's working (first-set) weight
+          weightTrend: sessions.slice(0, 5).map(sg => sg.weight).reverse(),
         });
       }
 

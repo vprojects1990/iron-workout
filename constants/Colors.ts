@@ -111,6 +111,11 @@ const Colors = {
     fillTertiary: '#F2F2F7',
     fillQuaternary: '#F7F7F9',
 
+    // Text-safe status colours (≥4.5:1 on light surfaces); base colours stay for fills and icons
+    successText: '#037A5C',
+    warningText: '#9A5200',
+    accentText: '#C0283F',
+
     // Semantic colors for workout app
     prBadge: BrandColors.accent.light, // Personal record
     streakActive: '#FF9500', // Active streak flame
@@ -200,6 +205,11 @@ const Colors = {
     fillSecondary: 'rgba(120, 120, 128, 0.28)',
     fillTertiary: 'rgba(118, 118, 128, 0.24)',
     fillQuaternary: 'rgba(120, 120, 128, 0.16)',
+
+    // Text-safe status colours (base colours already pass on dark surfaces)
+    successText: BrandColors.success.dark,
+    warningText: BrandColors.warning.dark,
+    accentText: BrandColors.accent.dark,
 
     // Semantic colors for workout app
     prBadge: BrandColors.accent.dark,
