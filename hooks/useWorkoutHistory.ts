@@ -3,7 +3,8 @@ import { db } from '@/db';
 import { workoutSessions, setLogs } from '@/db/schema';
 import { eq, desc, isNotNull } from 'drizzle-orm';
 import type { WorkoutHistoryItem, ExerciseDetail } from '@/types';
-import { fetchSessionSetStats, fetchExercisesByIds, fetchPreviousMaxWeights } from '@/db/queries';
+import { fetchSessionSetStats, fetchExercisesByIds, fetchPreviousBests } from '@/db/queries';
+import { bestsOf, beats } from '@/utils/records';
 
 export type { WorkoutHistoryItem, ExerciseDetail } from '@/types';
 
@@ -122,16 +123,19 @@ export function useWorkoutDetails(sessionId: string | null) {
         const exerciseData = fetchExercisesByIds(exerciseIds);
         const exerciseMap = new Map(exerciseData.map(e => [e.id, e]));
 
-        // Batch query: Get previous max weights for PR detection
-        const previousMaxMap = fetchPreviousMaxWeights(exerciseIds, session.startedAt);
+        // Batch query: bests from earlier completed workouts, for the PR tag
+        const previousBests = fetchPreviousBests(exerciseIds, { before: session.startedAt });
 
         // Build exercise details without additional queries
         const exerciseDetails: ExerciseDetail[] = exerciseIds.map(exerciseId => {
           const exercise = exerciseMap.get(exerciseId);
           const exerciseLogs = logs.filter(l => l.exerciseId === exerciseId);
           const maxWeight = Math.max(...exerciseLogs.map(l => l.weight));
-          const previousMaxWeight = previousMaxMap.get(exerciseId) ?? 0;
-          const isPR = maxWeight > previousMaxWeight;
+          // Same rule as the live celebration: a new heaviest weight or best e1RM, and never
+          // on the first workout that included the exercise
+          const previous = previousBests.get(exerciseId);
+          const bests = bestsOf(exerciseLogs);
+          const isPR = !!previous && !!bests && beats(bests, previous) !== null;
 
           return {
             exerciseId,

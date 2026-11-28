@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.0] - 2026-11-28
+
+### Added
+- Personal records while you train. Completing a set that beats your heaviest weight, or your best estimated 1-rep max (Epley, sets of 12 reps or fewer), for that exercise shows a "New PR" card with the gain on your previous best. It shows once per exercise per workout and never on the first workout with an exercise. Tap to dismiss; it fades without motion when Reduce Motion is on, and VoiceOver announces it
+- Each exercise in Insights opens its own screen: a chart of estimated 1RM or heaviest set per session (PR sessions marked), the best estimated 1RM, heaviest set and session count, and every session's sets, newest first
+
+### Fixed
+- History's PR tag used to mark the first workout with any exercise as a PR, and counted an unfinished workout as a previous best. It now uses the same rule as the live celebration (heaviest weight or best estimated 1RM against earlier completed workouts)
+
+### Changed
+- README and PRODUCT.md describe PRs and the per-exercise charts as they work, and no longer claim streaks or sparklines
+
 ## [1.8.2] - 2026-11-28
 
 ### Fixed

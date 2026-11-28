@@ -1,4 +1,5 @@
 import { StyleSheet, Pressable, ActivityIndicator, Alert, View as RNView } from 'react-native';
+import { PRTag } from '@/components/ui/PRTag';
 import { FlashList } from '@shopify/flash-list';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, View, useColors } from '@/components/Themed';
@@ -61,11 +62,7 @@ function SessionCard({
               <RNView key={exercise.exerciseId} style={styles.exercise}>
                 <RNView style={styles.exerciseHeader}>
                   <Text style={[styles.exerciseName, { color: colors.text }]} numberOfLines={1}>{exercise.name}</Text>
-                  {exercise.isPR && (
-                    <RNView style={[styles.prTag, { backgroundColor: colors.accent + '1F' }]}>
-                      <Text style={[styles.prText, { color: colors.accentText }]}>PR</Text>
-                    </RNView>
-                  )}
+                  {exercise.isPR && <PRTag />}
                 </RNView>
                 <Text style={[styles.exerciseMeta, { color: colors.textTertiary }]}>
                   {EQUIPMENT_LABELS[exercise.equipment as keyof typeof EQUIPMENT_LABELS] ?? exercise.equipment}
@@ -236,8 +233,6 @@ const styles = StyleSheet.create({
   exerciseHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   exerciseName: { ...Typography.body, fontWeight: '600', flexShrink: 1 },
   exerciseMeta: { ...Typography.footnote },
-  prTag: { borderRadius: Radius.xs, paddingHorizontal: Spacing.xs, paddingVertical: 1 },
-  prText: { ...TextStyles.badge },
   sets: { ...TextStyles.numericSmall, marginTop: Spacing.xs, lineHeight: 22 },
   empty: { alignItems: 'center', paddingVertical: Spacing.section, gap: Spacing.sm },
   emptyTitle: { ...Typography.headline },

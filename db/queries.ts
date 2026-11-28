@@ -6,7 +6,8 @@ import {
   setLogs,
 } from '@/db/schema';
 import type { Exercise } from '@/db/schema';
-import { eq, and, inArray, lt, asc, desc, isNotNull, sql } from 'drizzle-orm';
+import { eq, ne, and, inArray, lt, asc, desc, isNotNull, sql } from 'drizzle-orm';
+import { bestsOf, type Bests } from '@/utils/records';
 
 // ============================================================================
 // Template Queries
@@ -146,32 +147,40 @@ export function fetchSessionSetStats(
 }
 
 /**
- * Batch-fetch previous max weights for exercises before a given date.
- * Used by useWorkoutDetails for PR detection.
+ * Best weight and best estimated 1RM per exercise from earlier **completed** workouts
+ * (a workout still in progress never counts). Used for PRs in the active workout and History.
+ * @param before only sessions that started before this time (History: the session's own start)
+ * @param excludeSessionId leave out this session (the active workout)
  */
-export function fetchPreviousMaxWeights(
+export function fetchPreviousBests(
   exerciseIds: string[],
-  beforeDate: Date
-): Map<string, number> {
+  { before, excludeSessionId }: { before?: Date; excludeSessionId?: string } = {}
+): Map<string, Bests> {
   if (exerciseIds.length === 0) return new Map();
 
-  const results = db
-    .select({
-      exerciseId: setLogs.exerciseId,
-      maxWeight: sql<number>`MAX(${setLogs.weight})`,
-    })
+  const conditions = [inArray(setLogs.exerciseId, exerciseIds), isNotNull(workoutSessions.completedAt)];
+  if (before) conditions.push(lt(workoutSessions.startedAt, before));
+  if (excludeSessionId) conditions.push(ne(workoutSessions.id, excludeSessionId));
+
+  const rows = db
+    .select({ exerciseId: setLogs.exerciseId, weight: setLogs.weight, reps: setLogs.reps })
     .from(setLogs)
     .innerJoin(workoutSessions, eq(setLogs.sessionId, workoutSessions.id))
-    .where(
-      and(
-        inArray(setLogs.exerciseId, exerciseIds),
-        lt(workoutSessions.startedAt, beforeDate)
-      )
-    )
-    .groupBy(setLogs.exerciseId)
+    .where(and(...conditions))
     .all();
 
-  return new Map(results.map(r => [r.exerciseId, r.maxWeight]));
+  const byExercise = new Map<string, { weight: number; reps: number }[]>();
+  for (const r of rows) {
+    const list = byExercise.get(r.exerciseId) ?? [];
+    list.push(r);
+    byExercise.set(r.exerciseId, list);
+  }
+  const result = new Map<string, Bests>();
+  for (const [id, sets] of byExercise) {
+    const bests = bestsOf(sets);
+    if (bests) result.set(id, bests);
+  }
+  return result;
 }
 
 /**

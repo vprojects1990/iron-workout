@@ -130,6 +130,8 @@ function RootLayoutNav() {
             headerShown: false,
           }}
         />
+        {/* Drilled into from Insights: a push with the native header (title set by the screen) */}
+        <Stack.Screen name="exercise/[id]" options={{ headerShown: true }} />
         <Stack.Screen
           name="workout/edit-template"
           options={{

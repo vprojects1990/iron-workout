@@ -8,3 +8,4 @@ export { SwipeableRow } from './SwipeableRow';
 export { SheetHeader, type SheetAction } from './SheetHeader';
 export { Chip } from './Chip';
 export { Stepper } from './Stepper';
+export { PRTag } from './PRTag';

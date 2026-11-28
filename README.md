@@ -26,12 +26,11 @@ Everything you record stays on your device. No accounts, no cloud sync, no ads.
 - **Live session timer**: starts automatically when you begin a workout.
 - **Set logging**: tap to record reps and weight as you go.
 - **Rest timer**: counts down between sets with a sound when it's time to lift again.
-- **Personal record celebrations**: a little confetti moment when you beat a previous best.
+- **Personal records**: a celebration when a set beats your heaviest weight or your best estimated 1-rep max for that exercise (once per exercise per workout). History marks PR sessions too.
 
 ### See your progress
 - **Workout history**: every session you've completed, with duration and stats.
-- **Insights**: visualise how you're improving over weeks and months.
-- **Streaks**: keep your training consistent and watch the streak grow.
+- **Insights**: see which exercises are progressing, holding or stalled. Tap one for a chart of its estimated 1RM or heaviest set over time, and every session you've done.
 
 ### Track your nutrition
 - **Meal logging**: record meals with calories, protein, carbs, fat, and a photo.
