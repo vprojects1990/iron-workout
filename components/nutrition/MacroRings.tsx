@@ -77,7 +77,7 @@ export function MacroRings({ totals, targets }: MacroRingsProps) {
   const colors = useColors();
 
   const macros: { key: MacroKey; label: string; color: string; unit: string }[] = [
-    { key: 'calories', label: 'Calories', color: colors.accent, unit: 'kcal' },
+    { key: 'calories', label: 'Calories', color: colors.text, unit: 'kcal' },
     { key: 'protein', label: 'Protein', color: colors.systemBlue, unit: 'g' },
     { key: 'carbs', label: 'Carbs', color: colors.systemOrange, unit: 'g' },
     { key: 'fat', label: 'Fat', color: colors.systemPurple, unit: 'g' },

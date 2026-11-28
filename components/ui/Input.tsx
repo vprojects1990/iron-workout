@@ -47,7 +47,7 @@ export function Input({
     borderColor: error
       ? colors.error
       : isFocused
-      ? colors.primary
+      ? colors.text // neutral focus: red only ever means an error
       : colors.separator,
     borderWidth: withTiming(isFocused || error ? 1.5 : 1, { duration: 150 }),
   }));

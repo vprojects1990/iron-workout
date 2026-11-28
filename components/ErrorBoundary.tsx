@@ -118,7 +118,7 @@ function ErrorFallback({
         <Pressable
           style={({ pressed }) => [
             styles.retryButton,
-            { backgroundColor: colors.accent },
+            { backgroundColor: colors.buttonPrimary },
             pressed && styles.retryButtonPressed,
           ]}
           onPress={onRetry}

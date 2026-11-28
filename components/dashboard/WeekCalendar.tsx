@@ -54,7 +54,7 @@ export function WeekCalendar({ workoutDays }: WeekCalendarProps) {
                     : colors.fillQuaternary,
                 },
                 isToday && styles.todayDot,
-                isToday && !hasWorkout && { borderColor: colors.accent, borderWidth: 2 },
+                isToday && !hasWorkout && { borderColor: colors.tint, borderWidth: 2 },
               ]}
             >
               {hasWorkout && (

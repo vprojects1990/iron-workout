@@ -68,38 +68,6 @@
           "#FFE9D1"
         ]
       },
-      "streak-flame-dark": {
-        "role": "tertiary",
-        "displayName": "Streak Flame (dark)",
-        "canonical": "#FFD60A",
-        "oklch": "oklch(88.5% 0.181 95)",
-        "tonalRamp": [
-          "#110A00",
-          "#2F2400",
-          "#553F00",
-          "#7E5C00",
-          "#A17F00",
-          "#BBA44C",
-          "#D6C999",
-          "#F8EFCD"
-        ]
-      },
-      "error-coral-dark": {
-        "role": "tertiary",
-        "displayName": "Error Coral (dark)",
-        "canonical": "#FF6B6B",
-        "oklch": "oklch(71.2% 0.181 23)",
-        "tonalRamp": [
-          "#1A0304",
-          "#401515",
-          "#722224",
-          "#A92E34",
-          "#D05454",
-          "#E38884",
-          "#F2B9B5",
-          "#FFE3E0"
-        ]
-      },
       "canvas": {
         "role": "neutral",
         "displayName": "Canvas",
@@ -275,6 +243,69 @@
           "#C9C9CA",
           "#EEEEEF"
         ]
+      },
+      "tint": {
+        "role": "primary",
+        "displayName": "Tint (light)",
+        "canonical": "#C0283F",
+        "tonalRamp": [
+          "#1C0205",
+          "#421319",
+          "#751B2B",
+          "#AE223E",
+          "#D64B5E",
+          "#E8838B",
+          "#F5B6B9",
+          "#FFE2E3"
+        ]
+      },
+      "error-red": {
+        "role": "tertiary",
+        "displayName": "Error Red",
+        "canonical": "#D70015",
+        "tonalRamp": []
+      },
+      "error-red-dark": {
+        "role": "tertiary",
+        "displayName": "Error Red (dark)",
+        "canonical": "#FF6B6B",
+        "tonalRamp": []
+      },
+      "destructive-fill": {
+        "role": "tertiary",
+        "displayName": "Destructive Fill",
+        "canonical": "#CC2B2B",
+        "tonalRamp": []
+      },
+      "success-text": {
+        "role": "secondary",
+        "displayName": "Success Text",
+        "canonical": "#037A5C",
+        "tonalRamp": [
+          "#001008",
+          "#002E1F",
+          "#005236",
+          "#00794F",
+          "#009C70",
+          "#62B997",
+          "#A6D6C1",
+          "#D6F8E9"
+        ]
+      },
+      "warning-text": {
+        "role": "tertiary",
+        "displayName": "Warning Text",
+        "canonical": "#9A5200",
+        "tonalRamp": [
+          "#170600",
+          "#3A1C00",
+          "#693100",
+          "#9B4600",
+          "#C16900",
+          "#D5955A",
+          "#E8C19F",
+          "#FFE9D1"
+        ]
       }
     },
     "typographyMeta": {
@@ -372,9 +403,9 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Main commit action; Ink Navy in light, Effort Coral in dark.",
+      "description": "Main commit action; tint fill (#C0283F) with a white label in both modes.",
       "html": "<button class=\"ds-btn-primary\">Start Workout</button>",
-      "css": ".ds-btn-primary{background:#1A1A2E;color:#FFFFFF;font-family:'DM Sans', -apple-system, system-ui, sans-serif;font-size:17px;font-weight:600;letter-spacing:-0.41px;height:50px;padding:0 20px;border:none;border-radius:12px;transition:transform .18s cubic-bezier(.34,1.56,.64,1);} .ds-btn-primary:active{transform:scale(.95);} .ds-btn-primary:focus-visible{outline:2px solid #E94560;outline-offset:2px;}"
+      "css": ".ds-btn-primary{background:#C0283F;color:#FFFFFF;font-family:'DM Sans', -apple-system, system-ui, sans-serif;font-size:17px;font-weight:600;letter-spacing:-0.41px;height:50px;padding:0 20px;border:none;border-radius:12px;transition:transform .18s cubic-bezier(.34,1.56,.64,1);} .ds-btn-primary:active{transform:scale(.95);} .ds-btn-primary:focus-visible{outline:2px solid #1A1A2E;outline-offset:2px;}"
     },
     {
       "name": "Secondary Button",
@@ -382,7 +413,7 @@
       "refersTo": "button-secondary",
       "description": "Supporting action on a Fill well.",
       "html": "<button class=\"ds-btn-secondary\">Add Set</button>",
-      "css": ".ds-btn-secondary{background:#F2F2F7;color:#1A1A2E;font-family:'DM Sans', -apple-system, system-ui, sans-serif;font-size:17px;font-weight:600;height:50px;padding:0 20px;border:none;border-radius:12px;transition:transform .18s cubic-bezier(.34,1.56,.64,1);} .ds-btn-secondary:active{transform:scale(.95);} .ds-btn-secondary:focus-visible{outline:2px solid #E94560;outline-offset:2px;}"
+      "css": ".ds-btn-secondary{background:#F2F2F7;color:#C0283F;font-family:'DM Sans', -apple-system, system-ui, sans-serif;font-size:17px;font-weight:600;height:50px;padding:0 20px;border:none;border-radius:12px;transition:transform .18s cubic-bezier(.34,1.56,.64,1);} .ds-btn-secondary:active{transform:scale(.95);} .ds-btn-secondary:focus-visible{outline:2px solid #E94560;outline-offset:2px;}"
     },
     {
       "name": "Ghost Button",
@@ -390,7 +421,7 @@
       "refersTo": "button-ghost",
       "description": "Low-emphasis text action.",
       "html": "<button class=\"ds-btn-ghost\">Skip</button>",
-      "css": ".ds-btn-ghost{background:transparent;color:#1A1A2E;font-family:'DM Sans', -apple-system, system-ui, sans-serif;font-size:17px;font-weight:600;height:50px;padding:0 20px;border:none;border-radius:12px;} .ds-btn-ghost:active{opacity:.6;} .ds-btn-ghost:focus-visible{outline:2px solid #E94560;outline-offset:2px;}"
+      "css": ".ds-btn-ghost{background:transparent;color:#C0283F;font-family:'DM Sans', -apple-system, system-ui, sans-serif;font-size:17px;font-weight:600;height:50px;padding:0 20px;border:none;border-radius:12px;} .ds-btn-ghost:active{opacity:.6;} .ds-btn-ghost:focus-visible{outline:2px solid #E94560;outline-offset:2px;}"
     },
     {
       "name": "Outline Card",
@@ -428,7 +459,7 @@
       "kind": "nav",
       "description": "Standard iOS bottom tab bar; coral selected tint.",
       "html": "<nav class=\"ds-tabs\"><a class=\"ds-tab ds-tab-on\" href=\"#\">Workout</a><a class=\"ds-tab\" href=\"#\">History</a><a class=\"ds-tab\" href=\"#\">Nutrition</a><a class=\"ds-tab\" href=\"#\">Insights</a></nav>",
-      "css": ".ds-tabs{display:flex;justify-content:space-around;height:49px;align-items:center;background:#F8F9FA;border-top:.5px solid #E5E5EA;font-family:'DM Sans', -apple-system, system-ui, sans-serif;} .ds-tab{font-size:11px;font-weight:500;color:#8E8E93;text-decoration:none;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;} .ds-tab-on{color:#E94560;} .ds-tab:focus-visible{outline:2px solid #E94560;border-radius:6px;}"
+      "css": ".ds-tabs{display:flex;justify-content:space-around;height:49px;align-items:center;background:#F8F9FA;border-top:.5px solid #E5E5EA;font-family:'DM Sans', -apple-system, system-ui, sans-serif;} .ds-tab{font-size:11px;font-weight:500;color:#8E8E93;text-decoration:none;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;} .ds-tab-on{color:#C0283F;} .ds-tab:focus-visible{outline:2px solid #E94560;border-radius:6px;}"
     }
   ],
   "narrative": {
@@ -459,7 +490,7 @@
       },
       {
         "name": "The Flat-By-Default Rule",
-        "body": "Surfaces are flat at rest. Use a tonal step or a hairline before you reach for a shadow. The blur behind the rest timer is the one sanctioned material.",
+        "body": "Surfaces are flat at rest. Use a tonal step or a hairline before you reach for a shadow. A shadow is earned only by something that floats over scrolling content.",
         "section": "elevation"
       }
     ],
@@ -467,7 +498,7 @@
       "**Do** use iOS-native structure: the tab bar for top-level sections, push for drill-down, sheets for self-contained tasks, and system haptics on every commit action.",
       "**Do** keep every tappable control at 44 pt or larger (`Layout.listItemMinHeight`).",
       "**Do** set logged numbers in Space Mono with tabular figures, and make them the largest thing in their row.",
-      "**Do** use Done Mint only for completion, and Effort Coral only for the tint, effort and PRs.",
+      "**Do** use Done Mint only for completion, the tint only for things you can tap, Effort Coral only for effort and PRs, and amber only for things that need attention.",
       "**Do** separate content with a tonal step or a 1 pt hairline before you reach for a shadow.",
       "**Do** design and check both Light and Dark Mode for every screen."
     ],

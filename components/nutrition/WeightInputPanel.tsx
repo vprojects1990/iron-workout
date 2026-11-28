@@ -28,7 +28,7 @@ export function WeightInputPanel({ food, onUse, onBack }: WeightInputPanelProps)
   return (
     <View style={styles.container}>
       <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to results">
-        <Text style={[styles.backText, { color: colors.accent }]}>Back to results</Text>
+        <Text style={[styles.backText, { color: colors.tint }]}>Back to results</Text>
       </Pressable>
 
       <Text style={[styles.foodName, { color: colors.text }]} numberOfLines={2}>
@@ -50,7 +50,7 @@ export function WeightInputPanel({ food, onUse, onBack }: WeightInputPanelProps)
       </View>
 
       <View style={[styles.preview, { backgroundColor: colors.backgroundTertiary }]}>
-        <MacroPreviewRow label="Calories" value={`${macros.calories}`} color={colors.accent} />
+        <MacroPreviewRow label="Calories" value={`${macros.calories}`} color={colors.text} />
         <MacroPreviewRow label="Protein" value={`${macros.protein}g`} color={colors.systemBlue} />
         <MacroPreviewRow label="Carbs" value={`${macros.carbs}g`} color={colors.systemOrange} />
         <MacroPreviewRow label="Fat" value={`${macros.fat}g`} color={colors.systemPurple} />

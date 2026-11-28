@@ -1,16 +1,14 @@
 import React from 'react';
-import FontAwesome from '@expo/vector-icons/FontAwesome';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 
 import Colors from '@/constants/Colors';
 import { useColorScheme } from '@/components/useColorScheme';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 
-function TabBarIcon(props: {
-  name: React.ComponentProps<typeof FontAwesome>['name'];
-  color: string;
-}) {
-  return <FontAwesome size={24} style={{ marginBottom: -3 }} {...props} />;
+// Same icon family as the rest of the app (Ionicons); outline when unselected, filled when selected
+function TabBarIcon(props: { name: React.ComponentProps<typeof Ionicons>['name']; color: string }) {
+  return <Ionicons size={24} {...props} />;
 }
 
 export default function TabLayout() {
@@ -28,28 +26,28 @@ export default function TabLayout() {
           name="workout"
           options={{
             title: 'Workout',
-            tabBarIcon: ({ color }) => <TabBarIcon name="heartbeat" color={color} />,
+            tabBarIcon: ({ color, focused }) => <TabBarIcon name={focused ? 'barbell' : 'barbell-outline'} color={color} />,
           }}
         />
         <Tabs.Screen
           name="history"
           options={{
             title: 'History',
-            tabBarIcon: ({ color }) => <TabBarIcon name="calendar" color={color} />,
+            tabBarIcon: ({ color, focused }) => <TabBarIcon name={focused ? 'calendar' : 'calendar-outline'} color={color} />,
           }}
         />
         <Tabs.Screen
           name="nutrition"
           options={{
             title: 'Nutrition',
-            tabBarIcon: ({ color }) => <TabBarIcon name="cutlery" color={color} />,
+            tabBarIcon: ({ color, focused }) => <TabBarIcon name={focused ? 'restaurant' : 'restaurant-outline'} color={color} />,
           }}
         />
         <Tabs.Screen
           name="insights"
           options={{
             title: 'Insights',
-            tabBarIcon: ({ color }) => <TabBarIcon name="line-chart" color={color} />,
+            tabBarIcon: ({ color, focused }) => <TabBarIcon name={focused ? 'stats-chart' : 'stats-chart-outline'} color={color} />,
           }}
         />
       </Tabs>

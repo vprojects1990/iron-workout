@@ -82,7 +82,7 @@ export function DayPicker({ workoutDays, onAddDay, onRemoveDay }: DayPickerProps
               key={day}
               style={[
                 styles.dayButton,
-                { backgroundColor: isSelected ? colors.primary : colors.backgroundSecondary },
+                { backgroundColor: isSelected ? colors.buttonPrimary : colors.backgroundSecondary },
               ]}
               onPress={() => handleDayPress(index)}
             >

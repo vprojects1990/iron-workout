@@ -104,7 +104,7 @@ export function SwipeableRow({ children, onDelete, deleteLabel = 'Delete', itemI
       <Animated.View style={[styles.actionContainer, actionStyle]}>
         <Pressable
           onPress={handleDelete}
-          style={[styles.deleteButton, { backgroundColor: colors.error }, variant === 'flat' && styles.flatButton]}
+          style={[styles.deleteButton, { backgroundColor: colors.buttonDestructive }, variant === 'flat' && styles.flatButton]}
           accessibilityRole="button"
           accessibilityLabel={deleteLabel}
           testID="swipe-delete-button"

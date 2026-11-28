@@ -75,7 +75,7 @@ export function FoodSearchModal({ visible, onClose, onSelect }: FoodSearchModalP
             {/* Results */}
             {loading && (
               <View style={styles.center}>
-                <ActivityIndicator color={colors.accent} />
+                <ActivityIndicator color={colors.textSecondary} />
               </View>
             )}
 

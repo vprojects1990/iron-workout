@@ -3,11 +3,15 @@ name: Gym Track
 description: A personal iPhone training and nutrition log, native iOS with a light brand touch.
 colors:
   ink-navy: "#1A1A2E"
+  tint: "#C0283F"
   effort-coral: "#E94560"
   done-mint: "#06D6A0"
   warning-amber: "#FF9500"
-  error-coral-dark: "#FF6B6B"
-  streak-flame-dark: "#FFD60A"
+  error-red: "#D70015"
+  error-red-dark: "#FF6B6B"
+  destructive-fill: "#CC2B2B"
+  success-text: "#037A5C"
+  warning-text: "#9A5200"
   canvas: "#F8F9FA"
   surface: "#FFFFFF"
   fill: "#F2F2F7"
@@ -90,7 +94,7 @@ spacing:
   screen: "48px"
 components:
   button-primary:
-    backgroundColor: "{colors.ink-navy}"
+    backgroundColor: "{colors.tint}"
     textColor: "{colors.surface}"
     typography: "{typography.title}"
     rounded: "{rounded.large}"
@@ -98,14 +102,14 @@ components:
     padding: "0 20px"
   button-secondary:
     backgroundColor: "{colors.fill}"
-    textColor: "{colors.ink-navy}"
+    textColor: "{colors.tint}"
     typography: "{typography.title}"
     rounded: "{rounded.large}"
     height: "50px"
     padding: "0 20px"
   button-ghost:
     backgroundColor: "transparent"
-    textColor: "{colors.ink-navy}"
+    textColor: "{colors.tint}"
     typography: "{typography.title}"
     rounded: "{rounded.large}"
     height: "50px"
@@ -161,16 +165,20 @@ The component feel is **crisp and minimal**: hairline separators, flat surfaces,
 A cool, near-neutral canvas carrying one warm signal colour (coral) and one completion colour (mint).
 
 ### Primary
-- **Ink Navy** (`ink-navy`): the ink of the light theme. Primary text, primary buttons and structural emphasis all use it in place of pure black, which gives the light UI its slightly blue, printed feel.
-- **Effort Coral** (`effort-coral`): the app's tint in both modes. Tab-bar selection, links, the rest timer, PR badges and the main call to action in dark mode. It marks effort and achievement.
+- **Ink Navy** (`ink-navy`): the ink of the light theme. Primary text and structural emphasis use it in place of pure black, which gives the light UI its slightly blue, printed feel.
+- **Tint** (`tint`, light) / **Effort Coral** (`effort-coral`, dark): the one interactive colour. Primary button fills (always `tint`, with white labels at 5.8:1 in both modes), links, header actions, tab-bar selection and selected days. Light mode uses the deeper `tint` so coral text passes 4.5:1; dark mode uses Effort Coral.
+- **Effort Coral** (`effort-coral`): the brand coral for effort and achievement: PR tags (as a tinted fill with `tint`-coloured text in light mode) and the rest countdown (large digits). As text it is only allowed at large sizes (≥ 24 pt or ≥ 19 pt bold), where 3:1 suffices; smaller coral text uses `tint`.
 
 ### Secondary
 - **Done Mint** (`done-mint`): completion. Completed sets (a faint mint wash on the row, a mint number and a mint check badge) and positive progress. It is the second most used colour in the code after primary.
 
 ### Tertiary
-- **Warning Amber** (`warning-amber`): warnings, and the light-mode streak flame.
-- **Streak Flame** (`streak-flame-dark`): the dark-mode streak flame.
-- **Error Coral, dark** (`error-coral-dark`): the error colour in dark mode.
+- **Warning Amber** (`warning-amber`): attention without alarm: stalled lifts, over a calorie target.
+- **Error Red** (`error-red`) / **Error Red, dark** (`error-red-dark`): errors and destructive text only. Never the PR coral.
+- **Destructive Fill** (`destructive-fill`): fills behind white text for destructive actions (swipe Delete, destructive buttons), 5.3:1 in both modes.
+
+### Text-safe status colours
+Mint and amber are fills and icons. As text on light surfaces they fail contrast, so status text uses **Success Text** (`success-text`) and **Warning Text** (`warning-text`), 5.3–5.9:1 on white. Dark mode uses the base colours, which already pass.
 
 ### Neutral
 - **Canvas** (`canvas`) / **Canvas, dark** (`canvas-dark`): the screen background. The dark canvas is a near-black with a faint blue tint.
@@ -204,12 +212,12 @@ The scale mirrors the iOS text styles one for one (`constants/Typography.ts`):
 - **Label** (Medium 500, 12/16, +0.5 tracking, UPPERCASE): stat labels under numbers.
 - **Numeric** (Space Mono, 24/32, tabular): weight and rep inputs. The small version is 16/20.
 - **Timer** (Space Mono Bold, 64/72, -1 tracking, tabular): the rest timer.
-- Stat values (DM Sans Bold, tabular, at 48, 28 or 20) are used for dashboard figures and streak counts.
+- Stat values (DM Sans Bold, tabular, at 48, 28 or 20) are used for computed figures such as weekly counts.
 
 The floor is Caption 2 at 11 pt.
 
 ### Named Rules
-**The Logged-Number Rule.** Any number the user entered or will enter (weight, reps, time remaining) uses Space Mono with tabular figures. Any number the app computed for display (stats, streaks) uses DM Sans Bold, also tabular.
+**The Logged-Number Rule.** Any number the user entered or will enter (weight, reps, time remaining) uses Space Mono with tabular figures. Any number the app computed for display (stats, counts) uses DM Sans Bold, also tabular.
 
 ## Layout
 
@@ -219,10 +227,10 @@ Everything sits on a 4 pt grid (2, 4, 8, 12, 16, 20, 24, 32, plus 40 between sec
 
 The intended model is **flat with hairlines**: depth comes from tonal steps (canvas, then surface, then elevated surface) and 1 pt separators, not from shadows. The one place translucency is earned is behind the rest timer, where a system blur (dark tint) dims the workout underneath while you rest.
 
-A shadow scale exists in `constants/Shadows.ts` (xs through xl, black at 4–16% opacity). Today it is applied to buttons and default cards. Under the crisp-and-minimal direction, that counts as drift, not doctrine.
+Buttons and cards are flat: cards carry a hairline border in `separator`. The only shadow in the product is the soft one under Nutrition's floating add button (black, 18%, 3 pt offset, 8 pt blur), because it floats over scrolling content. `constants/Shadows.ts` remains for that kind of overlay.
 
 ### Named Rules
-**The Flat-By-Default Rule.** Surfaces are flat at rest. Use a tonal step or a hairline before you reach for a shadow. The blur behind the rest timer is the one sanctioned material.
+**The Flat-By-Default Rule.** Surfaces are flat at rest. Use a tonal step or a hairline before you reach for a shadow. A shadow is earned only by something that floats over scrolling content.
 
 ## Shapes
 
@@ -233,9 +241,9 @@ Corners are gently rounded and consistent: 8 pt for inputs, small buttons and se
 ### Buttons
 Quiet and solid, with feedback carried by motion and haptics, not colour shifts.
 - **Shape:** gently rounded (12 pt). Small buttons use 8 pt.
-- **Primary:** Ink Navy fill with white SemiBold 17 label, 50 pt tall with 20 pt side padding. In dark mode the fill becomes Effort Coral.
+- **Primary:** Tint fill (`#C0283F` in both modes) with a white SemiBold 17 label, 50 pt tall with 20 pt side padding. No shadow.
 - **Press:** scales to 0.95, overshoots to 1.02 and settles (a spring), with a medium haptic. Destructive buttons fire a warning haptic.
-- **Secondary:** Fill background with an Ink Navy label. **Ghost:** transparent with an Ink Navy label. **Outline:** a 1 pt primary border. **Destructive:** error fill with a white label.
+- **Secondary:** Fill background with a tint label. **Ghost:** transparent with a tint label. **Outline:** a 1 pt tint border. **Destructive:** destructive fill with a white label.
 - **Disabled:** separator-grey fill with a tertiary-grey label.
 
 ### Cards / Containers
@@ -275,7 +283,7 @@ A small 4 pt-cornered pill with 2/4 pt padding and SemiBold 11 pt text. It comes
 - **Do** use iOS-native structure: the tab bar for top-level sections, push for drill-down, sheets for self-contained tasks, and system haptics on every commit action.
 - **Do** keep every tappable control at 44 pt or larger (`Layout.listItemMinHeight`).
 - **Do** set logged numbers in Space Mono with tabular figures, and make them the largest thing in their row.
-- **Do** use Done Mint only for completion, and Effort Coral only for the tint, effort and PRs.
+- **Do** use Done Mint only for completion, the tint only for things you can tap, Effort Coral only for effort and PRs, and amber only for things that need attention.
 - **Do** separate content with a tonal step or a 1 pt hairline before you reach for a shadow.
 - **Do** design and check both Light and Dark Mode for every screen.
 
@@ -286,10 +294,8 @@ A small 4 pt-cornered pill with 2/4 pt padding and SemiBold 11 pt text. It comes
 - **Don't** use pure black text, or use colour as decoration.
 - **Don't** use the unused muscle-group colours (`muscleChest` and the rest in `Colors.ts`) as general accents. They are a palette for muscle tags only.
 
-### Known drift (recorded 2026-11-28, not yet fixed)
-- **Primary flips hue between modes.** `primary` is Ink Navy in light mode and Effort Coral in dark, so primary buttons change colour with the appearance.
-- **Error and accent share a colour.** In light mode, `error` is the same `#E94560` as the accent and PR badge, so an error looks like an achievement.
-- **The icons aren't SF Symbols.** The tab bar and UI use FontAwesome (the Expo vector-icons package), where iOS convention is SF Symbols.
-- **Shadows are on buttons and default cards.** That contradicts the Flat-By-Default rule.
+### Known drift
+- **Icons are Ionicons, not SF Symbols.** The whole app now uses one family (Ionicons via the Expo vector-icons package, outline when idle and filled when selected), but iOS convention is SF Symbols.
 - **Type sizes are fixed.** Text styles are hard-coded point sizes in DM Sans, so they don't follow Dynamic Type.
-- **The shipped set row and rest timer don't match the spec.** The active-workout and empty-workout screens each define their own local set row (13 pt system-font inputs about 26 pt tall, a 32 pt complete button, a 20 pt red remove icon) and a full-screen tap-to-dismiss rest overlay in mint. `components/workout/SetInput.tsx`, `ExerciseCard.tsx` and `RestTimer.tsx` are closer to the spec but unused.
+
+Resolved on 2026-11-28 (v1.2.0–v1.6.0): the primary colour no longer flips between modes, errors have their own red, buttons and cards are flat, the shipped set row and rest bar follow the spec, and sheets use native headers.

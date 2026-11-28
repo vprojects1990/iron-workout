@@ -116,10 +116,10 @@ export function MealForm({ onSubmit, onCancel, initialValues, loading }: MealFor
 
         <Pressable
           onPress={() => setFoodSearchVisible(true)}
-          style={[styles.searchButton, { borderColor: colors.accent }]}
+          style={[styles.searchButton, { borderColor: colors.tint }]}
         >
-          <Ionicons name="search" size={18} color={colors.accent} />
-          <Text style={[styles.searchButtonText, { color: colors.accent }]}>Search Food</Text>
+          <Ionicons name="search" size={18} color={colors.tint} />
+          <Text style={[styles.searchButtonText, { color: colors.tint }]}>Search Food</Text>
         </Pressable>
 
         {error && <Text style={[styles.error, { color: colors.error }]}>{error}</Text>}

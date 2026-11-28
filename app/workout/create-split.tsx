@@ -275,7 +275,7 @@ export default function CreateSplitScreen() {
                   key={day.id}
                   style={[
                     styles.dayTab,
-                    { backgroundColor: isSelected ? colors.primary : colors.backgroundSecondary }
+                    { backgroundColor: isSelected ? colors.buttonPrimary : colors.backgroundSecondary }
                   ]}
                   onPress={() => {
                     Haptics.selectionAsync();
@@ -288,7 +288,7 @@ export default function CreateSplitScreen() {
                   <Text
                     style={[
                       styles.dayTabCount,
-                      { color: isSelected ? 'rgba(255,255,255,0.8)' : (hasExercises ? colors.textTertiary : colors.error) }
+                      { color: isSelected ? 'rgba(255,255,255,0.8)' : (hasExercises ? colors.textTertiary : colors.warningText) }
                     ]}
                   >
                     {exerciseCount} {exerciseCount === 1 ? 'exercise' : 'exercises'}

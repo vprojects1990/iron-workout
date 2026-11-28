@@ -32,7 +32,7 @@ export function MealCard({ meal, onPress }: MealCardProps) {
           {meal.name}
         </Text>
         <View style={styles.macros}>
-          <Text style={[styles.macroPill, { color: colors.accent }]}>{meal.calories} kcal</Text>
+          <Text style={[styles.macroPill, { color: colors.text }]}>{meal.calories} kcal</Text>
           <Text style={[styles.macroPill, { color: colors.systemBlue }]}>{Math.round(meal.protein)}g P</Text>
           <Text style={[styles.macroPill, { color: colors.systemOrange }]}>{Math.round(meal.carbs)}g C</Text>
           <Text style={[styles.macroPill, { color: colors.systemPurple }]}>{Math.round(meal.fat)}g F</Text>

@@ -1,15 +1,22 @@
-// Brand Colors - "Focused Intensity" palette
+// Brand Colors - "The Training Log" (see DESIGN.md)
 const BrandColors = {
-  // Primary - Deep Navy (authority, focus)
-  primary: { light: '#1A1A2E', dark: '#E94560' },
-  // Accent - Coral Red (energy, PRs, achievements)
+  // Tint - the one interactive colour (buttons, links, header actions, selection).
+  // Deep coral in light mode and brand coral in dark so it passes 4.5:1 as text in both.
+  primary: { light: '#C0283F', dark: '#E94560' },
+  // Accent - brand Effort Coral (PR tags, rest countdown, decorative fills; not body text in light mode)
   accent: { light: '#E94560', dark: '#E94560' },
-  // Success - Mint (completed sets, progress)
+  // Success - Done Mint (completed sets, progress)
   success: { light: '#06D6A0', dark: '#06D6A0' },
-  // Warning - kept similar to iOS for familiarity
+  // Warning - amber (stalls, over target)
   warning: { light: '#FF9500', dark: '#FF9F0A' },
-  // Error - slightly adjusted red
-  error: { light: '#E94560', dark: '#FF6B6B' },
+  // Error - its own red, never the PR coral
+  error: { light: '#D70015', dark: '#FF6B6B' },
+};
+
+// Fills that carry white text: fixed in both modes so contrast never depends on appearance
+const Fills = {
+  primary: '#C0283F', // white text 5.8:1
+  destructive: '#CC2B2B', // white text 5.3:1
 };
 
 // iOS System Colors (kept for compatibility)
@@ -85,8 +92,8 @@ const Colors = {
     systemGray6: Grays.gray6.light,
 
     // Interactive - using accent color for CTAs
-    tint: BrandColors.accent.light,
-    link: BrandColors.accent.light,
+    tint: BrandColors.primary.light,
+    link: BrandColors.primary.light,
 
     // Input
     inputBackground: '#FFFFFF',
@@ -94,7 +101,8 @@ const Colors = {
     inputBorder: '#E5E5EA',
 
     // Button states
-    buttonPrimary: BrandColors.accent.light,
+    buttonPrimary: Fills.primary,
+    buttonDestructive: Fills.destructive,
     buttonPrimaryText: '#FFFFFF',
     buttonSecondary: '#F2F2F7',
     buttonSecondaryText: '#1A1A2E',
@@ -103,7 +111,7 @@ const Colors = {
 
     // Tab bar
     tabIconDefault: '#8E8E93',
-    tabIconSelected: BrandColors.accent.light,
+    tabIconSelected: BrandColors.primary.light,
 
     // Fill colors (for tinted backgrounds)
     fillPrimary: '#E5E5EA',
@@ -180,8 +188,8 @@ const Colors = {
     systemGray6: Grays.gray6.dark,
 
     // Interactive
-    tint: BrandColors.accent.dark,
-    link: BrandColors.accent.dark,
+    tint: BrandColors.primary.dark,
+    link: BrandColors.primary.dark,
 
     // Input
     inputBackground: 'rgba(118, 118, 128, 0.24)',
@@ -189,7 +197,8 @@ const Colors = {
     inputBorder: '#38383A',
 
     // Button states
-    buttonPrimary: BrandColors.accent.dark,
+    buttonPrimary: Fills.primary,
+    buttonDestructive: Fills.destructive,
     buttonPrimaryText: '#FFFFFF',
     buttonSecondary: '#252530',
     buttonSecondaryText: '#FFFFFF',
@@ -198,7 +207,7 @@ const Colors = {
 
     // Tab bar
     tabIconDefault: '#8E8E93',
-    tabIconSelected: BrandColors.accent.dark,
+    tabIconSelected: BrandColors.primary.dark,
 
     // Fill colors (for tinted backgrounds)
     fillPrimary: 'rgba(120, 120, 128, 0.32)',

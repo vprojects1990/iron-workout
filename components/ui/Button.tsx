@@ -11,7 +11,6 @@ import Animated from 'react-native-reanimated';
 import { useColors } from '@/components/Themed';
 import { Typography } from '@/constants/Typography';
 import { Radius, Layout, Spacing } from '@/constants/Spacing';
-import { Shadows } from '@/constants/Shadows';
 import { haptics } from '@/utils/haptics';
 import { usePressScale } from '@/hooks/usePressScale';
 
@@ -77,7 +76,7 @@ export function Button({
       case 'primary':
         return {
           container: {
-            backgroundColor: disabled ? colors.buttonDisabled : colors.primary,
+            backgroundColor: disabled ? colors.buttonDisabled : colors.buttonPrimary,
           },
           text: {
             color: '#FFFFFF',
@@ -95,7 +94,7 @@ export function Button({
       case 'destructive':
         return {
           container: {
-            backgroundColor: disabled ? colors.buttonDisabled : colors.error,
+            backgroundColor: disabled ? colors.buttonDisabled : colors.buttonDestructive,
           },
           text: {
             color: '#FFFFFF',
@@ -218,7 +217,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    ...Shadows.small,
   },
   fullWidth: {
     width: '100%',
