@@ -291,46 +291,47 @@ export function useWorkoutMutations() {
 
   // Delete a split and its templates (cascading delete)
   async function deleteWorkoutSplit(splitId: string): Promise<void> {
-    await db.transaction(async (tx) => {
+    db.transaction((tx) => {
       // First, get all templates belonging to this split
-      const templatesInSplit = await tx
+      const templatesInSplit = tx
         .select({ id: workoutTemplates.id })
         .from(workoutTemplates)
-        .where(eq(workoutTemplates.splitId, splitId));
+        .where(eq(workoutTemplates.splitId, splitId))
+        .all();
 
       const templateIds = templatesInSplit.map(t => t.id);
 
       // Delete all template exercises for these templates
       if (templateIds.length > 0) {
-        await tx
+        tx
           .delete(templateExercises)
-          .where(inArray(templateExercises.templateId, templateIds));
+          .where(inArray(templateExercises.templateId, templateIds)).run();
       }
 
       // Delete all templates belonging to the split
-      await tx
+      tx
         .delete(workoutTemplates)
-        .where(eq(workoutTemplates.splitId, splitId));
+        .where(eq(workoutTemplates.splitId, splitId)).run();
 
       // Finally, delete the split itself
-      await tx
+      tx
         .delete(workoutSplits)
-        .where(eq(workoutSplits.id, splitId));
+        .where(eq(workoutSplits.id, splitId)).run();
     });
   }
 
   // Delete a single workout template
   async function deleteWorkoutTemplate(templateId: string): Promise<void> {
-    await db.transaction(async (tx) => {
+    db.transaction((tx) => {
       // Delete all template exercises for this template
-      await tx
+      tx
         .delete(templateExercises)
-        .where(eq(templateExercises.templateId, templateId));
+        .where(eq(templateExercises.templateId, templateId)).run();
 
       // Delete the template itself
-      await tx
+      tx
         .delete(workoutTemplates)
-        .where(eq(workoutTemplates.id, templateId));
+        .where(eq(workoutTemplates.id, templateId)).run();
     });
   }
 
@@ -357,21 +358,21 @@ export function useWorkoutMutations() {
   ): Promise<string> {
     const splitId = 'split-' + Date.now() + '-' + Math.random().toString(36).substring(2, 11);
 
-    await db.transaction(async (tx) => {
+    db.transaction((tx) => {
       // Create the split
-      await tx.insert(workoutSplits).values({
+      tx.insert(workoutSplits).values({
         id: splitId,
         name: splitName,
         description: splitDescription ?? null,
         createdAt: new Date(),
-      });
+      }).run();
 
       // Create templates for each workout day
       for (let i = 0; i < workoutDays.length; i++) {
         const day = workoutDays[i];
         const templateId = 'template-' + Date.now() + '-' + Math.random().toString(36).substring(2, 11) + '-' + i;
 
-        await tx.insert(workoutTemplates).values({
+        tx.insert(workoutTemplates).values({
           id: templateId,
           splitId,
           name: day.displayName,
@@ -379,7 +380,7 @@ export function useWorkoutMutations() {
           orderIndex: i,
           dayOfWeek: day.dayOfWeek,
           createdAt: new Date(),
-        });
+        }).run();
 
         // Add exercises for this template
         const exercisesForDay = dayExercises.get(day.id) || [];
@@ -387,7 +388,7 @@ export function useWorkoutMutations() {
           const exercise = exercisesForDay[j];
           const exerciseTemplateId = 'texercise-' + Date.now() + '-' + Math.random().toString(36).substring(2, 11) + '-' + i + '-' + j;
 
-          await tx.insert(templateExercises).values({
+          tx.insert(templateExercises).values({
             id: exerciseTemplateId,
             templateId,
             exerciseId: exercise.exerciseId,
@@ -395,7 +396,7 @@ export function useWorkoutMutations() {
             targetSets: exercise.targetSets ?? null,
             targetRepMin: exercise.targetRepMin ?? null,
             targetRepMax: exercise.targetRepMax ?? null,
-          });
+          }).run();
         }
       }
     });
@@ -408,17 +409,17 @@ export function useWorkoutMutations() {
     templateId: string,
     newExercises: Array<{ exerciseId: string }>
   ): Promise<void> {
-    await db.transaction(async (tx) => {
+    db.transaction((tx) => {
       // Delete all existing exercises for this template
-      await tx
+      tx
         .delete(templateExercises)
-        .where(eq(templateExercises.templateId, templateId));
+        .where(eq(templateExercises.templateId, templateId)).run();
 
       // Insert new exercises with correct orderIndex
       for (let i = 0; i < newExercises.length; i++) {
         const exercise = newExercises[i];
         const id = 'texercise-' + Date.now() + '-' + Math.random().toString(36).substring(2, 11) + '-' + i;
-        await tx.insert(templateExercises).values({
+        tx.insert(templateExercises).values({
           id,
           templateId,
           exerciseId: exercise.exerciseId,
@@ -426,7 +427,7 @@ export function useWorkoutMutations() {
           targetSets: null,
           targetRepMin: null,
           targetRepMax: null,
-        });
+        }).run();
       }
     });
   }

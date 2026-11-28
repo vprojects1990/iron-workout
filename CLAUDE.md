@@ -291,6 +291,7 @@ Use the doc-updater agent to update documentation for the new feature
 - Use `PRAGMA table_info(table_name)` to detect if migration is needed (check `notnull` flag)
 - Update both the initial `CREATE TABLE IF NOT EXISTS` AND add a migration block for existing users
 - Run `npx tsc --noEmit` after schema changes to catch all type errors across the codebase
+- Drizzle's expo-sqlite `db.transaction()` is synchronous: never pass an `async` callback (it commits at the first `await` and can't roll back). Use `.run()` for writes and `.all()` / `.get()` for reads inside the callback
 
 ### Testing
 - Write tests for new functionality

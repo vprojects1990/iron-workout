@@ -171,16 +171,16 @@ export function useWorkoutDetails(sessionId: string | null) {
 // Hook for history mutations
 export function useHistoryMutations() {
   async function deleteWorkoutSession(sessionId: string): Promise<void> {
-    await db.transaction(async (tx) => {
+    db.transaction((tx) => {
       // Delete all set logs for this session
-      await tx
+      tx
         .delete(setLogs)
-        .where(eq(setLogs.sessionId, sessionId));
+        .where(eq(setLogs.sessionId, sessionId)).run();
 
       // Delete the session itself
-      await tx
+      tx
         .delete(workoutSessions)
-        .where(eq(workoutSessions.id, sessionId));
+        .where(eq(workoutSessions.id, sessionId)).run();
     });
   }
 
