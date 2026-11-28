@@ -12,7 +12,7 @@ One user: the owner, using it on their own iPhone. It is a personal tool with no
 - At or after meals: logging what was eaten, usually via USDA food search or a photo.
 
 ## Product Purpose
-A fast, uncluttered log of training and nutrition. Success means logging a set or meal takes seconds and never interrupts the workout or the meal. Analysis (insights, streaks, overload status) is a bonus on top of the log, not the core.
+A fast, uncluttered log of training and nutrition. Success means logging a set or meal takes seconds and never interrupts the workout or the meal. Analysis (insights, PRs, overload status) is a bonus on top of the log, not the core.
 
 ## Positioning
 A private, local-only tracker built for one person's routine: no accounts, no cloud, no ads, no subscriptions. It is not trying to compete with Strong, Hevy, or JEFIT for a market.
@@ -21,7 +21,7 @@ A private, local-only tracker built for one person's routine: no accounts, no cl
 - The owner currently trains a 4-day Upper / Lower / Upper / Lower split. Workouts are organised as splits, which contain templates assigned to weekdays. A session is started from a suggested or chosen template, or as an empty workout.
 - During a session: a live session timer, set logging, a rest-timer countdown with sound, PR celebrations, and workouts that persist across app restarts.
 - Nutrition: meal CRUD with calories, protein, carbs, fat, and a photo, plus USDA food search with weight-based macro estimation and a weekly overview.
-- Review: history, insights (sparklines, progressive-overload status: progressing, maintaining, or stalled), and streaks.
+- Review: history, and insights with progressive-overload status (progressing, maintaining, or stalled). Each exercise opens a chart of its estimated 1RM or heaviest set, with PR sessions marked, and every past session.
 
 ## Capabilities and Constraints
 - Expo / React Native, with SQLite through Drizzle and all data on the device.

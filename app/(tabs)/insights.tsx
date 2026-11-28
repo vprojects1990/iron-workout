@@ -8,12 +8,12 @@ import { useProgressiveOverload, ExerciseProgress } from '@/hooks/useProgressive
 import { useSettings, WeightUnit } from '@/hooks/useSettings';
 import { useWorkoutSplits } from '@/hooks/useWorkoutTemplates';
 import { fetchRecentSessions } from '@/db/queries';
-import { describeProgress, ProgressTone } from '@/components/insights/describeProgress';
+import { describeProgress } from '@/components/insights/describeProgress';
+import { ExerciseRow } from '@/components/insights/ExerciseRow';
 import { Button, SegmentedControl } from '@/components/ui';
 import { Typography, TextStyles } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
 import { haptics } from '@/utils/haptics';
-import { EQUIPMENT_LABELS } from '@/constants/Labels';
 import { logError } from '@/utils/errorLog';
 
 type FilterMode = 'all' | 'template' | 'session';
@@ -28,38 +28,6 @@ function formatShortDate(date: Date): string {
   return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
-function useToneColor() {
-  const colors = useColors();
-  return (tone: ProgressTone) =>
-    tone === 'progress' ? colors.successText : tone === 'attention' ? colors.warningText : colors.textSecondary;
-}
-
-function ExerciseRow({ progress, unit, isLast }: { progress: ExerciseProgress; unit: WeightUnit; isLast: boolean }) {
-  const colors = useColors();
-  const toneColor = useToneColor();
-  const d = describeProgress(progress, unit);
-
-  return (
-    <RNView
-      style={styles.exerciseRow}
-      accessible
-      accessibilityLabel={`${progress.exerciseName}, ${d.label}. ${d.trend ?? ''}. ${d.reason}`}
-    >
-      <RNView style={styles.exerciseTop}>
-        <RNView style={styles.exerciseNameBlock}>
-          <Text style={[styles.exerciseName, { color: colors.text }]} numberOfLines={1}>{progress.exerciseName}</Text>
-          <Text style={[styles.exerciseMeta, { color: colors.textTertiary }]}>
-            {EQUIPMENT_LABELS[progress.equipment as keyof typeof EQUIPMENT_LABELS] ?? progress.equipment}
-          </Text>
-        </RNView>
-        <Text style={[styles.statusLabel, { color: toneColor(d.tone) }]}>{d.label}</Text>
-      </RNView>
-      {d.trend && <Text style={[styles.trend, { color: colors.text }]}>{d.trend}</Text>}
-      <Text style={[styles.reason, { color: colors.textSecondary }]}>{d.reason}</Text>
-      {!isLast && <RNView style={[styles.separator, { backgroundColor: colors.separator }]} />}
-    </RNView>
-  );
-}
 
 function PickerSheet<T extends { id: string }>({
   visible, title, items, selectedId, onSelect, onClose, renderLabel, renderDetail, emptyText,
@@ -370,14 +338,6 @@ const styles = StyleSheet.create({
   section: { gap: Spacing.sm },
   sectionTitle: { ...Typography.headline, paddingHorizontal: Spacing.xs },
   group: { borderRadius: Radius.large, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
-  exerciseRow: { paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md },
-  exerciseTop: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.md },
-  exerciseNameBlock: { flex: 1 },
-  exerciseName: { ...Typography.body, fontWeight: '600' },
-  exerciseMeta: { ...Typography.footnote },
-  statusLabel: { ...Typography.subhead, fontWeight: '600' },
-  trend: { ...TextStyles.numericSmall, marginTop: Spacing.sm },
-  reason: { ...Typography.footnote, marginTop: Spacing.xs },
   separator: { position: 'absolute', left: Spacing.lg, right: 0, bottom: 0, height: StyleSheet.hairlineWidth },
   muscleHeader: {
     flexDirection: 'row',

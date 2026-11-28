@@ -5,12 +5,12 @@ import { Text, View, useColors } from '@/components/Themed';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTemplateExercises } from '@/hooks/useWorkoutTemplates';
 import { ExercisePickerModal, ExerciseCard, RestBar } from '@/components/workout';
-import { useSettings, convertToKg, WeightUnit } from '@/hooks/useSettings';
+import { useSettings, convertToKg, convertWeight, WeightUnit } from '@/hooks/useSettings';
 import { useActiveWorkoutContext, WorkoutExercise } from '@/contexts/ActiveWorkoutContext';
 import { Ionicons } from '@expo/vector-icons';
 import { db } from '@/db';
 import { workoutTemplates } from '@/db/schema';
-import { fetchLastSessionSets } from '@/db/queries';
+import { fetchLastSessionSets, fetchPreviousBests } from '@/db/queries';
 import { eq } from 'drizzle-orm';
 import * as Haptics from 'expo-haptics';
 import { Audio } from 'expo-av';
@@ -21,6 +21,8 @@ import { logError } from '@/utils/errorLog';
 import { REST_OPTIONS } from '@/constants/Training';
 import { loadExercisePreferencesSafe, saveExercisePreference, toExerciseSettings } from '@/db/exercisePreferences';
 import { startingSetCount } from '@/utils/templateTargets';
+import { detectPR, e1rm, roundHalf, type Bests, type PRKind } from '@/utils/records';
+import { PRCelebration } from '@/components/animations/PRCelebration';
 
 /** Route id used by "Start Empty Workout": a session with no template. */
 const EMPTY_WORKOUT_ID = 'empty';
@@ -72,6 +74,16 @@ export default function ActiveWorkoutScreen() {
   const [showExercisePicker, setShowExercisePicker] = useState(false);
   const [activeExerciseMenu, setActiveExerciseMenu] = useState<string | null>(null);
   const [initialized, setInitialized] = useState(false);
+  const [previousBests, setPreviousBests] = useState<Map<string, Bests> | null>(null);
+  const [celebration, setCelebration] = useState<{
+    /** Each PR mounts its own card, so it gets its own haptic, announcement and timer. */
+    id: number;
+    kind: PRKind;
+    exerciseName: string;
+    value: number;
+    previous: number;
+    unit: WeightUnit;
+  } | null>(null);
   const [summary, setSummary] = useState<{ exercises: number; sets: number; seconds: number } | null>(null);
   const [previousSets, setPreviousSets] = useState<PreviousSets>(new Map());
   const startingRef = useRef(false);
@@ -174,10 +186,17 @@ export default function ActiveWorkoutScreen() {
   const exerciseIdsKey = activeWorkout?.exercises.map(e => e.exerciseId).join(',') ?? '';
   useEffect(() => {
     if (!sessionId || exerciseIdsKey === '') return;
+    const ids = exerciseIdsKey.split(',');
     try {
-      setPreviousSets(fetchLastSessionSets(exerciseIdsKey.split(','), sessionId));
+      setPreviousSets(fetchLastSessionSets(ids, sessionId));
     } catch (e) {
       logError('load-previous-sets', e);
+    }
+    // Bests from earlier completed workouts, for PRs
+    try {
+      setPreviousBests(fetchPreviousBests(ids, { excludeSessionId: sessionId }));
+    } catch (e) {
+      logError('load-previous-bests', e);
     }
   }, [exerciseIdsKey, sessionId]);
 
@@ -263,12 +282,33 @@ export default function ActiveWorkoutScreen() {
   };
 
   const handleCompleteSet = async (exercise: WorkoutExercise, setNumber: number, reps: number, weight: number) => {
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     const unit = exercise.settings.weightUnitOverride ?? weightUnit;
     const rest = exercise.settings.restSecondsOverride ?? defaultRestSeconds;
+    const weightKg = convertToKg(weight, unit);
+
+    // PR check against earlier workouts and this workout's sets so far (all cards of this exercise)
+    const previous = previousBests?.get(exercise.exerciseId) ?? null;
+    const soFar = (activeWorkout?.exercises ?? [])
+      .filter(e => e.exerciseId === exercise.exerciseId)
+      .flatMap(e => e.sets.filter(s => s.completed && s.weight != null && s.reps != null))
+      .map(s => ({ weight: s.weight as number, reps: s.reps as number }));
+    const pr = detectPR({ weight: weightKg, reps }, previous, soFar);
+
+    // The celebration has its own haptic; don't stack two
+    if (!pr) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     try {
-      await contextCompleteSet(exercise.id, setNumber, reps, convertToKg(weight, unit), rest);
+      await contextCompleteSet(exercise.id, setNumber, reps, weightKg, rest);
       startRestTimer(rest);
+      if (pr && previous) {
+        setCelebration({
+          id: Date.now(),
+          kind: pr,
+          exerciseName: exercise.name,
+          unit,
+          value: pr === 'weight' ? weight : roundHalf(e1rm(weight, reps) ?? weight),
+          previous: pr === 'weight' ? convertWeight(previous.maxWeight, unit) : roundHalf(convertWeight(previous.maxE1rm, unit)),
+        });
+      }
     } catch (e) {
       logError('save-set', e);
       Alert.alert('Couldn’t save set', 'Please try logging it again.');
@@ -414,6 +454,19 @@ export default function ActiveWorkoutScreen() {
           bottomInset={insets.bottom}
         />
       )}
+
+      {celebration ? (
+        <PRCelebration
+          key={celebration.id}
+          visible
+          kind={celebration.kind}
+          exerciseName={celebration.exerciseName}
+          value={celebration.value}
+          previousBest={celebration.previous}
+          unit={celebration.unit}
+          onDismiss={() => setCelebration(c => (c?.id === celebration.id ? null : c))}
+        />
+      ) : null}
 
       <ExercisePickerModal
         visible={showExercisePicker}

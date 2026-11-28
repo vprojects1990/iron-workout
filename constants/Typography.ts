@@ -1,7 +1,7 @@
 import { TextStyle } from 'react-native';
 
 // Font families
-const FontFamilies = {
+export const FontFamilies = {
   // Display font - for headers and titles
   display: {
     regular: 'DMSans-Regular',

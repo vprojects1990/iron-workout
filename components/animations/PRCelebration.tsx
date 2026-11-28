@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { StyleSheet, View, Dimensions } from 'react-native';
+import { StyleSheet, View, Dimensions, Pressable, AccessibilityInfo } from 'react-native';
 import { Text, useColors } from '@/components/Themed';
 import { Typography, TextStyles } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
@@ -9,104 +9,100 @@ import * as Haptics from 'expo-haptics';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
-  withSequence,
-  withSpring,
-  withDelay,
   withTiming,
+  Easing,
   FadeIn,
   FadeOut,
-  Easing,
+  useReducedMotion,
 } from 'react-native-reanimated';
+import type { PRKind } from '@/utils/records';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 interface PRCelebrationProps {
   visible: boolean;
+  /** Heaviest weight, or best estimated 1-rep max (Epley). */
+  kind: PRKind;
   exerciseName: string;
-  weight: number;
+  /** The new record, in `unit`. */
+  value: number;
   unit: string;
   previousBest?: number;
   onDismiss: () => void;
 }
 
+const KIND_LABEL: Record<PRKind, string> = {
+  weight: 'Heaviest set',
+  e1rm: 'Best estimated 1RM',
+};
+
+const fmt = (n: number) => (Number.isInteger(n) ? `${n}` : n.toFixed(1));
+
 export function PRCelebration({
   visible,
+  kind,
   exerciseName,
-  weight,
+  value,
   unit,
   previousBest,
   onDismiss,
 }: PRCelebrationProps) {
   const colors = useColors();
-  const scale = useSharedValue(0);
-  const badgeRotation = useSharedValue(-10);
-  const starScale = useSharedValue(0);
+  const reduceMotion = useReducedMotion();
+  const scale = useSharedValue(0.92);
 
   useEffect(() => {
-    if (visible) {
-      // Haptic feedback
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    if (!visible) return;
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    AccessibilityInfo.announceForAccessibility(
+      `New PR. ${exerciseName}, ${KIND_LABEL[kind].toLowerCase()}, ${fmt(value)} ${unit}`
+    );
+    // A short settle into place, no overshoot or wobble (a tap carries no momentum).
+    // With Reduce Motion the card only fades in (the overlay's FadeIn).
+    scale.value = 0.92;
+    scale.value = reduceMotion ? 1 : withTiming(1, { duration: 220, easing: Easing.out(Easing.cubic) });
 
-      // Badge animation
-      scale.value = withSequence(
-        withSpring(1.1, { damping: 8, stiffness: 200 }),
-        withSpring(1, { damping: 12, stiffness: 150 })
-      );
-
-      badgeRotation.value = withSequence(
-        withSpring(5, { damping: 8, stiffness: 200 }),
-        withSpring(0, { damping: 10, stiffness: 150 })
-      );
-
-      // Star animation
-      starScale.value = withDelay(
-        200,
-        withSequence(
-          withSpring(1.3, { damping: 6, stiffness: 250 }),
-          withSpring(1, { damping: 10, stiffness: 200 })
-        )
-      );
-
-      // Auto dismiss
-      const timeout = setTimeout(() => {
-        onDismiss();
-      }, 3000);
-
-      return () => clearTimeout(timeout);
-    }
+    const timeout = setTimeout(onDismiss, 3000);
+    return () => clearTimeout(timeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
 
   const containerStyle = useAnimatedStyle(() => ({
-    transform: [
-      { scale: scale.value },
-      { rotate: `${badgeRotation.value}deg` },
-    ],
-  }));
-
-  const starStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: starScale.value }],
+    transform: [{ scale: scale.value }],
   }));
 
   if (!visible) return null;
 
-  const improvement = previousBest ? weight - previousBest : null;
+  const improvement = previousBest ? Math.round((value - previousBest) * 10) / 10 : null;
 
   return (
     <Animated.View
       entering={FadeIn.duration(200)}
       exiting={FadeOut.duration(200)}
       style={styles.overlay}
+      accessibilityViewIsModal
     >
-      <Confetti active={visible} colors={[colors.prBadge, colors.success, '#FFD60A']} />
+      <Pressable
+        style={StyleSheet.absoluteFill}
+        onPress={onDismiss}
+        accessibilityRole="button"
+        accessibilityLabel="Dismiss"
+      />
+      {reduceMotion ? null : (
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Confetti active={visible} colors={[colors.prBadge, colors.success, '#FFD60A']} />
+        </View>
+      )}
 
-      <Animated.View style={[styles.card, { backgroundColor: colors.card }, containerStyle]}>
+      <Animated.View style={[styles.card, { backgroundColor: colors.card }, containerStyle]} pointerEvents="none">
         {/* Trophy/star icon */}
-        <Animated.View style={[styles.iconContainer, { backgroundColor: colors.prBadge + '20' }, starStyle]}>
+        <View style={[styles.iconContainer, { backgroundColor: colors.prBadge + '20' }]}>
           <Ionicons name="trophy" size={48} color={colors.prBadge} />
-        </Animated.View>
+        </View>
 
         {/* Title */}
-        <Text style={[styles.title, { color: colors.prBadge }]}>NEW PR!</Text>
+        <Text style={[styles.title, { color: colors.prBadge }]}>New PR</Text>
+        <Text style={[styles.kind, { color: colors.textSecondary }]}>{KIND_LABEL[kind]}</Text>
 
         {/* Exercise name */}
         <Text style={[styles.exerciseName, { color: colors.text }]} numberOfLines={1}>
@@ -116,7 +112,7 @@ export function PRCelebration({
         {/* Weight */}
         <View style={styles.weightContainer}>
           <Text style={[styles.weight, { color: colors.text }]}>
-            {weight}
+            {fmt(value)}
           </Text>
           <Text style={[styles.unit, { color: colors.textSecondary }]}>{unit}</Text>
         </View>
@@ -124,9 +120,9 @@ export function PRCelebration({
         {/* Improvement */}
         {improvement !== null && improvement > 0 && (
           <View style={[styles.improvementBadge, { backgroundColor: colors.success + '20' }]}>
-            <Ionicons name="arrow-up" size={14} color={colors.success} />
-            <Text style={[styles.improvementText, { color: colors.success }]}>
-              +{improvement} {unit} from previous best
+            <Ionicons name="arrow-up" size={14} color={colors.successText} />
+            <Text style={[styles.improvementText, { color: colors.successText }]}>
+              +{fmt(improvement)} {unit} on your previous best
             </Text>
           </View>
         )}
@@ -163,10 +159,13 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.lg,
   },
   title: {
-    fontSize: 28,
-    fontWeight: '800',
-    letterSpacing: 2,
-    marginBottom: Spacing.sm,
+    ...Typography.title1,
+    fontWeight: '700',
+  },
+  kind: {
+    ...Typography.subhead,
+    marginTop: Spacing.xs,
+    marginBottom: Spacing.md,
   },
   exerciseName: {
     ...Typography.title3,
