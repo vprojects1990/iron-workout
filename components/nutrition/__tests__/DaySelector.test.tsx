@@ -34,10 +34,10 @@ describe('DaySelector', () => {
 
   beforeEach(() => jest.clearAllMocks());
 
-  it('renders 5 weekday labels', () => {
+  it('renders 7 day labels', () => {
     const { getAllByTestId } = render(<DaySelector {...defaultProps} />);
     const dayButtons = getAllByTestId(/^day-button-/);
-    expect(dayButtons).toHaveLength(5);
+    expect(dayButtons).toHaveLength(7);
   });
 
   it('calls onSelectDate when a day is pressed', () => {

@@ -1,11 +1,10 @@
-import React from 'react';
-import { View, Text, StyleSheet, Dimensions } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withSpring,
-  withTiming,
   runOnJS,
 } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,97 +13,100 @@ import { useColors } from '@/components/Themed';
 import { Spacing, Radius } from '@/constants/Spacing';
 import { Typography } from '@/constants/Typography';
 
-const SWIPE_THRESHOLD = 80;
-const DELETE_THRESHOLD = 150;
+// Swiping reveals a Delete button; nothing is removed until it is tapped.
+const ACTION_WIDTH = 88;
+const OPEN_THRESHOLD = ACTION_WIDTH / 2;
+const SPRING = { damping: 20, stiffness: 300 };
 
 interface SwipeableRowProps {
   children: React.ReactNode;
   onDelete: () => void;
+  /** Label read by VoiceOver for the delete button. */
+  deleteLabel?: string;
+  /** Identity of the row's item; recycled list rows reset to closed when it changes. */
+  itemId?: string;
 }
 
-export function SwipeableRow({ children, onDelete }: SwipeableRowProps) {
+export function SwipeableRow({ children, onDelete, deleteLabel = 'Delete', itemId }: SwipeableRowProps) {
   const colors = useColors();
   const translateX = useSharedValue(0);
-  const rowHeight = useSharedValue<number | undefined>(undefined);
-  const isDeleting = useSharedValue(false);
+  const startX = useSharedValue(0);
+  const [isOpen, setIsOpen] = useState(false);
 
-  const triggerHaptic = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+  // FlashList recycles rows: never carry an open Delete button over to another item.
+  useEffect(() => {
+    translateX.value = 0;
+    setIsOpen(false);
+  }, [itemId, translateX]);
+
+  const setOpenJS = (open: boolean) => {
+    setIsOpen(open);
+    if (open) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   };
 
-  const triggerDelete = () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  const close = () => {
+    translateX.value = withSpring(0, SPRING);
+    setIsOpen(false);
+  };
+
+  const handleDelete = () => {
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    close();
     onDelete();
   };
 
   const panGesture = Gesture.Pan()
     .activeOffsetX([-10, 10])
     .failOffsetY([-5, 5])
-    .onUpdate((event) => {
-      // Only allow swiping left (negative values)
-      if (event.translationX < 0) {
-        translateX.value = event.translationX;
-
-        // Trigger haptic when crossing threshold
-        if (event.translationX < -SWIPE_THRESHOLD && !isDeleting.value) {
-          isDeleting.value = true;
-          runOnJS(triggerHaptic)();
-        } else if (event.translationX > -SWIPE_THRESHOLD && isDeleting.value) {
-          isDeleting.value = false;
-        }
-      }
+    .onStart(() => {
+      startX.value = translateX.value;
     })
-    .onEnd((event) => {
-      if (event.translationX < -DELETE_THRESHOLD) {
-        // Delete the item
-        translateX.value = withTiming(-500, { duration: 200 });
-        runOnJS(triggerDelete)();
-      } else {
-        // Snap back
-        translateX.value = withSpring(0, { damping: 20, stiffness: 300 });
-        isDeleting.value = false;
-      }
+    .onUpdate((event) => {
+      const next = startX.value + event.translationX;
+      // Only reveal to the left; resist past the action width.
+      translateX.value = next > 0 ? 0 : next < -ACTION_WIDTH ? -ACTION_WIDTH + (next + ACTION_WIDTH) * 0.2 : next;
+    })
+    .onEnd(() => {
+      const open = translateX.value < -OPEN_THRESHOLD;
+      translateX.value = withSpring(open ? -ACTION_WIDTH : 0, SPRING);
+      runOnJS(setOpenJS)(open);
     });
 
   const rowStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: translateX.value }],
   }));
 
-  const deleteActionStyle = useAnimatedStyle(() => {
-    const width = Math.abs(Math.min(translateX.value, 0));
-    return {
-      width,
-      opacity: width > 20 ? 1 : 0,
-    };
-  });
-
-  const deleteIconStyle = useAnimatedStyle(() => {
-    const scale = Math.min(Math.abs(translateX.value) / SWIPE_THRESHOLD, 1);
-    return {
-      transform: [{ scale }],
-    };
-  });
+  const actionStyle = useAnimatedStyle(() => ({
+    opacity: translateX.value < -8 ? 1 : 0,
+  }));
 
   return (
     <View style={styles.container}>
-      {/* Delete action background */}
-      <Animated.View
-        style={[
-          styles.deleteAction,
-          { backgroundColor: colors.error },
-          deleteActionStyle,
-        ]}
-      >
-        <Animated.View style={[styles.deleteIconContainer, deleteIconStyle]}>
-          <Ionicons name="trash" size={24} color="#FFFFFF" />
+      {/* The Delete button stays in the accessibility tree, so VoiceOver users can reach it
+          as a labelled button without needing the swipe gesture. */}
+      <Animated.View style={[styles.actionContainer, actionStyle]}>
+        <Pressable
+          onPress={handleDelete}
+          style={[styles.deleteButton, { backgroundColor: colors.error }]}
+          accessibilityRole="button"
+          accessibilityLabel={deleteLabel}
+          testID="swipe-delete-button"
+        >
+          <Ionicons name="trash" size={22} color="#FFFFFF" />
           <Text style={styles.deleteText}>Delete</Text>
-        </Animated.View>
+        </Pressable>
       </Animated.View>
 
-      {/* Swipeable content */}
       <GestureDetector gesture={panGesture}>
         <Animated.View style={[styles.rowContent, rowStyle]}>
           {children}
+          {isOpen && (
+            <Pressable
+              style={StyleSheet.absoluteFill}
+              onPress={close}
+              accessibilityLabel="Close delete action"
+            />
+          )}
         </Animated.View>
       </GestureDetector>
     </View>
@@ -118,19 +120,18 @@ const styles = StyleSheet.create({
     borderRadius: Radius.large,
     marginBottom: Spacing.md,
   },
-  deleteAction: {
+  actionContainer: {
     position: 'absolute',
     right: 0,
     top: 0,
     bottom: 0,
-    justifyContent: 'center',
-    alignItems: 'flex-end',
-    paddingRight: Spacing.xl,
-    borderRadius: Radius.large,
+    width: ACTION_WIDTH,
   },
-  deleteIconContainer: {
+  deleteButton: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    borderRadius: Radius.large,
   },
   deleteText: {
     ...Typography.caption1,

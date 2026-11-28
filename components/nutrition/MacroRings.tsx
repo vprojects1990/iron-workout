@@ -33,6 +33,7 @@ function MacroRing({
   unit: string;
   bgColor: string;
 }) {
+  const colors = useColors();
   const progress = target > 0 ? Math.min(current / target, 1) : 0;
   const strokeDashoffset = CIRCUMFERENCE * (1 - progress);
 
@@ -65,8 +66,8 @@ function MacroRing({
       </Svg>
       <Text style={[styles.macroLabel, { color }]}>{label}</Text>
       <View style={styles.macroValues}>
-        <Text style={[styles.currentValue]}>{Math.round(current)}</Text>
-        <Text style={[styles.targetValue]}>/ {Math.round(target)} {unit}</Text>
+        <Text style={[styles.currentValue, { color: colors.text }]}>{Math.round(current)}</Text>
+        <Text style={[styles.targetValue, { color: colors.textTertiary }]}>/ {Math.round(target)} {unit}</Text>
       </View>
     </View>
   );
@@ -125,6 +126,5 @@ const styles = StyleSheet.create({
   },
   targetValue: {
     ...Typography.caption2,
-    opacity: 0.6,
   },
 });

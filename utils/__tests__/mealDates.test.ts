@@ -1,41 +1,13 @@
 import {
-  isWeekday,
   formatDateKey,
   isToday,
   isFutureDate,
   canLogMeal,
-  getWeekdaysOfWeek,
+  getDaysOfWeek,
   getDayLabel,
 } from '@/utils/mealDates';
 
 describe('mealDates', () => {
-  describe('isWeekday', () => {
-    it('returns true for Monday', () => {
-      // 2026-02-02 is a Monday
-      expect(isWeekday(new Date(2026, 1, 2))).toBe(true);
-    });
-
-    it('returns true for Friday', () => {
-      // 2026-02-06 is a Friday
-      expect(isWeekday(new Date(2026, 1, 6))).toBe(true);
-    });
-
-    it('returns false for Saturday', () => {
-      // 2026-02-07 is a Saturday
-      expect(isWeekday(new Date(2026, 1, 7))).toBe(false);
-    });
-
-    it('returns false for Sunday', () => {
-      // 2026-02-01 is a Sunday
-      expect(isWeekday(new Date(2026, 1, 1))).toBe(false);
-    });
-
-    it('returns true for Wednesday', () => {
-      // 2026-02-04 is a Wednesday
-      expect(isWeekday(new Date(2026, 1, 4))).toBe(true);
-    });
-  });
-
   describe('formatDateKey', () => {
     it('formats a date as YYYY-MM-DD', () => {
       expect(formatDateKey(new Date(2026, 1, 3))).toBe('2026-02-03');
@@ -107,31 +79,38 @@ describe('mealDates', () => {
       expect(canLogMeal(future)).toBe(false);
     });
 
-    it('returns false for a past Saturday', () => {
+    it('returns true for a past Saturday', () => {
       // 2026-01-31 is a Saturday
-      expect(canLogMeal(new Date(2026, 0, 31))).toBe(false);
+      expect(canLogMeal(new Date(2026, 0, 31))).toBe(true);
+    });
+
+    it('returns true for a past Sunday', () => {
+      // 2026-02-01 is a Sunday
+      expect(canLogMeal(new Date(2026, 1, 1))).toBe(true);
     });
   });
 
-  describe('getWeekdaysOfWeek', () => {
-    it('returns 5 dates for current week (offset 0)', () => {
-      const days = getWeekdaysOfWeek(0);
-      expect(days).toHaveLength(5);
+  describe('getDaysOfWeek', () => {
+    it('returns 7 dates for current week (offset 0)', () => {
+      const days = getDaysOfWeek(0);
+      expect(days).toHaveLength(7);
     });
 
-    it('returns Mon-Fri in order', () => {
-      const days = getWeekdaysOfWeek(0);
+    it('returns Mon-Sun in order', () => {
+      const days = getDaysOfWeek(0);
       // Monday = 1, Friday = 5
       expect(days[0].getDay()).toBe(1); // Monday
       expect(days[1].getDay()).toBe(2); // Tuesday
       expect(days[2].getDay()).toBe(3); // Wednesday
       expect(days[3].getDay()).toBe(4); // Thursday
       expect(days[4].getDay()).toBe(5); // Friday
+      expect(days[5].getDay()).toBe(6); // Saturday
+      expect(days[6].getDay()).toBe(0); // Sunday
     });
 
     it('returns previous week dates with offset -1', () => {
-      const thisWeek = getWeekdaysOfWeek(0);
-      const lastWeek = getWeekdaysOfWeek(-1);
+      const thisWeek = getDaysOfWeek(0);
+      const lastWeek = getDaysOfWeek(-1);
       // Last week's Monday should be 7 days before this week's Monday
       const diffMs = thisWeek[0].getTime() - lastWeek[0].getTime();
       const diffDays = diffMs / (1000 * 60 * 60 * 24);
@@ -139,7 +118,7 @@ describe('mealDates', () => {
     });
 
     it('returns consecutive dates within the week', () => {
-      const days = getWeekdaysOfWeek(0);
+      const days = getDaysOfWeek(0);
       for (let i = 1; i < days.length; i++) {
         const diffMs = days[i].getTime() - days[i - 1].getTime();
         const diffDays = diffMs / (1000 * 60 * 60 * 24);

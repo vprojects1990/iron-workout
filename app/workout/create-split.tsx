@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   StyleSheet,
   ScrollView,
@@ -9,7 +9,7 @@ import {
   Alert,
 } from 'react-native';
 import { Text, View, useColors } from '@/components/Themed';
-import { useRouter } from 'expo-router';
+import { useRouter, useNavigation } from 'expo-router';
 import { useWorkoutMutations } from '@/hooks/useWorkoutTemplates';
 
 import { Ionicons } from '@expo/vector-icons';
@@ -52,6 +52,26 @@ export default function CreateSplitScreen() {
   const [showExercisePicker, setShowExercisePicker] = useState(false);
 
   const [saving, setSaving] = useState(false);
+
+  // Unsaved-work guard: block swipe-to-dismiss and confirm Cancel once anything is entered
+  const navigation = useNavigation();
+  const isDirty =
+    splitName.trim().length > 0 || splitDescription.trim().length > 0 || workoutDays.length > 0;
+
+  useEffect(() => {
+    navigation.setOptions({ gestureEnabled: !isDirty });
+  }, [navigation, isDirty]);
+
+  const handleCancel = () => {
+    if (!isDirty) {
+      router.back();
+      return;
+    }
+    Alert.alert('Discard this split?', 'Everything you have entered will be lost.', [
+      { text: 'Keep Editing', style: 'cancel' },
+      { text: 'Discard', style: 'destructive', onPress: () => router.back() },
+    ]);
+  };
 
   // Navigation validation
   const canGoToStep2 = splitName.trim().length > 0;
@@ -164,7 +184,7 @@ export default function CreateSplitScreen() {
     if (currentStep === 1) {
       return (
         <>
-          <Pressable onPress={() => router.back()} style={styles.headerButton}>
+          <Pressable onPress={handleCancel} style={styles.headerButton}>
             <Text style={[styles.cancelText, { color: colors.error }]}>Cancel</Text>
           </Pressable>
           <Pressable

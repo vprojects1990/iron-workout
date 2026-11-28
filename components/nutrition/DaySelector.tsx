@@ -5,7 +5,7 @@ import { useColors } from '@/components/Themed';
 import { Typography } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
 import { haptics } from '@/utils/haptics';
-import { getWeekdaysOfWeek, formatDateKey, getDayLabel, isFutureDate, isToday, canLogMeal } from '@/utils/mealDates';
+import { getDaysOfWeek, formatDateKey, getDayLabel, isFutureDate, isToday, canLogMeal } from '@/utils/mealDates';
 import type { WeekDaySummary, AdherenceStatus } from '@/hooks/useMealTracking';
 
 interface DaySelectorProps {
@@ -32,9 +32,9 @@ export function DaySelector({
   weekSummary,
 }: DaySelectorProps) {
   const colors = useColors();
-  const weekdays = getWeekdaysOfWeek(weekOffset);
+  const days = getDaysOfWeek(weekOffset);
   const selectedKey = formatDateKey(selectedDate);
-  const nextWeekHasLoggableDay = getWeekdaysOfWeek(weekOffset + 1).some(canLogMeal);
+  const nextWeekHasLoggableDay = getDaysOfWeek(weekOffset + 1).some(canLogMeal);
 
   const handleDayPress = (date: Date) => {
     if (isFutureDate(date)) return;
@@ -47,12 +47,12 @@ export function DaySelector({
   return (
     <View style={styles.container}>
       <View style={styles.weekNav}>
-        <Pressable testID="week-prev" onPress={() => { haptics.tap(); onWeekChange(weekOffset - 1); }} accessibilityLabel="Previous week" accessibilityRole="button">
+        <Pressable testID="week-prev" onPress={() => { haptics.tap(); onWeekChange(weekOffset - 1); }} accessibilityLabel="Previous week" accessibilityRole="button" style={styles.navButton}>
           <Ionicons name="chevron-back" size={20} color={colors.text} />
         </Pressable>
 
         <View style={styles.daysRow}>
-          {weekdays.map((date, i) => {
+          {days.map((date, i) => {
             const key = formatDateKey(date);
             const isSelected = key === selectedKey;
             const future = isFutureDate(date);
@@ -101,6 +101,7 @@ export function DaySelector({
           disabled={!nextWeekHasLoggableDay}
           accessibilityLabel="Next week"
           accessibilityRole="button"
+          style={styles.navButton}
         >
           <Ionicons
             name="chevron-forward"
@@ -120,18 +121,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: Spacing.sm,
+    paddingHorizontal: Spacing.xs,
+  },
+  navButton: {
+    width: 32,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   daysRow: {
+    flex: 1,
     flexDirection: 'row',
-    gap: Spacing.sm,
+    gap: Spacing.xxs,
   },
   dayButton: {
+    flex: 1,
     alignItems: 'center',
     paddingVertical: Spacing.sm,
-    paddingHorizontal: Spacing.md,
     borderRadius: Radius.medium,
-    minWidth: 48,
+    minHeight: 44,
   },
   dayDisabled: {
     opacity: 0.4,

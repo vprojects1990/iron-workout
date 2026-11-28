@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import { StyleSheet, ScrollView, Pressable, Modal, View as RNView } from 'react-native';
 import { Text, View, useColors } from '@/components/Themed';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,7 +17,7 @@ import { SwipeableRow } from '@/components/ui/SwipeableRow';
 import { Typography } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
 import { haptics } from '@/utils/haptics';
-import { formatDateKey, getWeekdaysOfWeek, canLogMeal } from '@/utils/mealDates';
+import { formatDateKey, canLogMeal } from '@/utils/mealDates';
 import type { MealLog } from '@/db/schema';
 
 export default function NutritionScreen() {
@@ -25,14 +25,7 @@ export default function NutritionScreen() {
   const insets = useSafeAreaInsets();
 
   // Date state
-  const [selectedDate, setSelectedDate] = useState(() => {
-    const today = new Date();
-    // If weekend, default to last Friday
-    const day = today.getDay();
-    if (day === 0) today.setDate(today.getDate() - 2); // Sun → Fri
-    if (day === 6) today.setDate(today.getDate() - 1); // Sat → Fri
-    return today;
-  });
+  const [selectedDate, setSelectedDate] = useState(() => new Date());
   const [weekOffset, setWeekOffset] = useState(0);
 
   const dateKey = formatDateKey(selectedDate);
@@ -54,9 +47,16 @@ export default function NutritionScreen() {
   const [targetsFormVisible, setTargetsFormVisible] = useState(false);
   const [editingMeal, setEditingMeal] = useState<MealLog | null>(null);
 
-  // Refetch on screen focus
+  // Refetch on focus; if the day has rolled over since the tab was last open, jump to today
+  const lastTodayKey = useRef(formatDateKey(new Date()));
   useFocusEffect(
     useCallback(() => {
+      const todayKey = formatDateKey(new Date());
+      if (todayKey !== lastTodayKey.current) {
+        lastTodayKey.current = todayKey;
+        setSelectedDate(new Date());
+        setWeekOffset(0);
+      }
       refetch();
     }, [refetch])
   );
@@ -122,7 +122,7 @@ export default function NutritionScreen() {
         ) : (
           <RNView style={styles.mealList}>
             {meals.map((meal) => (
-              <SwipeableRow key={meal.id} onDelete={() => handleDeleteMeal(meal.id)}>
+              <SwipeableRow key={meal.id} onDelete={() => handleDeleteMeal(meal.id)} deleteLabel={`Delete ${meal.name}`}>
                 <MealCard meal={meal} onPress={() => handleEditMeal(meal)} />
               </SwipeableRow>
             ))}
