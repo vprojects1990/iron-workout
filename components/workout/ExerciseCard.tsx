@@ -5,6 +5,7 @@ import { Typography, TextStyles } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
 import { Ionicons } from '@expo/vector-icons';
 import { SetInput } from './SetInput';
+import { RestTimer } from './RestTimer';
 import type { WorkoutExercise } from '@/types';
 import { WeightUnit } from '@/hooks/useSettings';
 import { EQUIPMENT_LABELS } from '@/constants/Labels';
@@ -20,6 +21,13 @@ interface ExerciseCardProps {
   onRemoveSet: (setNumber: number) => void;
   onCompleteSet: (setNumber: number, reps: number, weight: number) => void;
   onOpenMenu: () => void;
+  /** The running rest, shown directly under the set it follows (only on that set's card). */
+  rest?: {
+    afterSetNumber: number;
+    seconds: number;
+    onAdjust: (deltaSeconds: number) => void;
+    onSkip: () => void;
+  };
 }
 
 export function ExerciseCard({
@@ -30,6 +38,7 @@ export function ExerciseCard({
   onRemoveSet,
   onCompleteSet,
   onOpenMenu,
+  rest,
 }: ExerciseCardProps) {
   const colors = useColors();
   const lastSet = exercise.sets[exercise.sets.length - 1];
@@ -66,13 +75,22 @@ export function ExerciseCard({
       </View>
 
       {exercise.sets.map((set, index) => (
-        <SetInput
-          key={set.setNumber}
-          set={set}
-          weightUnit={weightUnit}
-          previousSet={previousSets[index]}
-          onComplete={(reps, weight) => onCompleteSet(set.setNumber, reps, weight)}
-        />
+        <React.Fragment key={set.setNumber}>
+          <SetInput
+            set={set}
+            weightUnit={weightUnit}
+            previousSet={previousSets[index]}
+            onComplete={(reps, weight) => onCompleteSet(set.setNumber, reps, weight)}
+          />
+          {rest && rest.afterSetNumber === set.setNumber ? (
+            <RestTimer
+              seconds={rest.seconds}
+              afterSetNumber={rest.afterSetNumber}
+              onAdjust={rest.onAdjust}
+              onSkip={rest.onSkip}
+            />
+          ) : null}
+        </React.Fragment>
       ))}
 
       <View style={styles.footer}>

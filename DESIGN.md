@@ -272,7 +272,7 @@ The heart of the app, and the place logging speed is won or lost. The target spe
 - **Removing a set** is never a small red icon next to the set number.
 
 ### Rest Timer (signature)
-A compact countdown that never hides the workout: Space Mono digits in Effort Coral, with −15 s, +15 s and Skip controls. It plays a sound and a success haptic when rest ends.
+A compact countdown directly under the set just completed, so it reads as the rest before the next set. It's a flat fill-coloured row inside the exercise card: Space Mono digits in Effort Coral, with −15 s, +15 s and Skip controls (44 pt). It never floats over the workout. It plays a sound and a success haptic when rest ends, and a notification if the phone is locked.
 
 ### Badge
 A small 4 pt-cornered pill with 2/4 pt padding and SemiBold 11 pt text. It comes in primary, success, warning, error, teal and neutral (Fill) variants.

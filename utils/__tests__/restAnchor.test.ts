@@ -1,0 +1,51 @@
+import { resolveRestAnchor } from '../restAnchor';
+
+const exercises = [
+  {
+    id: 'bench-1',
+    sets: [
+      { id: 'set-1000-1-a', setNumber: 1, completed: true },
+      { id: 'set-3000-2-b', setNumber: 2, completed: true },
+      { id: 'pending-x', setNumber: 3, completed: false },
+    ],
+  },
+  {
+    id: 'row-1',
+    sets: [
+      { id: 'set-2000-1-c', setNumber: 1, completed: true },
+      { id: 'pending-y', setNumber: 2, completed: false },
+    ],
+  },
+];
+
+describe('resolveRestAnchor', () => {
+  it('keeps the remembered set while it is completed and on screen', () => {
+    expect(resolveRestAnchor(exercises, { exerciseInstanceId: 'row-1', setNumber: 1 })).toEqual({
+      exerciseInstanceId: 'row-1',
+      setNumber: 1,
+    });
+  });
+
+  it('falls back to the most recently completed set', () => {
+    expect(resolveRestAnchor(exercises, null)).toEqual({ exerciseInstanceId: 'bench-1', setNumber: 2 });
+    // remembered exercise was removed
+    expect(resolveRestAnchor(exercises, { exerciseInstanceId: 'gone', setNumber: 1 })).toEqual({
+      exerciseInstanceId: 'bench-1',
+      setNumber: 2,
+    });
+    // remembered set isn't completed
+    expect(resolveRestAnchor(exercises, { exerciseInstanceId: 'bench-1', setNumber: 3 })).toEqual({
+      exerciseInstanceId: 'bench-1',
+      setNumber: 2,
+    });
+  });
+
+  it('copes with set ids that have no timestamp (first one wins)', () => {
+    const odd = [{ id: 'x', sets: [{ id: 'legacy-a', setNumber: 1, completed: true }, { id: 'legacy-b', setNumber: 2, completed: true }] }];
+    expect(resolveRestAnchor(odd, null)).toEqual({ exerciseInstanceId: 'x', setNumber: 1 });
+  });
+
+  it('is null when nothing is completed', () => {
+    expect(resolveRestAnchor([{ id: 'a', sets: [{ id: 'pending', setNumber: 1, completed: false }] }], null)).toBeNull();
+  });
+});
