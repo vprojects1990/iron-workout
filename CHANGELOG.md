@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.1] - 2026-11-29
+
+### Fixed
+- 1.10.0 crashed on launch on the iPhone ("Cannot find native module 'ExpoPushTokenManager'"). The build was missing expo-notifications' native code: `expo prebuild` only runs `pod install` when it thinks dependencies changed, and an earlier `prebuild --no-install` had marked the new package as handled. The app code is unchanged
+
+### Changed
+- `npm run ios:phone` always runs `pod install` (with a UTF-8 locale) after prebuild, then `scripts/check-ios-pods.js` stops the build if any package with iOS native code (Expo modules and React Native libraries, from autolinking) is missing from `ios/Podfile.lock`
+- `npm run ios:phone` also finds an iPhone connected over the network, which `xctrace` can list as offline
+
 ## [1.10.0] - 2026-11-28
 
 ### Added

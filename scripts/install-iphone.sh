@@ -30,6 +30,12 @@ if [ -z "${DEVICE_ID:-}" ]; then
     | grep -vi 'mac' \
     | grep -oE '\(([0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}|[0-9a-fA-F]{40})\)$' | tr -d '()' | head -1 || true)
 fi
+# xctrace can list a phone connected over the network as offline while devicectl can reach it
+if [ -z "${DEVICE_ID:-}" ]; then
+  DEVICE_ID=$(xcrun devicectl list devices 2>/dev/null \
+    | grep -E 'iPhone[0-9,]+\) +physical' | grep -wE 'available|connected' \
+    | grep -oE '[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}' | head -1 || true)
+fi
 if [ -z "${DEVICE_ID:-}" ]; then
   echo "No iPhone found. Plug it in, unlock it and tap Trust." >&2
   exit 1
@@ -45,6 +51,15 @@ if grep -q "aps-environment" ios/IronWorkout/IronWorkout.entitlements 2>/dev/nul
   echo "  Check plugins/withoutPushEntitlement.js still runs after expo-notifications in app.config.ts." >&2
   exit 1
 fi
+
+# Always install pods: prebuild skips `pod install` when it thinks nothing changed, which once
+# left expo-notifications out of the build (the app crashed at launch).
+echo "→ Installing native modules (pod install)"
+# CocoaPods needs a UTF-8 locale (expo prebuild sets this itself when it runs pod install)
+(cd ios && LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 pod install)
+
+echo "→ Checking every native module is in the build"
+node scripts/check-ios-pods.js
 
 echo "→ Building Release for $DEVICE_ID (team $TEAM_ID)"
 xcodebuild -workspace ios/IronWorkout.xcworkspace -scheme IronWorkout -configuration Release \
