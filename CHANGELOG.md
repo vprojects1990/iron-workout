@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.0] - 2026-11-29
+
+### Changed
+- The rest timer now sits directly under the set you just completed, inside its exercise card, instead of floating at the bottom of the screen, so it's clear the rest is between that set and the next. Completing another set moves it there; Skip or the end of rest closes it. −15, +15 and Skip work as before, as do the end-of-rest sound, haptic and lock-screen notification
+- Removing an exercise during its rest also ends that rest
+- If the workout screen is closed and reopened during rest, the timer shows under the most recently completed set
+
+### Removed
+- The floating rest bar (`RestBar`), replaced by the inline `RestTimer`
+
 ## [1.10.1] - 2026-11-29
 
 ### Fixed

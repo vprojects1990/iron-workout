@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, View, useColors } from '@/components/Themed';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTemplateExercises } from '@/hooks/useWorkoutTemplates';
-import { ExercisePickerModal, ExerciseCard, RestBar } from '@/components/workout';
+import { ExercisePickerModal, ExerciseCard } from '@/components/workout';
 import { useSettings, convertToKg, convertWeight, WeightUnit } from '@/hooks/useSettings';
 import { useActiveWorkoutContext, WorkoutExercise } from '@/contexts/ActiveWorkoutContext';
 import { Ionicons } from '@expo/vector-icons';
@@ -23,6 +23,7 @@ import { loadExercisePreferencesSafe, saveExercisePreference, toExerciseSettings
 import { startingSetCount } from '@/utils/templateTargets';
 import { detectPR, e1rm, roundHalf, type Bests, type PRKind } from '@/utils/records';
 import { PRCelebration } from '@/components/animations/PRCelebration';
+import { resolveRestAnchor, type RestAnchor } from '@/utils/restAnchor';
 
 /** Route id used by "Start Empty Workout": a session with no template. */
 const EMPTY_WORKOUT_ID = 'empty';
@@ -74,6 +75,8 @@ export default function ActiveWorkoutScreen() {
   const [showExercisePicker, setShowExercisePicker] = useState(false);
   const [activeExerciseMenu, setActiveExerciseMenu] = useState<string | null>(null);
   const [initialized, setInitialized] = useState(false);
+  // Which set the running rest follows: the timer shows directly under it
+  const [restAnchor, setRestAnchor] = useState<RestAnchor | null>(null);
   const [previousBests, setPreviousBests] = useState<Map<string, Bests> | null>(null);
   const [celebration, setCelebration] = useState<{
     /** Each PR mounts its own card, so it gets its own haptic, announcement and timer. */
@@ -265,6 +268,13 @@ export default function ActiveWorkoutScreen() {
           onPress: () => {
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
             setActiveExerciseMenu(null);
+            // The rest is shown under this exercise's set: don't leave it running with nowhere to show.
+            // Check where the timer actually is (it may be on the fallback set).
+            const shown = resolveRestAnchor(activeWorkout?.exercises ?? [], restAnchor);
+            if (shown?.exerciseInstanceId === exerciseId) {
+              dismissRestTimer();
+              setRestAnchor(null);
+            }
             contextRemoveExercise(exerciseId);
           },
         },
@@ -298,6 +308,7 @@ export default function ActiveWorkoutScreen() {
     if (!pr) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     try {
       await contextCompleteSet(exercise.id, setNumber, reps, weightKg, rest);
+      setRestAnchor({ exerciseInstanceId: exercise.id, setNumber });
       startRestTimer(rest);
       if (pr && previous) {
         setCelebration({
@@ -384,8 +395,12 @@ export default function ActiveWorkoutScreen() {
     );
   }
 
-  const showRestBar = restSeconds !== null && restSeconds > 0;
-  const restBarSpace = showRestBar ? 88 : 0;
+  const resting = restSeconds !== null && restSeconds > 0;
+  const shownAnchor = resting ? resolveRestAnchor(activeWorkout.exercises, restAnchor) : null;
+  const skipRest = () => {
+    dismissRestTimer();
+    setRestAnchor(null);
+  };
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -403,7 +418,7 @@ export default function ActiveWorkoutScreen() {
       <KeyboardAvoidingView behavior="padding" style={styles.flex} keyboardVerticalOffset={80}>
         <ScrollView
           style={styles.flex}
-          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + restBarSpace + Spacing.xxl }]}
+          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.xxl }]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
         >
@@ -429,6 +444,11 @@ export default function ActiveWorkoutScreen() {
               }}
               onCompleteSet={(setNumber, reps, weight) => void handleCompleteSet(exercise, setNumber, reps, weight)}
               onOpenMenu={() => setActiveExerciseMenu(exercise.id)}
+              rest={
+                shownAnchor && shownAnchor.exerciseInstanceId === exercise.id && restSeconds !== null
+                  ? { afterSetNumber: shownAnchor.setNumber, seconds: restSeconds, onAdjust: adjustRestTimer, onSkip: skipRest }
+                  : undefined
+              }
             />
           ))}
 
@@ -445,15 +465,6 @@ export default function ActiveWorkoutScreen() {
           )}
         </ScrollView>
       </KeyboardAvoidingView>
-
-      {showRestBar && (
-        <RestBar
-          seconds={restSeconds}
-          onAdjust={adjustRestTimer}
-          onSkip={dismissRestTimer}
-          bottomInset={insets.bottom}
-        />
-      )}
 
       {celebration ? (
         <PRCelebration
