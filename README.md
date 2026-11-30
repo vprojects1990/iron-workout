@@ -1,61 +1,85 @@
 # Iron Workout
 
-A workout and nutrition tracker for iPhone and Android. Plan your split, log each set as you lift, and log what you eat, all in one app that keeps your data on your phone.
+A private training and nutrition log for one person's iPhone. Plan a weekly split, log every set at the gym in a few taps, see which lifts are moving, and log what you eat. Everything stays on the phone.
 
 [![MIT License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ---
 
-## What is Iron Workout?
+## Why it exists
 
-Iron Workout is a personal fitness companion that lives on your phone. It helps you stick to a training plan, see your progress over time, and stay on top of your nutrition, without the clutter and subscriptions you find in most fitness apps.
+Iron Workout is built for my own training, not for the App Store. Most workout apps want an account, a subscription and your data in their cloud, and they bury the one thing that matters at the gym: logging a set quickly between lifts.
 
-Everything you record stays on your device. No accounts, no cloud sync, no ads.
+So the rules are simple:
 
----
-
-## What can it do?
-
-### Plan your training
-- **Workout splits**: group your routine into a plan that suits you (Push/Pull/Legs, Upper/Lower, Full Body, anything you like).
-- **Custom templates**: build your own workouts and assign them to specific days of the week so you always know what's on for today.
-- **205 exercises built in**: organised by muscle group and equipment, so you can pick something quickly without searching the web.
-- **Your own exercises**: missing one? Create it from the exercise picker with a name, muscle and equipment, and it's ready to use straight away.
-
-### Track your workouts as you train
-- **Live session timer**: starts automatically when you begin a workout.
-- **Set logging**: tap to record reps and weight as you go.
-- **Rest timer**: counts down between sets with a sound when it's time to lift again, and a notification if the phone is locked.
-- **Personal records**: a celebration when a set beats your heaviest weight or your best estimated 1-rep max for that exercise (once per exercise per workout). History marks PR sessions too.
-
-### See your progress
-- **Workout history**: every session you've completed, with duration and stats. Mistyped a weight? Fix the sets of any past workout.
-- **Insights**: see which exercises are progressing, holding or stalled. Tap one for a chart of its estimated 1RM or heaviest set over time, and every session you've done.
-
-### Track your nutrition
-- **Meal logging**: record meals with calories, protein, carbs, fat, and a photo.
-- **Food search**: look up foods in the official USDA database and let the app fill in the macros for you.
-- **Weekly overview**: a Mon-Sun view that shows how well you're hitting your daily targets.
-
-### Make it yours
-- **Light & dark mode**: follows your phone's settings automatically.
-- **Kg or lbs**: pick whichever you prefer.
-- **Configurable rest periods** and other small tweaks in Settings.
-- **Error log**: if anything goes wrong it's saved on your phone, under Settings → Error Log, where you can share or clear it.
+1. **Logging comes first.** The fewest taps from "set done" to "set saved".
+2. **Readable at arm's length.** The phone is usually on a bench, mid-set.
+3. **The log is the product.** Charts and PRs are a bonus and never get in the way.
+4. **Private and local.** No accounts, no cloud sync, no ads, no tracking.
 
 ---
 
-## Tech stack (in brief)
+## How it works
 
-Iron Workout is a mobile app built with **React Native** and **Expo**, the same toolkit used by many popular apps to run on both iPhone and Android from a single codebase. Your data is stored locally on your phone using **SQLite**, a small, reliable database that's been around for decades and is used inside countless apps you already use every day.
+The app follows the week of training: plan it, train it, then look back at it.
 
-That's the gist. The rest is implementation detail.
+### 1. Plan: splits, templates and targets
+- A **split** is your weekly plan (for example Upper / Lower / Upper / Lower). It holds **templates**, one per workout day, and each template is assigned to a weekday.
+- Each exercise in a template has a **target**, such as 3 × 8–12 (sets and a rep range). New exercises start at 3 × 8–12; tap the target to change it.
+- Pick from **205 built-in exercises** grouped by muscle and equipment. If one is missing, type its name in the picker and choose **Create**: give it a muscle and equipment and it's added straight away.
+
+### 2. Train: log as you lift
+- The Workout tab suggests **today's template**. Start it, pick another, or start an empty workout.
+- Each exercise opens with its target number of sets, and **last session's weight and reps** show beside each set so you know what to beat.
+- Enter weight and reps and tap to complete the set. The **rest timer appears directly under that set**, so it reads as the rest before the next one. Use −15, +15 or Skip to adjust it. When rest ends you get a sound and a haptic, or a **"Rest over" notification** if the phone is locked.
+- Rest time and kg/lbs can be set per exercise from its menu. The app remembers them for next time.
+- Beat your heaviest weight or your best **estimated 1-rep max** (Epley formula) and a **New PR** card appears, once per exercise per workout.
+- A workout in progress survives the app being closed. Reopen it and carry on.
+
+### 3. Review: history and insights
+- **History** lists every finished workout with its duration, exercises, sets and PR tags. Typed a weight wrong? **Edit Sets** fixes the weight or reps, deletes a set, or adds one you forgot to log.
+- **Insights** groups your exercises by muscle and marks each one as progressing, holding or stalled, so you can see where to push.
+- Tap an exercise to open its own screen: a chart of estimated 1RM or heaviest set per session (PR sessions marked), your bests, and every session's sets.
+
+### 4. Nutrition
+- Log meals with calories, protein, carbs, fat and a photo, for today or any earlier day.
+- **Food search** uses the USDA FoodData Central database: pick a food, enter the weight, and the macros are filled in.
+- Set daily calorie and macro targets, and a **Mon-Sun overview** shows each day against them.
+
+### Settings
+- kg or lbs, and the default rest time.
+- Light and dark mode follow the phone.
+- **Export and restore** a JSON backup of everything except meal photos.
+- **Error log**: anything that goes wrong is saved on the phone (Settings → Error Log), where you can read, share or clear it.
+- The installed version and build date are shown at the bottom.
+
+---
+
+## Your data
+
+All data lives in a SQLite database inside the app on the phone. Nothing is sent anywhere, apart from USDA food searches, which send only the search text.
+
+Because the app isn't from the App Store, **deleting it deletes your data**. Export a backup to Files or iCloud Drive from time to time.
+
+---
+
+## Tech stack
+
+| Area | What it uses |
+|---|---|
+| App | React Native 0.81 with Expo SDK 54, TypeScript, expo-router |
+| Storage | SQLite (expo-sqlite) through Drizzle ORM |
+| UI | Reanimated, react-native-gesture-handler, FlashList, react-native-svg for charts |
+| Alerts | expo-notifications (local notifications only), expo-av for the rest sound, expo-haptics |
+| Tests | Jest and React Native Testing Library |
+
+The design rules (colour, type, spacing, motion) are in [DESIGN.md](DESIGN.md). The product brief is in [PRODUCT.md](PRODUCT.md), and every release is listed in [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
 ## Getting the app
 
-Iron Workout is a personal app and isn't distributed through the App Store. It's installed on the owner's iPhone straight from a Mac with a free Apple ID; see [Install on your iPhone](#install-on-your-iphone-free-apple-id) below.
+It isn't on the App Store. It's installed on my iPhone straight from a Mac with a free Apple ID. See [Install on your iPhone](#install-on-your-iphone-free-apple-id) below.
 
 ---
 
@@ -66,8 +90,7 @@ Iron Workout is a personal app and isn't distributed through the App Store. It's
 
 ### Prerequisites
 - [Node.js](https://nodejs.org/) v18+
-- [Expo CLI](https://docs.expo.dev/get-started/installation/)
-- [Expo Go](https://expo.dev/client) on your phone
+- [Expo Go](https://expo.dev/client) on your phone, or Xcode with an iOS Simulator
 
 ### Setup
 ```bash
@@ -77,7 +100,7 @@ npm install
 npm start
 ```
 
-Scan the QR code with Expo Go (Android) or the Camera app (iOS).
+Scan the QR code with the Camera app (iOS) or Expo Go (Android). Run the tests with `npm test`.
 
 ### Optional: USDA food search
 Get a free API key at [fdc.nal.usda.gov](https://fdc.nal.usda.gov/api-key-signup.html) and set:
@@ -98,23 +121,23 @@ A Release build includes the app's code, so the app runs on its own without the 
 ```bash
 npm run ios:phone   # scripts/install-iphone.sh
 ```
-Plug the iPhone in and unlock it first. The script finds your signing team (from your valid Apple Development certificate) and the connected iPhone by itself; set `TEAM_ID=` or `DEVICE_ID=` to override either. It then builds a Release copy with Xcode and installs it. The first time only, on the phone go to Settings → General → VPN & Device Management → your Apple ID → **Trust**.
+Plug the iPhone in (or have it on the same network) and unlock it first. The script:
+1. finds your signing team (from your valid Apple Development certificate) and the iPhone; set `TEAM_ID=` or `DEVICE_ID=` to override either;
+2. generates the iOS project and always runs `pod install`;
+3. checks every package with native code made it into the build (`scripts/check-ios-pods.js`), so a missing module can't crash the app at launch;
+4. builds a Release copy with Xcode, installs it, and prints the date it stops opening.
 
-- Apple stops free builds after **7 days**, sometimes sooner if Xcode reused a signing profile made earlier. The script prints the exact date at the end, and Settings shows the version and build date at the bottom. When the app won't open, connect the phone and run `npm run ios:phone` again. Your data is kept.
-- **Never delete the app from the phone.** Deleting it erases all its data. From time to time, export a backup (Settings → Export) to Files or iCloud Drive.
+The first time only, on the phone go to Settings → General → VPN & Device Management → your Apple ID → **Trust**.
+
+- Apple stops free builds after **7 days**, sometimes sooner if Xcode reused a signing profile made earlier. The script prints the exact date, and Settings shows the version and build date at the bottom. When the app won't open, connect the phone and run `npm run ios:phone` again. Your data is kept.
+- **Never delete the app from the phone.** Deleting it erases all its data.
+- Free accounts can't sign push notifications. `plugins/withoutPushEntitlement.js` removes the push entitlement so the build still signs; the rest alert is a local notification and doesn't need it.
 - The bundle ID is `com.vprojects1990.ironworkout`. Free accounts need a bundle ID that no one else has registered. Reinstall with the same Apple ID and bundle ID so the app keeps its data.
 - If the certificate shows as invalid (`security find-identity -v -p codesigning` lists 0 valid identities), the Mac is missing Apple's WWDR G3 intermediate certificate. Install `AppleWWDRCAG3.cer` from apple.com/certificateauthority.
 - Free accounts allow at most 3 sideloaded apps on a device and 10 new app IDs per week.
 
-### Production builds
-```bash
-npm install -g eas-cli
-eas build --platform ios
-eas build --platform android
-```
-
 ### Architecture
-For a deeper dive into the codebase, see [docs/CODEMAPS/](docs/CODEMAPS/INDEX.md) and [CLAUDE.md](CLAUDE.md) for the development workflow.
+For a deeper dive into the codebase, see [docs/CODEMAPS/](docs/CODEMAPS/INDEX.md), and [CLAUDE.md](CLAUDE.md) for the development workflow.
 
 </details>
 
@@ -127,6 +150,6 @@ MIT. See [LICENSE](LICENSE).
 ## Acknowledgments
 
 - Timer sound from [Mixkit](https://mixkit.co/)
-- Typography: [DM Sans](https://fonts.google.com/specimen/DM+Sans)
+- Typography: [DM Sans](https://fonts.google.com/specimen/DM+Sans) and [Space Mono](https://fonts.google.com/specimen/Space+Mono)
 - Icons: [@expo/vector-icons](https://icons.expo.fyi/)
 - Food data: [USDA FoodData Central](https://fdc.nal.usda.gov/)
