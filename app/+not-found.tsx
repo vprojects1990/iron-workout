@@ -2,6 +2,7 @@ import { Stack, useRouter } from 'expo-router';
 import { StyleSheet, Pressable } from 'react-native';
 
 import { Text, View, useColors } from '@/components/Themed';
+import { Spacing } from '@/constants/Spacing';
 
 export default function NotFoundScreen() {
   const router = useRouter();
@@ -26,7 +27,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 20,
+    padding: Spacing.lg,
   },
   title: {
     fontSize: 20,

@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, padding: Spacing.lg, minHeight: 56 },
   cardTitleBlock: { flex: 1 },
   cardTitle: { ...Typography.headline },
-  cardMeta: { ...Typography.footnote, marginTop: 2, fontVariant: ['tabular-nums'] },
+  cardMeta: { ...Typography.footnote, marginTop: Spacing.xxs, fontVariant: ['tabular-nums'] },
   details: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.xs },
   detailsLoading: { marginVertical: Spacing.md },
   exercise: { paddingVertical: Spacing.md },

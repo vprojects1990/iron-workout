@@ -45,7 +45,7 @@ export function MealCard({ meal, onPress }: MealCardProps) {
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
-    padding: Spacing.md,
+    padding: Spacing.lg,
     borderRadius: Radius.large,
     alignItems: 'center',
   },

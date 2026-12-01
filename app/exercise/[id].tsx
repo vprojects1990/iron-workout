@@ -160,7 +160,7 @@ export default function ExerciseHistoryScreen() {
 const styles = StyleSheet.create({
   content: {
     padding: Spacing.lg,
-    paddingBottom: Spacing.section,
+    paddingBottom: Spacing.xxxl,
     gap: Spacing.lg,
   },
   loading: {

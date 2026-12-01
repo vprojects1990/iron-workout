@@ -214,6 +214,20 @@ export const TextStyles = {
     fontWeight: fontWeights.medium,
     fontVariant: ['tabular-nums'],
   } as TextStyle,
+  numericMedium: {
+    fontSize: 20,
+    lineHeight: 25,
+    fontFamily: FontFamilies.mono,
+    fontWeight: fontWeights.medium,
+    fontVariant: ['tabular-nums'],
+  } as TextStyle,
+  numericLarge: {
+    fontSize: 32,
+    lineHeight: 40,
+    fontFamily: FontFamilies.mono,
+    fontWeight: fontWeights.medium,
+    fontVariant: ['tabular-nums'],
+  } as TextStyle,
   numericSmall: {
     fontSize: 16,
     lineHeight: 20,

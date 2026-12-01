@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.12.3] - 2026-12-01
+
+### Changed
+- Spacing and text sizes are now consistent across the app. Every screen keeps a 16 pt edge (Edit Workout was 20 pt), meal cards use the same 16 pt inner padding as other cards, the space below the last item is the same on each screen, and stray text sizes now come from the app's type scale
+- Nutrition: the Weekly Overview days are separated by hairlines, the same as History, and the empty macro rings are now visible in light mode
+- Workout tab: the week strip fits inside the screen edge (the Sunday dot used to run past it), with space between the dots. Past days without a workout are solid grey and days still to come are outlines, in both light and dark mode
+- Nutrition: the + button sits 16 pt above the tab bar (it was about 50 pt), and the list scrolls far enough that the last day is never hidden under it
+- The Start Workout button's corners are one step smaller than its card's, so the curves sit evenly
+- With very large text sizes, set numbers, weights, reps and the day pickers stop growing at 1.3× so they don't clip in their columns. Other text still scales
+- The error screen's card uses a hairline border instead of a shadow, in line with the rest of the app
+
 ## [1.12.2] - 2026-12-01
 
 ### Changed

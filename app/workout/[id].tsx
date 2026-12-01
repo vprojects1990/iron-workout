@@ -613,7 +613,7 @@ const styles = StyleSheet.create({
   headerAction: { ...Typography.body },
   headerCenter: { flex: 1, alignItems: 'center' },
   headerTitle: { ...Typography.headline },
-  headerTimer: { ...TextStyles.numericSmall, marginTop: 2 },
+  headerTimer: { ...TextStyles.numericSmall, marginTop: Spacing.xxs },
   content: {
     padding: Spacing.lg,
     gap: Spacing.md,
@@ -634,7 +634,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.xl,
   },
   completeTitle: { ...Typography.title1 },
-  completeTime: { ...TextStyles.numericInput, fontSize: 32, lineHeight: 40, marginTop: Spacing.sm },
+  completeTime: { ...TextStyles.numericLarge, marginTop: Spacing.sm },
   completeStats: { ...Typography.subhead, marginTop: Spacing.xs },
   nextBlock: { marginTop: Spacing.xl, alignItems: 'center', gap: Spacing.xxs },
   nextText: { ...Typography.body, textAlign: 'center' },

@@ -1,7 +1,8 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, useColors } from '@/components/Themed';
-import { Spacing, Radius } from '@/constants/Spacing';
+import { Spacing, Radius, Layout } from '@/constants/Spacing';
+import { Typography } from '@/constants/Typography';
 
 interface WeekCalendarProps {
   workoutDays: number[]; // Array of day indices (0 = Monday, 6 = Sunday) that had workouts
@@ -26,6 +27,7 @@ export function WeekCalendar({ workoutDays }: WeekCalendarProps) {
         return (
           <View key={index} style={styles.dayContainer}>
             <Text
+              maxFontSizeMultiplier={Layout.maxNumericFontScale}
               style={[
                 styles.dayLabel,
                 { color: isToday ? colors.text : colors.textTertiary },
@@ -38,12 +40,9 @@ export function WeekCalendar({ workoutDays }: WeekCalendarProps) {
               style={[
                 styles.dot,
                 {
-                  backgroundColor: hasWorkout
-                    ? colors.success
-                    : isPast
-                    ? colors.fillTertiary
-                    : colors.fillQuaternary,
+                  backgroundColor: hasWorkout ? colors.success : isPast ? colors.separatorOpaque : 'transparent',
                 },
+                !hasWorkout && !isPast && !isToday && { borderWidth: 1.5, borderColor: colors.separatorOpaque },
                 isToday && styles.todayDot,
                 isToday && !hasWorkout && { borderColor: colors.tint, borderWidth: 2 },
               ]}
@@ -71,29 +70,28 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   dayLabel: {
-    fontSize: 11,
+    ...Typography.caption2,
     fontWeight: '600',
-    letterSpacing: 0.3,
   },
   todayLabel: {
     fontWeight: '700',
   },
   dot: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
   todayDot: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
   },
   dotInner: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
   },
 });
 

@@ -1,5 +1,44 @@
 [
   {
+    "version": "1.12.3",
+    "date": "2026-12-01",
+    "groups": [
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "Spacing and text sizes are now consistent across the app. Every screen keeps a 16 pt edge (Edit Workout was 20 pt), meal cards use the same 16 pt inner padding as other cards, the space below the last item is the same on each screen, and stray text sizes now come from the app's type scale",
+            "sub": []
+          },
+          {
+            "text": "Nutrition: the Weekly Overview days are separated by hairlines, the same as History, and the empty macro rings are now visible in light mode",
+            "sub": []
+          },
+          {
+            "text": "Workout tab: the week strip fits inside the screen edge (the Sunday dot used to run past it), with space between the dots. Past days without a workout are solid grey and days still to come are outlines, in both light and dark mode",
+            "sub": []
+          },
+          {
+            "text": "Nutrition: the + button sits 16 pt above the tab bar (it was about 50 pt), and the list scrolls far enough that the last day is never hidden under it",
+            "sub": []
+          },
+          {
+            "text": "The Start Workout button's corners are one step smaller than its card's, so the curves sit evenly",
+            "sub": []
+          },
+          {
+            "text": "With very large text sizes, set numbers, weights, reps and the day pickers stop growing at 1.3× so they don't clip in their columns. Other text still scales",
+            "sub": []
+          },
+          {
+            "text": "The error screen's card uses a hairline border instead of a shadow, in line with the rest of the app",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.12.2",
     "date": "2026-12-01",
     "groups": [

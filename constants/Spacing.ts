@@ -37,6 +37,8 @@ export const Radius = {
   full: 9999,
 };
 
+const FAB_SIZE = 56;
+
 // Common layout values
 export const Layout = {
   // Screen padding
@@ -69,6 +71,17 @@ export const Layout = {
   buttonHeight: 50,
   buttonHeightSmall: 36,
   buttonHeightLarge: 56,
+
+  // Floating action button and the scroll space that keeps content clear of it
+  fabSize: FAB_SIZE,
+  fabClearance: FAB_SIZE + Spacing.lg * 2,
+
+  // Week strip: six 24 pt dots, today's 28 pt dot and the row's 4 pt side padding
+  weekCalendarMinWidth: 6 * 24 + 28 + Spacing.xs * 2,
+
+  // Set row: set-number column and the largest text scale for fixed-width numbers
+  setNumberColumn: 28,
+  maxNumericFontScale: 1.3,
 
   // Icon sizes
   iconSizeSmall: 16,
