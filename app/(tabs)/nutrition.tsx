@@ -15,7 +15,7 @@ import { MacroTargetsForm } from '@/components/nutrition/MacroTargetsForm';
 import { NutritionEmptyState } from '@/components/nutrition/NutritionEmptyState';
 import { SwipeableRow } from '@/components/ui/SwipeableRow';
 import { Typography } from '@/constants/Typography';
-import { Spacing, Radius } from '@/constants/Spacing';
+import { Spacing, Radius, Layout } from '@/constants/Spacing';
 import { haptics } from '@/utils/haptics';
 import { formatDateKey, canLogMeal } from '@/utils/mealDates';
 import type { MealLog } from '@/db/schema';
@@ -139,8 +139,11 @@ export default function NutritionScreen() {
         {weekSummary.length > 0 && (
           <RNView style={[styles.weeklyCard, { backgroundColor: colors.card }]}>
             <Text style={[styles.weeklyTitle, { color: colors.text }]}>Weekly Overview</Text>
-            {weekSummary.map((day) => (
-              <RNView key={day.date} style={styles.weeklyRow}>
+            {weekSummary.map((day, index) => (
+              <RNView
+                key={day.date}
+                style={[styles.weeklyRow, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator }]}
+              >
                 <Text style={[styles.weeklyDay, { color: colors.textSecondary }]}>
                   {new Date(day.date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short' })}
                 </Text>
@@ -177,7 +180,7 @@ export default function NutritionScreen() {
           onPress={handleAddMeal}
           accessibilityLabel="Add meal"
           accessibilityRole="button"
-          style={[styles.fab, { backgroundColor: colors.buttonPrimary, bottom: insets.bottom + Spacing.lg }]}
+          style={[styles.fab, { backgroundColor: colors.buttonPrimary, bottom: Spacing.lg }]}
         >
           <Ionicons name="add" size={28} color="#FFF" />
         </Pressable>
@@ -241,7 +244,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: Spacing.lg,
-    paddingBottom: 100,
+    paddingBottom: Layout.fabClearance,
   },
   mealList: {
     gap: Spacing.sm,
@@ -258,6 +261,7 @@ const styles = StyleSheet.create({
   weeklyRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    minHeight: Layout.listItemMinHeight,
     paddingVertical: Spacing.sm,
   },
   weeklyDay: {
@@ -279,9 +283,9 @@ const styles = StyleSheet.create({
   fab: {
     position: 'absolute',
     right: Spacing.lg,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: Layout.fabSize,
+    height: Layout.fabSize,
+    borderRadius: Layout.fabSize / 2,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',

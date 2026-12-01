@@ -3,7 +3,7 @@ import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/components/Themed';
 import { Typography } from '@/constants/Typography';
-import { Spacing, Radius } from '@/constants/Spacing';
+import { Spacing, Radius, Layout } from '@/constants/Spacing';
 import { haptics } from '@/utils/haptics';
 import { getDaysOfWeek, formatDateKey, getDayLabel, isFutureDate, isToday, canLogMeal } from '@/utils/mealDates';
 import type { WeekDaySummary, AdherenceStatus } from '@/hooks/useMealTracking';
@@ -73,13 +73,13 @@ export function DaySelector({
                   future && styles.dayDisabled,
                 ]}
               >
-                <Text style={[
+                <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[
                   styles.dayLabel,
                   { color: isSelected ? '#FFF' : future ? colors.textTertiary : colors.textSecondary },
                 ]}>
                   {getDayLabel(date)}
                 </Text>
-                <Text style={[
+                <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[
                   styles.dayNumber,
                   { color: isSelected ? '#FFF' : future ? colors.textTertiary : colors.text },
                   today && !isSelected && { color: colors.tint },
@@ -155,6 +155,6 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    marginTop: 4,
+    marginTop: Spacing.xs,
   },
 });

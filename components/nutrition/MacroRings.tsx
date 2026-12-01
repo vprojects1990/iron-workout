@@ -93,7 +93,7 @@ export function MacroRings({ totals, targets }: MacroRingsProps) {
           color={color}
           label={label}
           unit={unit}
-          bgColor={colors.fillTertiary}
+          bgColor={colors.separatorOpaque}
         />
       ))}
     </View>

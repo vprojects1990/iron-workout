@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, View, Pressable } from 'react-native';
 import { Text, useColors } from '@/components/Themed';
 import { Typography, TextStyles } from '@/constants/Typography';
-import { Spacing, Radius } from '@/constants/Spacing';
+import { Spacing, Radius, Layout } from '@/constants/Spacing';
 import { Ionicons } from '@expo/vector-icons';
 import { SetInput } from './SetInput';
 import { RestTimer } from './RestTimer';
@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
   },
   meta: {
     ...Typography.footnote,
-    marginTop: 2,
+    marginTop: Spacing.xxs,
   },
   menuButton: {
     width: 44,
@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
     ...TextStyles.statLabel,
     textAlign: 'center',
   },
-  setColumn: { width: 28 },
+  setColumn: { width: Layout.setNumberColumn },
   flexColumn: { flex: 1 },
   actionColumn: { width: 44 },
   swipeRow: {

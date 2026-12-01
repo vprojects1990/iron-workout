@@ -101,7 +101,7 @@ function ErrorFallback({
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.content, { backgroundColor: colors.card }]}>
+      <View style={[styles.content, { backgroundColor: colors.card, borderColor: colors.separator }]}>
         <View style={[styles.iconContainer, { backgroundColor: colors.error + '15' }]}>
           <Ionicons name="alert-circle" size={48} color={colors.error} />
         </View>
@@ -155,11 +155,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: Spacing.xxl,
     borderRadius: Radius.large,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   iconContainer: {
     width: 80,

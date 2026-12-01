@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, useColors } from '@/components/Themed';
 import { Typography } from '@/constants/Typography';
-import { Spacing } from '@/constants/Spacing';
+import { Spacing, Layout } from '@/constants/Spacing';
 import { WeekCalendar } from './WeekCalendar';
 
 interface WeekStripProps {
@@ -21,7 +21,7 @@ export function WeekStrip({ workoutCount, plannedPerWeek, workoutDays }: WeekStr
 
   return (
     <View style={styles.row} accessible accessibilityLabel={summary}>
-      <Text style={[styles.summary, { color: colors.text }]}>{summary}</Text>
+      <Text style={[styles.summary, { color: colors.text }]} numberOfLines={2}>{summary}</Text>
       <View style={styles.calendar}>
         <WeekCalendar workoutDays={workoutDays} />
       </View>
@@ -41,10 +41,11 @@ const styles = StyleSheet.create({
     ...Typography.subhead,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
+    flexShrink: 1,
   },
   calendar: {
     flex: 1,
-    maxWidth: 196,
+    minWidth: Layout.weekCalendarMinWidth,
   },
 });
 

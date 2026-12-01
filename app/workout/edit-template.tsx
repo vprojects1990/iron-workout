@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    padding: Spacing.xl,
+    padding: Spacing.lg,
   },
   emptyState: {
     alignItems: 'center',
@@ -334,11 +334,10 @@ const styles = StyleSheet.create({
   },
   exerciseEquipment: {
     ...Typography.footnote,
-    marginTop: 2,
+    marginTop: Spacing.xxs,
   },
   targets: {
     ...TextStyles.numericSmall,
-    fontSize: 14,
     marginTop: Spacing.xs,
   },
   targetsPrompt: {

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { StyleSheet, View, Pressable, TextInput, AccessibilityInfo } from 'react-native';
 import { Text, useColors } from '@/components/Themed';
 import { TextStyles } from '@/constants/Typography';
-import { Spacing, Radius } from '@/constants/Spacing';
+import { Spacing, Radius, Layout } from '@/constants/Spacing';
 import { Ionicons } from '@expo/vector-icons';
 import { WeightUnit, convertWeight } from '@/hooks/useSettings';
 import type { SetData } from '@/types';
@@ -78,11 +78,11 @@ export function SetInput({ set, weightUnit, previousSet, onComplete }: SetInputP
         accessible
         accessibilityLabel={`Set ${set.setNumber}: ${set.weight !== null ? convertWeight(set.weight, weightUnit) : '-'} ${weightUnit}, ${set.reps} reps, logged`}
       >
-        <Text style={[styles.setNumber, { color: colors.success }]}>{set.setNumber}</Text>
-        <Text style={[styles.value, { color: colors.text }]}>
+        <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.setNumber, { color: colors.success }]}>{set.setNumber}</Text>
+        <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.value, { color: colors.text }]}>
           {set.weight !== null ? convertWeight(set.weight, weightUnit) : '-'}
         </Text>
-        <Text style={[styles.value, { color: colors.text }]}>{set.reps}</Text>
+        <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.value, { color: colors.text }]}>{set.reps}</Text>
         <View style={styles.actionCol}>
           <Animated.View entering={ZoomIn.springify().damping(12)} style={[styles.doneBadge, { backgroundColor: colors.success }]}>
             <Ionicons name="checkmark" size={18} color="#FFFFFF" />
@@ -104,8 +104,9 @@ export function SetInput({ set, weightUnit, previousSet, onComplete }: SetInputP
 
   return (
     <View style={styles.row}>
-      <Text style={[styles.setNumber, { color: colors.textSecondary }]}>{set.setNumber}</Text>
+      <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.setNumber, { color: colors.textSecondary }]}>{set.setNumber}</Text>
       <TextInput
+        maxFontSizeMultiplier={Layout.maxNumericFontScale}
         style={inputStyle('weight')}
         value={weight}
         onChangeText={(t) => { setWeight(t); if (missing.length) setMissing(m => m.filter(f => f !== 'weight')); }}
@@ -116,6 +117,7 @@ export function SetInput({ set, weightUnit, previousSet, onComplete }: SetInputP
         accessibilityLabel={`Set ${set.setNumber} weight in ${weightUnit}${previousInUnit ? `, last time ${previousInUnit.weight}` : ''}`}
       />
       <TextInput
+        maxFontSizeMultiplier={Layout.maxNumericFontScale}
         style={inputStyle('reps')}
         value={reps}
         onChangeText={(t) => { setReps(t); if (missing.length) setMissing(m => m.filter(f => f !== 'reps')); }}
@@ -157,7 +159,7 @@ const styles = StyleSheet.create({
   },
   setNumber: {
     ...TextStyles.setNumber,
-    width: 28,
+    width: Layout.setNumberColumn,
     textAlign: 'center',
   },
   input: {
@@ -165,16 +167,14 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: Radius.medium,
     textAlign: 'center',
-    ...TextStyles.numericInput,
-    fontSize: 20,
+    ...TextStyles.numericMedium,
     lineHeight: undefined,
     paddingVertical: 0,
   },
   value: {
     flex: 1,
     textAlign: 'center',
-    ...TextStyles.numericInput,
-    fontSize: 20,
+    ...TextStyles.numericMedium,
   },
   actionCol: {
     width: 44,

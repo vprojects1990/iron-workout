@@ -87,6 +87,8 @@ const styles = StyleSheet.create({
     marginTop: Spacing.xxs,
   },
   button: {
+    // Concentric corners: one radius step smaller than the card it sits in
+    borderRadius: Radius.medium,
     marginTop: Spacing.lg,
   },
 });

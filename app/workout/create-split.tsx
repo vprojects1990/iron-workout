@@ -484,7 +484,6 @@ const styles = StyleSheet.create({
   },
   targets: {
     ...TextStyles.numericSmall,
-    fontSize: 14,
     marginTop: Spacing.xs,
   },
   targetsPrompt: {
