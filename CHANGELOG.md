@@ -5,7 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.12.0] - 2026-12-01
+
+### Added
+- Swipe any set left during a workout to delete it, logged or not. The sets below move up a number. Deleting a logged set also removes it from History, PRs and Insights. An exercise always keeps one set, and Remove Set still works
+- After finishing a workout, the Workout Logged screen shows the next one from your split's weekdays (for example "Next: Upper, Thursday") and the rest days before it ("Wednesday is a rest day. Take it easy."). A workout finished before 4am counts as the day before, and the workout you just did is never suggested as the next one. Nothing shows when no weekdays are set, or after an empty workout when more than one split has weekdays
+- Settings → Change Log lists what changed in each version, newest first, with the installed version marked. It's built from this file by `npm run changelog`, which `npm run ios:phone` runs before every build
+
+### Fixed
+- Deleting the set the rest timer sits under ends that rest; deleting a set above it keeps the timer under the same set
+- Typed but unlogged weight and reps stay with their set when a set above is deleted, and when saving a set fails
 
 ### Changed
 - README rewritten around why the app exists and how it works (plan, train, review, nutrition), and brought up to date with targets, per-exercise settings, the inline rest timer, PRs, editing past workouts, backups and the install script's checks

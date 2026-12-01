@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { StyleSheet, ScrollView, Pressable, Modal, KeyboardAvoidingView, View as RNView, Alert } from 'react-native';
+import { StyleSheet, ScrollView, Pressable, Modal, KeyboardAvoidingView, View as RNView, Alert, Keyboard } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, View, useColors } from '@/components/Themed';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -10,7 +10,8 @@ import { useActiveWorkoutContext, WorkoutExercise } from '@/contexts/ActiveWorko
 import { Ionicons } from '@expo/vector-icons';
 import { db } from '@/db';
 import { workoutTemplates } from '@/db/schema';
-import { fetchLastSessionSets, fetchPreviousBests } from '@/db/queries';
+import { fetchLastSessionSets, fetchPreviousBests, fetchTemplateSchedule } from '@/db/queries';
+import { findNextWorkout, formatNextWorkout } from '@/utils/nextWorkout';
 import { eq } from 'drizzle-orm';
 import * as Haptics from 'expo-haptics';
 import { Audio } from 'expo-av';
@@ -23,7 +24,7 @@ import { loadExercisePreferencesSafe, saveExercisePreference, toExerciseSettings
 import { startingSetCount } from '@/utils/templateTargets';
 import { detectPR, e1rm, roundHalf, type Bests, type PRKind } from '@/utils/records';
 import { PRCelebration } from '@/components/animations/PRCelebration';
-import { resolveRestAnchor, type RestAnchor } from '@/utils/restAnchor';
+import { resolveRestAnchor, adjustAnchorAfterSetDelete, type RestAnchor } from '@/utils/restAnchor';
 
 /** Route id used by "Start Empty Workout": a session with no template. */
 const EMPTY_WORKOUT_ID = 'empty';
@@ -87,7 +88,12 @@ export default function ActiveWorkoutScreen() {
     previous: number;
     unit: WeightUnit;
   } | null>(null);
-  const [summary, setSummary] = useState<{ exercises: number; sets: number; seconds: number } | null>(null);
+  const [summary, setSummary] = useState<{
+    exercises: number;
+    sets: number;
+    seconds: number;
+    next: { next: string; rest: string | null } | null;
+  } | null>(null);
   const [previousSets, setPreviousSets] = useState<PreviousSets>(new Map());
   const startingRef = useRef(false);
   const conflictShownRef = useRef(false);
@@ -282,6 +288,31 @@ export default function ActiveWorkoutScreen() {
     );
   };
 
+  // Swipe-delete or Remove Set. Logged sets are deleted from the database too.
+  const handleRemoveSet = async (exerciseInstanceId: string, setNumber: number) => {
+    const exercise = activeWorkout?.exercises.find(e => e.id === exerciseInstanceId);
+    if (!exercise || exercise.sets.length <= 1) return;
+    Keyboard.dismiss();
+    const savedAnchor = restAnchor;
+    // The timer is keyed by set number: keep it under the same set as the ones below move up
+    const shown = restSeconds !== null && restSeconds > 0 ? resolveRestAnchor(activeWorkout?.exercises ?? [], restAnchor) : null;
+    const next = adjustAnchorAfterSetDelete(shown, exerciseInstanceId, setNumber);
+    const endsRest = shown !== null && next === null;
+    if (endsRest) {
+      dismissRestTimer();
+      setRestAnchor(null);
+    } else if (next !== shown) {
+      setRestAnchor(next);
+    }
+    try {
+      await contextRemoveSet(exerciseInstanceId, setNumber);
+    } catch {
+      // The set is back where it was; so is the timer's place (a rest that was ended stays ended)
+      if (!endsRest) setRestAnchor(savedAnchor);
+      Alert.alert('Couldn’t delete set', 'The set is still saved. Please try again.');
+    }
+  };
+
   // Remember the choice for future workouts; the current workout already has it
   const remember = (exerciseId: string, patch: { restSeconds?: number | null; weightUnit?: WeightUnit | null }) => {
     try {
@@ -333,6 +364,7 @@ export default function ActiveWorkoutScreen() {
       exercises: exercises.length,
       sets: exercises.reduce((acc, ex) => acc + ex.sets.filter(s => s.completed).length, 0),
       seconds: elapsedSeconds,
+      next: nextWorkoutNote(activeWorkout?.templateId ?? null),
     });
     try {
       await contextCompleteWorkout();
@@ -342,6 +374,17 @@ export default function ActiveWorkoutScreen() {
       setSummary(null);
       logError('finish-workout', e);
       Alert.alert('Couldn’t finish workout', 'Your sets are still saved. Try Finish again.');
+    }
+  };
+
+  /** "Next: Upper, Thursday" from the split's weekdays; never blocks finishing. */
+  const nextWorkoutNote = (templateId: string | null) => {
+    try {
+      const next = findNextWorkout(fetchTemplateSchedule(), templateId, new Date());
+      return next ? formatNextWorkout(next) : null;
+    } catch (e) {
+      logError('next-workout', e);
+      return null;
     }
   };
 
@@ -381,6 +424,14 @@ export default function ActiveWorkoutScreen() {
         <Text style={[styles.completeStats, { color: colors.textSecondary }]}>
           {summary.exercises} {summary.exercises === 1 ? 'exercise' : 'exercises'} · {summary.sets} {summary.sets === 1 ? 'set' : 'sets'}
         </Text>
+        {summary.next && (
+          <View style={styles.nextBlock}>
+            <Text style={[styles.nextText, { color: colors.text }]}>{summary.next.next}</Text>
+            {summary.next.rest && (
+              <Text style={[styles.restText, { color: colors.textSecondary }]}>{summary.next.rest}</Text>
+            )}
+          </View>
+        )}
         <Button title="Done" onPress={() => router.back()} variant="primary" size="lg" style={styles.doneButton} />
       </View>
     );
@@ -438,10 +489,7 @@ export default function ActiveWorkoutScreen() {
                 void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 contextAddSet(exercise.id);
               }}
-              onRemoveSet={(setNumber) => {
-                void Haptics.selectionAsync();
-                contextRemoveSet(exercise.id, setNumber);
-              }}
+              onRemoveSet={(setNumber) => void handleRemoveSet(exercise.id, setNumber)}
               onCompleteSet={(setNumber, reps, weight) => void handleCompleteSet(exercise, setNumber, reps, weight)}
               onOpenMenu={() => setActiveExerciseMenu(exercise.id)}
               rest={
@@ -588,6 +636,9 @@ const styles = StyleSheet.create({
   completeTitle: { ...Typography.title1 },
   completeTime: { ...TextStyles.numericInput, fontSize: 32, lineHeight: 40, marginTop: Spacing.sm },
   completeStats: { ...Typography.subhead, marginTop: Spacing.xs },
+  nextBlock: { marginTop: Spacing.xl, alignItems: 'center', gap: Spacing.xxs },
+  nextText: { ...Typography.body, textAlign: 'center' },
+  restText: { ...Typography.subhead, textAlign: 'center' },
   doneButton: { marginTop: Spacing.xxl, minWidth: 200 },
   sheetOverlay: {
     flex: 1,

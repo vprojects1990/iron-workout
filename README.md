@@ -34,7 +34,9 @@ The app follows the week of training: plan it, train it, then look back at it.
 - Enter weight and reps and tap to complete the set. The **rest timer appears directly under that set**, so it reads as the rest before the next one. Use −15, +15 or Skip to adjust it. When rest ends you get a sound and a haptic, or a **"Rest over" notification** if the phone is locked.
 - Rest time and kg/lbs can be set per exercise from its menu. The app remembers them for next time.
 - Beat your heaviest weight or your best **estimated 1-rep max** (Epley formula) and a **New PR** card appears, once per exercise per workout.
+- Swipe any set left to delete it, including a logged one.
 - A workout in progress survives the app being closed. Reopen it and carry on.
+- When you finish, the app shows your **next workout** from the split's weekdays, and any rest days before it.
 
 ### 3. Review: history and insights
 - **History** lists every finished workout with its duration, exercises, sets and PR tags. Typed a weight wrong? **Edit Sets** fixes the weight or reps, deletes a set, or adds one you forgot to log.
@@ -51,6 +53,7 @@ The app follows the week of training: plan it, train it, then look back at it.
 - Light and dark mode follow the phone.
 - **Export and restore** a JSON backup of everything except meal photos.
 - **Error log**: anything that goes wrong is saved on the phone (Settings → Error Log), where you can read, share or clear it.
+- **Change Log**: what changed in each version, built from [CHANGELOG.md](CHANGELOG.md).
 - The installed version and build date are shown at the bottom.
 
 ---

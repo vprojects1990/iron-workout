@@ -1,12 +1,23 @@
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { render, fireEvent } from '@testing-library/react-native';
 import { ExerciseCard } from '../ExerciseCard';
 
 jest.mock('@/components/Themed', () => {
   const { Text, View } = require('react-native');
   return { Text, View, useColors: () => new Proxy({}, { get: () => '#000000' }) };
 });
-jest.mock('@/utils/haptics', () => ({ haptics: { tap: jest.fn(), warning: jest.fn() } }));
+jest.mock('@/utils/haptics', () => ({ haptics: { tap: jest.fn(), warning: jest.fn(), selection: jest.fn() } }));
+jest.mock('react-native-gesture-handler', () => {
+  const { View } = require('react-native');
+  const chain: Record<string, unknown> = {};
+  ['enabled', 'activeOffsetX', 'failOffsetY', 'onStart', 'onUpdate', 'onEnd'].forEach(m => {
+    chain[m] = () => chain;
+  });
+  return {
+    Gesture: { Pan: () => chain },
+    GestureDetector: ({ children }: { children: React.ReactNode }) => <View>{children}</View>,
+  };
+});
 
 const set = (n: number, completed: boolean) => ({
   id: completed ? `set-${n}` : `pending-${n}`,
@@ -73,5 +84,25 @@ describe('ExerciseCard rest timer', () => {
     const utils = renderCard();
     expect(utils.queryByText('Rest')).toBeNull();
     expect(order(utils).some(id => id.startsWith('rest'))).toBe(false);
+  });
+});
+
+describe('ExerciseCard swipe to delete', () => {
+  it('gives every set, logged or not, a Delete button that removes that set', () => {
+    const onRemoveSet = jest.fn();
+    const { getByLabelText } = render(
+      <ExerciseCard exercise={exercise} weightUnit="kg" onAddSet={noop} onRemoveSet={onRemoveSet} onCompleteSet={noop} onOpenMenu={noop} />
+    );
+    fireEvent.press(getByLabelText('Delete Bench Press set 1'));
+    fireEvent.press(getByLabelText('Delete Bench Press set 3'));
+    expect(onRemoveSet.mock.calls).toEqual([[1], [3]]);
+  });
+
+  it('cannot delete the only set', () => {
+    const single = { ...exercise, sets: [set(1, false)] };
+    const { queryByLabelText } = render(
+      <ExerciseCard exercise={single} weightUnit="kg" onAddSet={noop} onRemoveSet={noop} onCompleteSet={noop} onOpenMenu={noop} />
+    );
+    expect(queryByLabelText('Delete Bench Press set 1')).toBeNull();
   });
 });

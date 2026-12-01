@@ -6,9 +6,9 @@ import * as Haptics from 'expo-haptics';
 import { Button } from '@/components/ui';
 import { Typography } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
+import { FULL_DAYS } from '@/constants/Labels';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const FULL_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 export type WorkoutDay = {
   id: string;

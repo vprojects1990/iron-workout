@@ -33,3 +33,24 @@ export function applySessionDiff(sessionId: string, diff: SessionDiff, database:
     });
   });
 }
+
+/**
+ * Apply a set removal from a workout in progress in one synchronous transaction: delete the
+ * removed set's row (if it was logged), then give each moved row its new number. Both are by
+ * row id and scoped to the session, so another card of the same exercise is never touched.
+ */
+export function applySetRemoval(
+  sessionId: string,
+  deleteId: string | null,
+  renumber: readonly { id: string; setNumber: number }[],
+  database: Transactor = db
+): void {
+  database.transaction(tx => {
+    if (deleteId) {
+      tx.delete(setLogs).where(and(eq(setLogs.sessionId, sessionId), eq(setLogs.id, deleteId))).run();
+    }
+    for (const r of renumber) {
+      tx.update(setLogs).set({ setNumber: r.setNumber }).where(and(eq(setLogs.sessionId, sessionId), eq(setLogs.id, r.id))).run();
+    }
+  });
+}

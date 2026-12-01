@@ -267,6 +267,25 @@ export default function SettingsScreen() {
           </Text>
         </View>
 
+        {/* Change Log Section */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+            CHANGE LOG
+          </Text>
+          <Card variant="filled" style={styles.card} padding="none">
+            <Pressable
+              onPress={() => router.push('/changelog')}
+              style={({ pressed }) => [styles.actionRow, pressed && { backgroundColor: colors.fillPrimary }]}
+              accessibilityRole="button"
+              accessibilityHint="Shows what changed in each version"
+            >
+              <Ionicons name="list-outline" size={20} color={colors.textSecondary} />
+              <Text style={[styles.actionText, { color: colors.text }]}>Change Log</Text>
+              <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+            </Pressable>
+          </Card>
+        </View>
+
         {/* Troubleshooting Section */}
         <View style={[styles.section, styles.lastSection]}>
           <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>

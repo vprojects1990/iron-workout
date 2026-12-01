@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, StyleProp, ViewStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -29,19 +29,38 @@ interface SwipeableRowProps {
   style?: StyleProp<ViewStyle>;
   /** 'flat' squares off the Delete button for rows inside a grouped list. */
   variant?: 'card' | 'flat';
+  /** When false the row can't be swiped and has no Delete button (default true). */
+  enabled?: boolean;
 }
 
-export function SwipeableRow({ children, onDelete, deleteLabel = 'Delete', itemId, style, variant = 'card' }: SwipeableRowProps) {
+export function SwipeableRow({
+  children,
+  onDelete,
+  deleteLabel = 'Delete',
+  itemId,
+  style,
+  variant = 'card',
+  enabled = true,
+}: SwipeableRowProps) {
   const colors = useColors();
   const translateX = useSharedValue(0);
   const startX = useSharedValue(0);
   const [isOpen, setIsOpen] = useState(false);
+  const lastDeleteAt = useRef(0);
 
   // FlashList recycles rows: never carry an open Delete button over to another item.
   useEffect(() => {
     translateX.value = 0;
     setIsOpen(false);
   }, [itemId, translateX]);
+
+  // Becoming un-swipeable (e.g. the last set left) closes any open Delete button
+  useEffect(() => {
+    if (!enabled) {
+      translateX.value = 0;
+      setIsOpen(false);
+    }
+  }, [enabled, translateX]);
 
   const setOpenJS = (open: boolean) => {
     setIsOpen(open);
@@ -54,12 +73,18 @@ export function SwipeableRow({ children, onDelete, deleteLabel = 'Delete', itemI
   };
 
   const handleDelete = () => {
+    // Ignore a quick second tap while the row closes, so one item isn't deleted twice.
+    // (Not tied to isOpen: VoiceOver presses Delete without swiping first.)
+    const now = Date.now();
+    if (now - lastDeleteAt.current < 600) return;
+    lastDeleteAt.current = now;
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
     close();
     onDelete();
   };
 
   const panGesture = Gesture.Pan()
+    .enabled(enabled)
     .activeOffsetX([-10, 10])
     .failOffsetY([-5, 5])
     .onStart(() => {
@@ -101,6 +126,7 @@ export function SwipeableRow({ children, onDelete, deleteLabel = 'Delete', itemI
       </GestureDetector>
       {/* Rendered after the row so VoiceOver reads the row first, then its Delete button;
           zIndex keeps it visually behind the row until a swipe reveals it. */}
+      {enabled && (
       <Animated.View style={[styles.actionContainer, actionStyle]}>
         <Pressable
           onPress={handleDelete}
@@ -113,6 +139,7 @@ export function SwipeableRow({ children, onDelete, deleteLabel = 'Delete', itemI
           <Text style={styles.deleteText}>Delete</Text>
         </Pressable>
       </Animated.View>
+      )}
     </View>
   );
 }

@@ -1,6 +1,6 @@
 jest.mock('@/db', () => ({ db: {} }));
 
-import { applySessionDiff } from '../sessionEdits';
+import { applySessionDiff, applySetRemoval } from '../sessionEdits';
 
 function fakeDb(failOn?: string) {
   const log: string[] = [];
@@ -54,5 +54,25 @@ describe('applySessionDiff', () => {
     const { log, database } = fakeDb('insert');
     expect(() => applySessionDiff('sess1', diff, database as never)).toThrow('SQLITE_ERROR');
     expect(log[log.length - 1]).toBe('rollback');
+  });
+});
+
+describe('applySetRemoval', () => {
+  it('deletes the set then renumbers each moved row, in one synchronous transaction', () => {
+    const { log, database } = fakeDb();
+    applySetRemoval('sess1', 'set-2', [{ id: 'set-3', setNumber: 2 }, { id: 'set-4', setNumber: 3 }], database as never);
+    expect(log).toEqual(['begin', 'delete', 'update', 'update', 'commit']);
+  });
+
+  it('only renumbers when the removed set was not logged', () => {
+    const { log, database } = fakeDb();
+    applySetRemoval('sess1', null, [{ id: 'set-3', setNumber: 2 }], database as never);
+    expect(log).toEqual(['begin', 'update', 'commit']);
+  });
+
+  it('rolls back the delete if renumbering fails', () => {
+    const { log, database } = fakeDb('update');
+    expect(() => applySetRemoval('sess1', 'set-2', [{ id: 'set-3', setNumber: 2 }], database as never)).toThrow('SQLITE_ERROR');
+    expect(log).toEqual(['begin', 'delete', 'rollback']);
   });
 });

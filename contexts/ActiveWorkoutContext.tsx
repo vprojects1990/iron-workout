@@ -4,6 +4,8 @@ import { workoutSessions, setLogs } from '@/db/schema';
 import { eq, isNull } from 'drizzle-orm';
 import { fetchExercisesByIds, fetchTemplateExercisesWithDetails, fetchLastSessionSets } from '@/db/queries';
 import { mergeRestoredExercises } from './restoreExercises';
+import { planSetRemoval } from './setRemoval';
+import { applySetRemoval } from '@/db/sessionEdits';
 import { loadExercisePreferencesSafe, toExerciseSettings } from '@/db/exercisePreferences';
 import { scheduleRestEnd, cancelRestEnd } from '@/utils/restNotification';
 import { useAppState } from '@/hooks/useAppState';
@@ -51,7 +53,8 @@ type ActiveWorkoutContextType = {
     restSeconds?: number | null
   ) => Promise<void>;
   addSet: (exerciseInstanceId: string) => void;
-  removeSet: (exerciseInstanceId: string, setNumber: number) => void;
+  /** Remove a set (logged sets are deleted from the database too). Rejects if that fails, after undoing. */
+  removeSet: (exerciseInstanceId: string, setNumber: number) => Promise<void>;
   addExercise: (exercise: { exerciseId: string; name: string; equipment: string }) => void;
   removeExercise: (exerciseInstanceId: string) => void;
   updateExerciseSettings: (exerciseInstanceId: string, settings: Partial<ExerciseSettings>) => void;
@@ -240,6 +243,9 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
       const exercise = workout.exercises.find(e => e.id === exerciseInstanceId);
       if (!exercise) return;
 
+      // The card keys rows by id: a failed save must restore this one so typed values survive
+      const pendingId = exercise.sets.find(s => s.setNumber === setNumber)?.id;
+
       // Generate unique ID with random suffix to avoid collisions
       const setId = `set-${Date.now()}-${setNumber}-${Math.random().toString(36).substring(2, 9)}`;
 
@@ -302,7 +308,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
                     ...ex,
                     sets: ex.sets.map(s =>
                       s.id === setId
-                        ? { ...s, reps: null, weight: null, completed: false, dbSynced: false }
+                        ? { ...s, id: pendingId ?? s.id, reps: null, weight: null, completed: false, dbSynced: false }
                         : s
                     ),
                   }
@@ -329,7 +335,8 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
             sets: [
               ...ex.sets,
               {
-                id: `pending-${Date.now()}`,
+                // Unique per set: the card keys rows by id, so typed values stay with their set
+                id: `pending-${Date.now()}-${nextSetNumber}-${Math.random().toString(36).substring(2, 7)}`,
                 setNumber: nextSetNumber,
                 reps: null,
                 weight: null,
@@ -343,23 +350,38 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
     });
   }, []);
 
-  const removeSet = useCallback((exerciseInstanceId: string, setNumber: number) => {
-    setActiveWorkout(prev => {
-      if (!prev) return null;
-      return {
-        ...prev,
-        exercises: prev.exercises.map(ex => {
-          if (ex.id !== exerciseInstanceId) return ex;
-          if (ex.sets.length <= 1) return ex;
-          return {
-            ...ex,
-            sets: ex.sets
-              .filter(s => s.setNumber !== setNumber)
-              .map((s, idx) => ({ ...s, setNumber: idx + 1 })),
-          };
-        }),
-      };
-    });
+  const removeSet = useCallback(async (exerciseInstanceId: string, setNumber: number) => {
+    // Use ref to avoid stale closure
+    const workout = activeWorkoutRef.current;
+    const exercise = workout?.exercises.find(e => e.id === exerciseInstanceId);
+    if (!workout || !exercise) return;
+    const plan = planSetRemoval(exercise.sets, setNumber);
+    if (!plan) return;
+
+    const previousSets = exercise.sets;
+    // Swap this card's sets only if they're still the ones we planned from
+    const replaceSets = (from: SetData[], to: SetData[]) => {
+      const swap = (w: ActiveWorkoutState): ActiveWorkoutState => ({
+        ...w,
+        exercises: w.exercises.map(ex => (ex.id === exerciseInstanceId && ex.sets === from ? { ...ex, sets: to } : ex)),
+      });
+      // Update the ref now, not on the next render: a second quick delete must plan from this state
+      if (activeWorkoutRef.current) activeWorkoutRef.current = swap(activeWorkoutRef.current);
+      setActiveWorkout(prev => (prev ? swap(prev) : null));
+    };
+
+    // Optimistic update
+    replaceSets(previousSets, plan.sets);
+    if (!plan.deleteId && plan.renumber.length === 0) return;
+
+    try {
+      applySetRemoval(workout.sessionId, plan.deleteId, plan.renumber);
+    } catch (error) {
+      logError('remove-set-db', error);
+      // Rollback: the transaction undid everything, so put the sets back
+      replaceSets(plan.sets, previousSets);
+      throw error;
+    }
   }, []);
 
   const addExercise = useCallback(
