@@ -39,4 +39,4 @@ log a set ─► [id].tsx buildRestInfo() ─► startRestTimer(rest, info)
   - `ios/` is generated, so nothing is lost.
   - The build cache moved to `.expo/ios-build` so builds stay incremental.
 - **No `widgetURL`.** Tapping opens the app where it was. A deep link to `/workout/<id>` could push a second copy of the screen that's already open.
-- **System monospaced digits, not Space Mono.** This avoids bundling the font into the extension.
+- **The system font with fixed-width digits, not Space Mono.** This avoids bundling the font into the extension. A monospaced design spaces the colon out ("2 : 15"); fixed-width digits keep it tight and stop the number jumping, like the Clock timer.

@@ -33,7 +33,7 @@ struct RestActivityWidget: Widget {
               .padding(.trailing, 4)
           } else {
             Countdown(state: context.state)
-              .font(.system(.title2, design: .monospaced).weight(.semibold))
+              .font(.title2.weight(.semibold))
               .foregroundStyle(coral)
               .padding(.trailing, 4)
           }
@@ -52,7 +52,7 @@ struct RestActivityWidget: Widget {
           Image(systemName: "checkmark").foregroundStyle(coral)
         } else {
           Countdown(state: context.state)
-            .font(.system(.body, design: .monospaced).weight(.semibold))
+            .font(.body.weight(.semibold))
             .foregroundStyle(coral)
             .frame(maxWidth: 44)
         }
@@ -92,7 +92,7 @@ struct RestLockScreenView: View {
             .font(.headline)
         } else {
           Countdown(state: state)
-            .font(.system(size: 34, weight: .semibold, design: .monospaced))
+            .font(.system(size: 34, weight: .semibold))
             .foregroundStyle(coral)
         }
       }
@@ -118,12 +118,18 @@ struct RestProgress: View {
   let state: RestAttributes.ContentState
 
   var body: some View {
-    ProgressView(timerInterval: state.startedAt...state.endsAt, countsDown: false) {
-      EmptyView()
-    } currentValueLabel: {
-      EmptyView()
+    // iOS's own track is almost invisible on the dark Lock Screen panel, so draw one behind it
+    ZStack {
+      Capsule()
+        .fill(Color.primary.opacity(0.18))
+        .frame(height: 4)
+      ProgressView(timerInterval: state.startedAt...state.endsAt, countsDown: false) {
+        EmptyView()
+      } currentValueLabel: {
+        EmptyView()
+      }
+      .tint(coral)
     }
-    .tint(coral)
   }
 }
 
