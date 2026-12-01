@@ -119,6 +119,13 @@ function RootLayoutNav() {
           }}
         />
         <Stack.Screen
+          name="changelog"
+          options={{
+            presentation: 'modal',
+            headerShown: false,
+          }}
+        />
+        <Stack.Screen
           name="error-log"
           options={{
             presentation: 'modal',

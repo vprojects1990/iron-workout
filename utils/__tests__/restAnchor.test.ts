@@ -1,4 +1,4 @@
-import { resolveRestAnchor } from '../restAnchor';
+import { resolveRestAnchor, adjustAnchorAfterSetDelete } from '../restAnchor';
 
 const exercises = [
   {
@@ -47,5 +47,23 @@ describe('resolveRestAnchor', () => {
 
   it('is null when nothing is completed', () => {
     expect(resolveRestAnchor([{ id: 'a', sets: [{ id: 'pending', setNumber: 1, completed: false }] }], null)).toBeNull();
+  });
+});
+
+describe('adjustAnchorAfterSetDelete', () => {
+  const anchor = { exerciseInstanceId: 'bench-1', setNumber: 3 };
+
+  it('ends the rest when its own set is deleted', () => {
+    expect(adjustAnchorAfterSetDelete(anchor, 'bench-1', 3)).toBeNull();
+  });
+
+  it('moves up one when an earlier set of the same exercise is deleted', () => {
+    expect(adjustAnchorAfterSetDelete(anchor, 'bench-1', 1)).toEqual({ exerciseInstanceId: 'bench-1', setNumber: 2 });
+  });
+
+  it('is unchanged by a later set or another exercise', () => {
+    expect(adjustAnchorAfterSetDelete(anchor, 'bench-1', 4)).toBe(anchor);
+    expect(adjustAnchorAfterSetDelete(anchor, 'row-1', 1)).toBe(anchor);
+    expect(adjustAnchorAfterSetDelete(null, 'bench-1', 1)).toBeNull();
   });
 });

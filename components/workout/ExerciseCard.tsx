@@ -6,6 +6,8 @@ import { Spacing, Radius } from '@/constants/Spacing';
 import { Ionicons } from '@expo/vector-icons';
 import { SetInput } from './SetInput';
 import { RestTimer } from './RestTimer';
+import { SwipeableRow } from '@/components/ui/SwipeableRow';
+import { haptics } from '@/utils/haptics';
 import type { WorkoutExercise } from '@/types';
 import { WeightUnit } from '@/hooks/useSettings';
 import { EQUIPMENT_LABELS } from '@/constants/Labels';
@@ -75,13 +77,24 @@ export function ExerciseCard({
       </View>
 
       {exercise.sets.map((set, index) => (
-        <React.Fragment key={set.setNumber}>
-          <SetInput
-            set={set}
-            weightUnit={weightUnit}
-            previousSet={previousSets[index]}
-            onComplete={(reps, weight) => onCompleteSet(set.setNumber, reps, weight)}
-          />
+        // Keyed by id, not number: after a delete the sets below renumber, and their typed values must move with them
+        <React.Fragment key={set.id}>
+          {/* Swipe left to delete any set (logged sets too); an exercise always keeps one */}
+          <SwipeableRow
+            variant="flat"
+            itemId={set.id}
+            enabled={exercise.sets.length > 1}
+            onDelete={() => onRemoveSet(set.setNumber)}
+            deleteLabel={`Delete ${exercise.name} set ${set.setNumber}`}
+            style={[styles.swipeRow, { backgroundColor: colors.card }]}
+          >
+            <SetInput
+              set={set}
+              weightUnit={weightUnit}
+              previousSet={previousSets[index]}
+              onComplete={(reps, weight) => onCompleteSet(set.setNumber, reps, weight)}
+            />
+          </SwipeableRow>
           {rest && rest.afterSetNumber === set.setNumber ? (
             <RestTimer
               seconds={rest.seconds}
@@ -105,7 +118,10 @@ export function ExerciseCard({
         </Pressable>
         {canRemoveLast && (
           <Pressable
-            onPress={() => onRemoveSet(lastSet.setNumber)}
+            onPress={() => {
+              haptics.selection();
+              onRemoveSet(lastSet.setNumber);
+            }}
             style={styles.footerButton}
             accessibilityRole="button"
             accessibilityLabel={`Remove set ${lastSet.setNumber} from ${exercise.name}`}
@@ -164,6 +180,10 @@ const styles = StyleSheet.create({
   setColumn: { width: 28 },
   flexColumn: { flex: 1 },
   actionColumn: { width: 44 },
+  swipeRow: {
+    marginBottom: 0,
+    borderRadius: Radius.medium,
+  },
   footer: {
     flexDirection: 'row',
     justifyContent: 'space-between',

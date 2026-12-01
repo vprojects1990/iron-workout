@@ -29,3 +29,19 @@ export function resolveRestAnchor(exercises: readonly ExerciseLike[], anchor: Re
   }
   return best?.anchor ?? null;
 }
+
+/**
+ * Where the timer belongs after a set is deleted. The anchor is keyed by set number, and the
+ * sets below a deleted one move up, so: deleting the anchor's own set ends that rest (null);
+ * deleting an earlier set of the same exercise moves the anchor up one; anything else leaves it.
+ */
+export function adjustAnchorAfterSetDelete(
+  anchor: RestAnchor | null,
+  exerciseInstanceId: string,
+  deletedSetNumber: number
+): RestAnchor | null {
+  if (!anchor || anchor.exerciseInstanceId !== exerciseInstanceId) return anchor;
+  if (anchor.setNumber === deletedSetNumber) return null;
+  if (deletedSetNumber < anchor.setNumber) return { ...anchor, setNumber: anchor.setNumber - 1 };
+  return anchor;
+}

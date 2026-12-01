@@ -41,6 +41,10 @@ if [ -z "${DEVICE_ID:-}" ]; then
   exit 1
 fi
 
+# Settings → Change Log is built from CHANGELOG.md
+echo "→ Updating the in-app Change Log"
+node scripts/build-changelog.js
+
 echo "→ Generating the iOS project"
 CI=1 npx expo prebuild --platform ios
 

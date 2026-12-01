@@ -6,7 +6,7 @@ import { SwipeableRow } from '../SwipeableRow';
 jest.mock('react-native-gesture-handler', () => {
   const { View } = require('react-native');
   const chain: Record<string, unknown> = {};
-  ['activeOffsetX', 'failOffsetY', 'onStart', 'onUpdate', 'onEnd'].forEach(m => {
+  ['enabled', 'activeOffsetX', 'failOffsetY', 'onStart', 'onUpdate', 'onEnd'].forEach(m => {
     chain[m] = () => chain;
   });
   return {
@@ -66,5 +66,14 @@ describe('SwipeableRow', () => {
     );
     // closed state: no tap-to-close overlay rendered
     expect(queryByLabelText('Close delete action')).toBeNull();
+  });
+
+  it('has no Delete button when disabled', () => {
+    const { queryByTestId } = render(
+      <SwipeableRow onDelete={jest.fn()} enabled={false}>
+        <Text>Set 1</Text>
+      </SwipeableRow>
+    );
+    expect(queryByTestId('swipe-delete-button')).toBeNull();
   });
 });

@@ -1,0 +1,1069 @@
+[
+  {
+    "version": "1.12.0",
+    "date": "2026-12-01",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Swipe any set left during a workout to delete it, logged or not. The sets below move up a number. Deleting a logged set also removes it from History, PRs and Insights. An exercise always keeps one set, and Remove Set still works",
+            "sub": []
+          },
+          {
+            "text": "After finishing a workout, the Workout Logged screen shows the next one from your split's weekdays (for example \"Next: Upper, Thursday\") and the rest days before it (\"Wednesday is a rest day. Take it easy.\"). A workout finished before 4am counts as the day before, and the workout you just did is never suggested as the next one. Nothing shows when no weekdays are set, or after an empty workout when more than one split has weekdays",
+            "sub": []
+          },
+          {
+            "text": "Settings → Change Log lists what changed in each version, newest first, with the installed version marked. It's built from this file by npm run changelog, which npm run ios:phone runs before every build",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "README rewritten around why the app exists and how it works (plan, train, review, nutrition), and brought up to date with targets, per-exercise settings, the inline rest timer, PRs, editing past workouts, backups and the install script's checks",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Fixed",
+        "items": [
+          {
+            "text": "Deleting the set the rest timer sits under ends that rest; deleting a set above it keeps the timer under the same set",
+            "sub": []
+          },
+          {
+            "text": "Typed but unlogged weight and reps stay with their set when a set above is deleted, and when saving a set fails",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.11.0",
+    "date": "2026-11-29",
+    "groups": [
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "The rest timer now sits directly under the set you just completed, inside its exercise card, instead of floating at the bottom of the screen, so it's clear the rest is between that set and the next. Completing another set moves it there; Skip or the end of rest closes it. −15, +15 and Skip work as before, as do the end-of-rest sound, haptic and lock-screen notification",
+            "sub": []
+          },
+          {
+            "text": "Removing an exercise during its rest also ends that rest",
+            "sub": []
+          },
+          {
+            "text": "If the workout screen is closed and reopened during rest, the timer shows under the most recently completed set",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Removed",
+        "items": [
+          {
+            "text": "The floating rest bar (RestBar), replaced by the inline RestTimer",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.10.1",
+    "date": "2026-11-29",
+    "groups": [
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "npm run ios:phone always runs pod install (with a UTF-8 locale) after prebuild, then scripts/check-ios-pods.js stops the build if any package with iOS native code (Expo modules and React Native libraries, from autolinking) is missing from ios/Podfile.lock",
+            "sub": []
+          },
+          {
+            "text": "npm run ios:phone also finds an iPhone connected over the network, which xctrace can list as offline",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Fixed",
+        "items": [
+          {
+            "text": "1.10.0 crashed on launch on the iPhone (\"Cannot find native module 'ExpoPushTokenManager'\"). The build was missing expo-notifications' native code: expo prebuild only runs pod install when it thinks dependencies changed, and an earlier prebuild --no-install had marked the new package as handled. The app code is unchanged",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.10.0",
+    "date": "2026-11-28",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "A \"Rest over\" notification when the rest timer ends while the phone is locked or the app is in the background. The app asks for permission the first time a rest timer starts. Skip, finishing or abandoning the workout cancels it, and −15/+15 moves it. Nothing shows while the app is open, where the in-app sound and haptic already play. Local notifications only: plugins/withoutPushEntitlement.js removes the push entitlement that expo-notifications adds, so the free-account install still signs",
+            "sub": []
+          },
+          {
+            "text": "History → an expanded workout → Edit Sets fixes a finished workout: change weight or reps, swipe a set left to delete it, or add a missed set. Set numbers are kept in order, a workout can't be left with no sets, and everything saves in one transaction. History, Insights, PRs and the exercise charts pick up the changes",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.9.0",
+    "date": "2026-11-28",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Personal records while you train. Completing a set that beats your heaviest weight, or your best estimated 1-rep max (Epley, sets of 12 reps or fewer), for that exercise shows a \"New PR\" card with the gain on your previous best. It shows once per exercise per workout and never on the first workout with an exercise. Tap to dismiss; it fades without motion when Reduce Motion is on, and VoiceOver announces it",
+            "sub": []
+          },
+          {
+            "text": "Each exercise in Insights opens its own screen: a chart of estimated 1RM or heaviest set per session (PR sessions marked), the best estimated 1RM, heaviest set and session count, and every session's sets, newest first",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "README and PRODUCT.md describe PRs and the per-exercise charts as they work, and no longer claim streaks or sparklines",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Fixed",
+        "items": [
+          {
+            "text": "History's PR tag used to mark the first workout with any exercise as a PR, and counted an unfinished workout as a previous best. It now uses the same rule as the live celebration (heaviest weight or best estimated 1RM against earlier completed workouts)",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.8.2",
+    "date": "2026-11-28",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Each exercise in the template editor and the New Split wizard shows its targets (\"3 × 8–12\"). Tap it to change sets and the rep range. Newly added exercises start at 3 × 8–12",
+            "sub": []
+          },
+          {
+            "text": "A workout opens with each exercise's target number of sets (or last session's count when there's no target)",
+            "sub": []
+          },
+          {
+            "text": "An exercise's rest time and kg/lbs choice from the workout's options sheet are remembered for future workouts, including after an app restart. Picking the same value as Settings clears the exercise's own choice, so it follows Settings again. They're included in backups (older backups still restore)",
+            "sub": []
+          },
+          {
+            "text": "Each logged set records the rest that followed it",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "PRODUCT.md: restore exists, and meals can be logged any day up to today",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Fixed",
+        "items": [
+          {
+            "text": "Saving an edited template no longer erases its rep targets. Before this, every save set each exercise's sets and rep range to empty, which also stopped Insights from marking exercises \"ready to increase\". Templates that already lost their targets show \"Set targets\" until you set them again",
+            "sub": []
+          },
+          {
+            "text": "New splits now keep targets too (they were always saved empty)",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.8.1",
+    "date": "2026-11-28",
+    "groups": [
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "Tappable list rows (Settings actions, Workout templates and More, Insights muscle groups and pickers, the Error Log, the exercise picker) now show a grey highlight while pressed, like iOS, instead of fading. Text buttons such as Cancel, Done and Targets still dim, as iOS bar buttons do",
+            "sub": []
+          },
+          {
+            "text": "The week calendar on the Workout tab shows at once instead of fading in one day at a time",
+            "sub": []
+          },
+          {
+            "text": "The Nutrition weekly overview says \"No meals\" instead of a dash for days with nothing logged",
+            "sub": []
+          },
+          {
+            "text": "README: plainer wording, no em dashes, and the built-in exercise count corrected to 205",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.8.0",
+    "date": "2026-11-28",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Create your own exercise from the exercise picker (workout, template editor and New Split). Any search offers Create \"<search>\" as the last row (even an exact match, since the same name with other equipment is allowed), and an empty search shows Create Exercise at the top. The form takes a name (up to 60 characters, filled in from the search), a muscle and the equipment, and the new exercise goes straight into whatever the picker was opened for",
+            "sub": []
+          },
+          {
+            "text": "While you type, the form points at exercises that already have that name. A matching name and equipment blocks Create, and Use it picks the existing one instead. The same name with different equipment is allowed",
+            "sub": []
+          },
+          {
+            "text": "Custom exercises show a grey \"Custom\" tag in the picker. They're included in backups, as before",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "The create form slides in like an iOS push. It can be reversed mid-slide, swiped back from the left edge, and cross-fades instead when Reduce Motion is on",
+            "sub": []
+          },
+          {
+            "text": "MUSCLE_LABELS moved to constants/Labels.ts. The picker still re-exports it",
+            "sub": []
+          },
+          {
+            "text": "Input forwards its ref, and SheetHeader actions can show a back chevron",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.7.1",
+    "date": "2026-11-28",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Settings shows the installed version at the bottom, with the date the build was made (for example \"Iron Workout 1.7.1 · built 28 Nov 2026\"). Development builds show \"development\"",
+            "sub": []
+          },
+          {
+            "text": "npm run ios:phone prints when the installed build stops opening: the expiry date of its free provisioning profile, which can be sooner than 7 days if Xcode reused a profile made earlier",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.7.0",
+    "date": "2026-11-28",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "On-device error log. Caught errors, screen crashes (the screen ErrorBoundary and expo-router's route boundary), uncaught JavaScript errors and, in release builds, unhandled promise rejections are written as JSON lines to the app's private logs/errors.log. It rotates at 256KB and keeps one previous file. Messages and stacks are capped in size, and API keys and the bound values of failed database queries are removed",
+            "sub": []
+          },
+          {
+            "text": "Settings → Troubleshooting → Error Log lists recent entries, newest first; tap an entry to see the stack. Share sends the log as a text file, and Clear deletes it. Crashes inside iOS itself are still kept by iOS under Analytics Data",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "A failure while discarding a workout from the \"Leave Workout?\" dialog now shows an alert instead of failing silently",
+            "sub": []
+          },
+          {
+            "text": "All console.error calls now go through logError(source, e) in utils/errorLog.ts, so errors are recorded in release builds too (the console is still used in development)",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.6.5",
+    "date": "2026-11-28",
+    "groups": [
+      {
+        "title": "Fixed",
+        "items": [
+          {
+            "text": "The app crashed at launch on iOS 27. Apps built with the iOS 27 SDK must adopt the UIScene lifecycle, and Expo SDK 54 still creates the window in the AppDelegate. plugins/withSceneLifecycle.js adds a single-window scene manifest and a SceneDelegate that creates the window and starts React Native, and removes the window setup from the generated AppDelegate. Links and user activities (including a link that launches the app) are forwarded to the AppDelegate, so Expo's linking and expo-router behave as before",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.6.4",
+    "date": "2026-11-28",
+    "groups": [
+      {
+        "title": "Fixed",
+        "items": [
+          {
+            "text": "iOS builds with Xcode 27: a config plugin (plugins/withPodsDeploymentTarget.js) raises every CocoaPods target to iOS 15.1. Xcode 27 rejects pods that declare older targets (react-native-svg's and SDWebImage's resource bundles declared 12.4 and 9.0)",
+            "sub": []
+          },
+          {
+            "text": "npm run ios:phone now runs scripts/install-iphone.sh, which uses xcodebuild and devicectl directly. expo run:ios --device couldn't find the iPhone and fell back to looking for the Simulator. The script detects the signing team and the connected iPhone by itself (override with TEAM_ID= / DEVICE_ID=)",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.6.3",
+    "date": "2026-11-28",
+    "groups": [
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "The iOS bundle ID is now com.vprojects1990.ironworkout so the app can be signed with a free Apple ID (free accounts need a bundle ID that no one else has registered). The Android package is unchanged",
+            "sub": []
+          },
+          {
+            "text": "New npm run ios:phone script builds a Release version and installs it on a connected iPhone. README has an \"Install on your iPhone\" guide covering the 7-day re-sign",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.6.1",
+    "date": "2026-11-28",
+    "groups": [
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "Renamed the app to Iron Workout (was \"Workout Tracker\" on the home screen and \"Gym Track\" in the docs). The GitHub repository and local folder are now iron-workout; the deep-link scheme is ironworkout; exports are named ironworkout-export-YYYY-MM-DD.json",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.6.0",
+    "date": "2026-11-28",
+    "groups": [
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "One interactive colour in both modes: the tint (deep coral #C0283F in light, Effort Coral in dark) drives primary buttons, links, header actions, the tab bar and selected states. Primary buttons no longer switch from navy to coral between light and dark",
+            "sub": []
+          },
+          {
+            "text": "Errors have their own red (#D70015 light, #FF6B6B dark) instead of sharing the PR coral; destructive fills use #CC2B2B so white labels pass contrast",
+            "sub": []
+          },
+          {
+            "text": "Buttons and cards are flat with hairline borders (no shadows); only Nutrition's floating add button keeps a soft shadow",
+            "sub": []
+          },
+          {
+            "text": "Colour only signals meaning: calories, food search and meal totals are neutral instead of PR coral; Nutrition's weekly overview shows \"On target / Close / Under / Over\" in words instead of colour-only dots; the day selector's dots use mint for on target and amber for over",
+            "sub": []
+          },
+          {
+            "text": "Tab bar uses Ionicons like the rest of the app (outline when idle, filled when selected)",
+            "sub": []
+          },
+          {
+            "text": "Focused text fields use a neutral border so red only ever means an error; selected day chips, step dots and primary badges use the fixed tint fill so white text passes contrast in dark mode; empty days in New Split are amber, not error red",
+            "sub": []
+          },
+          {
+            "text": "DESIGN.md and its sidecar record the new tokens and close the resolved drift",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.5.1",
+    "date": "2026-11-28",
+    "groups": [
+      {
+        "title": "Fixed",
+        "items": [
+          {
+            "text": "Deleting a split, template or workout session, creating a split and saving template edits were not atomic: they used async callbacks with Drizzle's synchronous expo-sqlite transactions, so the transaction committed at the first await and a later failure could leave a half-deleted split or session. All five now run as synchronous transactions that roll back on any error",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.5.0",
+    "date": "2026-11-28",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Restore from Backup in Settings: pick a Gym Track export (.json), see what it contains, and replace all workouts, templates, meals and settings in one transaction. Every row is type- and range-checked, duplicates are rejected, unfinished workouts and entries for unknown exercises are skipped and counted, built-in exercises can't be overwritten, and any failure rolls back the whole restore. Restoring is blocked while a workout is in progress. Meal photos are not part of backups; old photo files are removed after a successful restore",
+            "sub": []
+          },
+          {
+            "text": "Shared SheetHeader component: centred title, plain tint-coloured actions, bold confirm action, 44 pt targets",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "Settings, New Split, Edit Workout and Add Exercise use native sheet headers (Done / Cancel / Next / Create / Save) instead of hand-built headers with a hard-coded 60 pt top gap; Add Exercise opens as a page sheet",
+            "sub": []
+          },
+          {
+            "text": "Cancel actions are no longer red; destructive colour is reserved for destructive actions",
+            "sub": []
+          },
+          {
+            "text": "Nutrition's gear icon is a \"Targets\" button (it never opened app settings)",
+            "sub": []
+          },
+          {
+            "text": "Reorder and remove buttons in Edit Workout and New Split are 44 pt with VoiceOver labels naming the exercise",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.4.1",
+    "date": "2026-11-28",
+    "groups": [
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "README no longer describes an App Store beta",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Removed",
+        "items": [
+          {
+            "text": "In-app feedback screen and the Settings \"Send Feedback\" entry (the app is personal-use only); the photo-library permission text now only mentions meal photos",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.4.0",
+    "date": "2026-11-28",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "History is grouped into weeks (\"This Week\", \"Last Week\", \"Week of Nov 9\") with a workout count per week",
+            "sub": []
+          },
+          {
+            "text": "History shows every set as weight × reps in Space Mono, with a PR tag on exercises that set one; the newest session opens by default and several can be open at once",
+            "sub": []
+          },
+          {
+            "text": "Insights leads with \"Needs attention\" (lifts ready for more weight, then stalled lifts) and explains every status in plain words, with a short weight trend (\"77.5 → 80 → 82.5 kg\")",
+            "sub": []
+          },
+          {
+            "text": "Text-safe status colours (successText, warningText, accentText) that meet 4.5:1 on light surfaces",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "A weight increase now counts as progressing, even if reps dipped at the new weight (previously \"Maintaining\")",
+            "sub": []
+          },
+          {
+            "text": "Stalled lifts use amber, never the PR / error coral; \"Maintaining\" reads \"Holding\"",
+            "sub": []
+          },
+          {
+            "text": "Insights summary is one line; muscle groups start collapsed; the filter is a segmented control (All / Workout / Session) with a picker row that names the current choice, and the picker is a native page sheet with Done",
+            "sub": []
+          },
+          {
+            "text": "Deleting a workout from History asks for confirmation with the date and set count",
+            "sub": []
+          },
+          {
+            "text": "History and Insights headers respect the safe area; load errors offer Try Again; refocusing the tab no longer blanks it with a spinner",
+            "sub": []
+          },
+          {
+            "text": "History remembers which sessions you opened or closed even when a new session arrives, and a recycled card never shows another session's sets while loading",
+            "sub": []
+          },
+          {
+            "text": "Insights ignores a filter selection that no longer exists (deleted workout or session) and dims results while a new filter loads",
+            "sub": []
+          },
+          {
+            "text": "The weight trend uses each session's working weight, matching \"Up from …\" and the current weight",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Removed",
+        "items": [
+          {
+            "text": "Insights summary cards with coloured side stripes, per-exercise progress bars and badge counts",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.3.2",
+    "date": "2026-11-28",
+    "groups": [
+      {
+        "title": "Fixed",
+        "items": [
+          {
+            "text": "Insights judged every exercise on its oldest session instead of its latest: set logs were grouped in database insertion order. Sessions are now sorted newest first (and sets by set number), so current weight, last reps, sessions-at-weight and status reflect your most recent workout",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.3.1",
+    "date": "2026-11-28",
+    "groups": [
+      {
+        "title": "Fixed",
+        "items": [
+          {
+            "text": "Resuming a template workout after the app was closed brought back only exercises that already had logged sets; the full template now returns in order, padded to last session's set count, with any exercises added mid-workout after it",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.3.0",
+    "date": "2026-11-28",
+    "groups": [
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "Workout tab leads with one primary action: Resume (with elapsed time and sets logged), today's workout with a Start button, a \"logged for today\" state, or split setup on first run",
+            "sub": []
+          },
+          {
+            "text": "Weekly progress is one line measured against your plan (\"4 of 4 this week\") with Mon–Sun dots; the daily streak hero card is gone (a daily streak resets on every rest day of a 4-day plan)",
+            "sub": []
+          },
+          {
+            "text": "Templates are flat rows inside their split (day · exercises · last done) with 44 pt edit and delete targets; \"Start Empty Workout\" and \"New Split\" moved to a group at the end",
+            "sub": []
+          },
+          {
+            "text": "Load errors show a plain message with Try Again instead of the raw error text",
+            "sub": []
+          },
+          {
+            "text": "The Workout tab no longer turns into a full-screen spinner every time it regains focus",
+            "sub": []
+          },
+          {
+            "text": "Swipe-to-delete rows read the row before its Delete button in VoiceOver, and the Delete button is square inside grouped lists",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Fixed",
+        "items": [
+          {
+            "text": "\"Last done\" and suggestion reasons count calendar days (a workout last night now reads \"Yesterday\", not \"Today\")",
+            "sub": []
+          },
+          {
+            "text": "Suggestion ordering for never-done templates no longer compares Infinity with Infinity",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Removed",
+        "items": [
+          {
+            "text": "QuickStatsCard, SuggestedWorkoutCard, StreakDisplay and the unused StreakMilestone",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.2.0",
+    "date": "2026-11-28",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Active workout pre-fills every set with last session's weight and reps; tapping ✓ on an untouched set logs those values, and each exercise starts with last session's number of sets",
+            "sub": []
+          },
+          {
+            "text": "Compact rest bar docked above the home indicator with −15 s, +15 s and Skip (replaces the full-screen rest overlay)",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "Set rows follow the DESIGN.md spec: 44 pt Space Mono inputs, 44 pt log button, mint completed rows; missing values are highlighted instead of silently ignored",
+            "sub": []
+          },
+          {
+            "text": "Removing a set is a \"Remove Set\" button under the list (last unlogged set only) instead of a small red icon beside each set number",
+            "sub": []
+          },
+          {
+            "text": "Finish Workout is a full-width button at the end of the list; the header shows the workout name and elapsed time with a Close button",
+            "sub": []
+          },
+          {
+            "text": "Empty workouts use the same screen as template workouts (/workout/empty), including per-exercise rest and unit settings",
+            "sub": []
+          },
+          {
+            "text": "Rest-time options in the exercise menu match Settings (60/90/120/180 s)",
+            "sub": []
+          },
+          {
+            "text": "Opening a workout while a different one is in progress offers to resume it or discard it and start the new one",
+            "sub": []
+          },
+          {
+            "text": "Weights logged in lbs are stored at 3-decimal kg precision so they display back exactly (was rounded to 0.1 kg, e.g. 225 lbs showed as 225.1)",
+            "sub": []
+          },
+          {
+            "text": "Weight and reps input is validated strictly (no pasted \"Infinity\", \"12abc\" or out-of-range values)",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Fixed",
+        "items": [
+          {
+            "text": "The \"Workout Logged\" summary showed 0 exercises, 0 sets and 0:00",
+            "sub": []
+          },
+          {
+            "text": "A failed set save no longer wipes the values typed into that set",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Removed",
+        "items": [
+          {
+            "text": "Separate empty-workout screen and the unused RestTimer / WorkoutProgress components",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.1.1",
+    "date": "2026-11-28",
+    "groups": [
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "Swipe-to-delete (templates, workout history, meals) now reveals a Delete button instead of deleting at the end of the swipe; the Delete button is reachable with VoiceOver; recycled History rows never keep another row's open state",
+            "sub": []
+          },
+          {
+            "text": "Active workout: exercises are removed from the ••• menu with a confirmation instead of by swiping the card",
+            "sub": []
+          },
+          {
+            "text": "Active workout: Finish asks for confirmation and says how many sets are still unlogged",
+            "sub": []
+          },
+          {
+            "text": "Create Split: Cancel asks before discarding entered work, and swipe-to-dismiss is blocked once anything is entered",
+            "sub": []
+          },
+          {
+            "text": "Finishing a workout shows an error and keeps the session if saving fails",
+            "sub": []
+          },
+          {
+            "text": "Nutrition jumps to today when the tab is reopened on a new day",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Fixed",
+        "items": [
+          {
+            "text": "Nutrition macro totals were invisible in dark mode; they now use theme text colours",
+            "sub": []
+          },
+          {
+            "text": "Meals can be logged on Saturday and Sunday; the Nutrition week is Mon–Sun and opens on today (previously weekend meals were saved to Friday)",
+            "sub": []
+          },
+          {
+            "text": "Insights \"Recent Session\" filter now shows the chosen session's name and date",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.1.0",
+    "date": "2026-02-18",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Data Export: Export the full database to a JSON file from the Settings screen",
+            "sub": []
+          },
+          {
+            "text": "iOS build configuration (added 2026-06-02, personal-use builds via EAS internal distribution):",
+            "sub": [
+              "iOS bundleIdentifier set to com.gymtrack.app in app.config.ts",
+              "expo-image-picker plugin configured with explicit iOS permission strings:",
+              "photosPermission: user-facing description for photo library access (meal photos & feedback screenshots)",
+              "cameraPermission: false, app does not use the camera",
+              "microphonePermission: false, app does not record audio/video"
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "Duplicated database queries centralized into db/queries.ts",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Fixed",
+        "items": [
+          {
+            "text": "Hooks ordering error caused by useCallback declared after early returns",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.0.0",
+    "date": "2026-02-07",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Meal Tracking: Nutrition tab with full meal CRUD, photo support, and weekly overview",
+            "sub": []
+          },
+          {
+            "text": "USDA Food Search: Search foods and estimate macros from portion weight",
+            "sub": []
+          },
+          {
+            "text": "Workout Split Editing: Edit the exercises in a split's templates; default sets/reps removed",
+            "sub": []
+          },
+          {
+            "text": "Workout Persistence: In-progress workouts survive app restarts via ActiveWorkoutContext",
+            "sub": []
+          },
+          {
+            "text": "Error Boundaries for app stability",
+            "sub": []
+          },
+          {
+            "text": "Test Framework: Jest + React Native Testing Library setup",
+            "sub": []
+          },
+          {
+            "text": "New UI components, animations, and design system updates",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "Deduplicated types, utilities, and animation patterns",
+            "sub": []
+          },
+          {
+            "text": "Removed dead code, unused exports, and unused dependencies",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Fixed",
+        "items": [
+          {
+            "text": "Rest timers use wall-clock time so they stay accurate while the app is backgrounded",
+            "sub": []
+          },
+          {
+            "text": "SQL aggregate timestamps converted from seconds to milliseconds",
+            "sub": []
+          },
+          {
+            "text": "Dashboard refreshes after deleting splits, templates, or sessions",
+            "sub": []
+          },
+          {
+            "text": "Empty workout screen now persists",
+            "sub": []
+          },
+          {
+            "text": "Resume-workout banner background on light mode",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "0.7.0",
+    "date": "2026-01-26",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Workout Splits: Organize workout templates into splits (e.g., \"4-Day Upper/Lower\", \"Push/Pull/Legs\")",
+            "sub": []
+          },
+          {
+            "text": "Day-of-Week Scheduling: Assign workout templates to specific days for smart suggestions",
+            "sub": []
+          },
+          {
+            "text": "Swipe-to-Delete: Delete splits and templates with swipe gestures using SwipeableRow component",
+            "sub": []
+          },
+          {
+            "text": "Dashboard Improvements:",
+            "sub": [
+              "WeekCalendar: Horizontal week view showing workout days",
+              "StreakDisplay: Current workout streak with fire icon",
+              "StreakMilestone: Celebration animations for streak achievements",
+              "SuggestedWorkoutCard: Smart workout recommendations based on schedule and recency",
+              "QuickStatsCard: Weekly workout count summary"
+            ]
+          },
+          {
+            "text": "Progress Sparklines: Visual mini line charts for progress trends in Insights tab",
+            "sub": []
+          },
+          {
+            "text": "Architecture Documentation: Comprehensive codemaps in docs/CODEMAPS/",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "Database schema updated with workout_splits table",
+            "sub": []
+          },
+          {
+            "text": "Templates now belong to splits (with backward compatibility for standalone templates)",
+            "sub": []
+          },
+          {
+            "text": "Improved workout suggestion algorithm prioritizes scheduled workouts, then least-recently-performed",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "0.6.0",
+    "date": "2026-01-25",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Feedback Submission: Report bugs and suggest features directly from the app",
+            "sub": [
+              "Access via Settings → Send Feedback",
+              "Choose feedback type: Bug, Feature Request, or Other",
+              "Add subject, description, and optional contact email",
+              "Attach screenshots from your device",
+              "Submissions create GitHub Issues automatically for tracking"
+            ]
+          },
+          {
+            "text": "Vercel API Integration: Serverless backend for processing feedback submissions",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "0.5.0",
+    "date": "2026-01-24",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Workout Templates: Create and manage custom workout templates with exercises",
+            "sub": []
+          },
+          {
+            "text": "Exercise Library: Built-in exercise database organized by muscle group and equipment",
+            "sub": []
+          },
+          {
+            "text": "Active Workout Tracking: Real-time workout session with duration timer",
+            "sub": []
+          },
+          {
+            "text": "Set Logging: Track reps and weight for each set with completion marking",
+            "sub": []
+          },
+          {
+            "text": "Rest Timer: Automatic rest timer after completing sets",
+            "sub": [
+              "Full-screen overlay with countdown display",
+              "Mini floating badge when overlay is dismissed (timer continues in background)",
+              "Completion sound and haptic feedback when timer ends"
+            ]
+          },
+          {
+            "text": "Workout History: View past workout sessions with duration and stats",
+            "sub": []
+          },
+          {
+            "text": "Settings: Configurable weight units (kg/lbs) and default rest time",
+            "sub": []
+          },
+          {
+            "text": "Empty Workout Mode: Start a workout without a template",
+            "sub": []
+          },
+          {
+            "text": "Dark Mode Support: Automatic theme based on system preference",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Fixed",
+        "items": [
+          {
+            "text": "Duration timer now stops when workout is completed",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  }
+]

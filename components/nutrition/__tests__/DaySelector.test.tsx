@@ -43,7 +43,7 @@ describe('DaySelector', () => {
   it('calls onSelectDate when a day is pressed', () => {
     const { getAllByTestId } = render(<DaySelector {...defaultProps} />);
     const dayButtons = getAllByTestId(/^day-button-/);
-    fireEvent.press(dayButtons[2]); // Wednesday
+    fireEvent.press(dayButtons[0]); // Monday: never in the future, so always tappable
     expect(mockOnSelectDate).toHaveBeenCalled();
   });
 

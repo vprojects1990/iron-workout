@@ -3,6 +3,7 @@ import {
   exercises,
   templateExercises,
   workoutSessions,
+  workoutTemplates,
   setLogs,
 } from '@/db/schema';
 import type { Exercise } from '@/db/schema';
@@ -255,4 +256,27 @@ export function fetchRecentSessions(limit: number): { id: string; templateName: 
     .limit(limit)
     .all()
     .filter((s): s is { id: string; templateName: string; completedAt: Date } => s.completedAt !== null);
+}
+
+/**
+ * Every template's split and weekday, for working out the next scheduled workout (the finished
+ * template is included even without a weekday, so its split is known).
+ */
+export function fetchTemplateSchedule(): {
+  id: string;
+  splitId: string | null;
+  name: string;
+  dayOfWeek: number | null;
+  orderIndex: number;
+}[] {
+  return db
+    .select({
+      id: workoutTemplates.id,
+      splitId: workoutTemplates.splitId,
+      name: workoutTemplates.name,
+      dayOfWeek: workoutTemplates.dayOfWeek,
+      orderIndex: workoutTemplates.orderIndex,
+    })
+    .from(workoutTemplates)
+    .all();
 }

@@ -19,3 +19,6 @@ export const MUSCLE_LABELS: Record<string, string> = {
   calves: 'Calves',
   core: 'Core',
 };
+
+/** Weekday names, Monday first (matches workout_templates.dayOfWeek: 0 = Monday). */
+export const FULL_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
