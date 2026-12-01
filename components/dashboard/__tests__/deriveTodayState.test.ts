@@ -33,7 +33,12 @@ describe('deriveTodayState', () => {
   });
 
   it('shows done once a workout is logged today', () => {
-    expect(deriveTodayState({ active: null, templates: [upperA], workedOutToday: true, suggestion: null })).toEqual({ kind: 'done' });
+    expect(deriveTodayState({ active: null, templates: [upperA], workedOutToday: true, suggestion: null })).toEqual({ kind: 'done', next: null });
+  });
+
+  it('carries the next workout into the done state', () => {
+    const next = { next: 'Next: Upper, Thursday', rest: 'Wednesday is a rest day. Take it easy.' };
+    expect(deriveTodayState({ active: null, templates: [upperA], workedOutToday: true, suggestion: null, nextWorkout: next })).toEqual({ kind: 'done', next });
   });
 
   it('starts the suggestion with its reason', () => {

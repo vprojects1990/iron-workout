@@ -36,7 +36,7 @@ The app follows the week of training: plan it, train it, then look back at it.
 - Beat your heaviest weight or your best **estimated 1-rep max** (Epley formula) and a **New PR** card appears, once per exercise per workout.
 - Swipe any set left to delete it, including a logged one.
 - A workout in progress survives the app being closed. Reopen it and carry on.
-- When you finish, the app shows your **next workout** from the split's weekdays, and any rest days before it.
+- When you finish, the app shows your **next workout** from the split's weekdays, and any rest days before it. The Workout tab shows the same note for the rest of the day.
 
 ### 3. Review: history and insights
 - **History** lists every finished workout with its duration, exercises, sets and PR tags. Typed a weight wrong? **Edit Sets** fixes the weight or reps, deletes a set, or adds one you forgot to log.

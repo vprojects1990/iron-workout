@@ -79,7 +79,7 @@ function joinDays(days: readonly string[]): string {
 }
 
 /** The two lines for the Workout Logged screen. `rest` is null when there's no rest day. */
-export function formatNextWorkout(next: NextWorkout): { next: string; rest: string | null } {
+export function formatNextWorkout(next: NextWorkout): NextWorkoutNote {
   const dayName = FULL_DAYS[next.dayOfWeek];
   const when = next.daysAway === 1 ? 'tomorrow' : next.daysAway === 7 ? `next ${dayName}` : dayName;
   const restNames = next.restDays.map(d => FULL_DAYS[d] as string);
@@ -93,4 +93,28 @@ export function formatNextWorkout(next: NextWorkout): { next: string; rest: stri
           : // A long list reads badly: say when rest ends instead
             `Rest until ${when}. Take it easy.`;
   return { next: `Next: ${next.name}, ${when}`, rest };
+}
+
+export type NextWorkoutNote = { next: string; rest: string | null };
+
+/**
+ * The Workout tab's note once today is logged: the next workout after today's most recently
+ * finished session, counted from when it finished (the same as the finish screen). A session
+ * finished after midnight belongs to the day before (4am rollover); then "tomorrow" would be
+ * wrong all day today, so there's no note and the card keeps its placeholder.
+ */
+export function nextWorkoutForToday(
+  todaySessions: readonly { templateId: string | null; completedAt: Date | null }[],
+  templates: readonly ScheduledTemplate[],
+  now: Date = new Date()
+): NextWorkoutNote | null {
+  let latest: { templateId: string | null; completedAt: Date } | null = null;
+  for (const s of todaySessions) {
+    if (s.completedAt && (!latest || s.completedAt > latest.completedAt)) {
+      latest = { templateId: s.templateId, completedAt: s.completedAt };
+    }
+  }
+  if (!latest || trainingDay(latest.completedAt) !== mondayIndex(now)) return null;
+  const next = findNextWorkout(templates, latest.templateId, latest.completedAt);
+  return next ? formatNextWorkout(next) : null;
 }
