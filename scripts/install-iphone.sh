@@ -46,7 +46,10 @@ echo "→ Updating the in-app Change Log"
 node scripts/build-changelog.js
 
 echo "→ Generating the iOS project"
-CI=1 npx expo prebuild --platform ios
+# --clean: @bacons/apple-targets (the rest Live Activity extension) can only add its target to a
+# freshly generated project. ios/ is fully generated, so nothing is lost; the build cache lives
+# outside it (DERIVED below) so builds stay incremental.
+CI=1 npx expo prebuild --platform ios --clean
 
 # A free Apple ID can't sign push notifications. plugins/withoutPushEntitlement.js removes the
 # entitlement expo-notifications adds; stop here if a future SDK brings it back.
@@ -65,17 +68,18 @@ echo "→ Installing native modules (pod install)"
 echo "→ Checking every native module is in the build"
 node scripts/check-ios-pods.js
 
+DERIVED=.expo/ios-build
 echo "→ Building Release for $DEVICE_ID (team $TEAM_ID)"
 xcodebuild -workspace ios/IronWorkout.xcworkspace -scheme IronWorkout -configuration Release \
-  -destination "id=$DEVICE_ID" -derivedDataPath ios/build -allowProvisioningUpdates \
+  -destination "id=$DEVICE_ID" -derivedDataPath "$DERIVED" -allowProvisioningUpdates \
   DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic -quiet build
 
 echo "→ Installing on the iPhone"
-xcrun devicectl device install app --device "$DEVICE_ID" ios/build/Build/Products/Release-iphoneos/IronWorkout.app
+xcrun devicectl device install app --device "$DEVICE_ID" "$DERIVED"/Build/Products/Release-iphoneos/IronWorkout.app
 echo "✔ Installed. Open Iron Workout on your phone."
 
 # Free Apple ID profiles expire after 7 days, sometimes sooner if Xcode reused one made earlier
-PROFILE=ios/build/Build/Products/Release-iphoneos/IronWorkout.app/embedded.mobileprovision
+PROFILE="$DERIVED"/Build/Products/Release-iphoneos/IronWorkout.app/embedded.mobileprovision
 EXPIRES=$(security cms -D -i "$PROFILE" 2>/dev/null | plutil -extract ExpirationDate raw -o - - 2>/dev/null || true)
 if [ -n "$EXPIRES" ]; then
   # The profile date is UTC; show it in local time

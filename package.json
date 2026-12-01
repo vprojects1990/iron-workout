@@ -1,7 +1,7 @@
 {
   "name": "iron-workout",
   "main": "expo-router/entry",
-  "version": "1.12.3",
+  "version": "1.13.0",
   "scripts": {
     "start": "expo start",
     "android": "expo run:android",
@@ -47,6 +47,7 @@
     "react-native-worklets": "0.5.1"
   },
   "devDependencies": {
+    "@bacons/apple-targets": "5.0.0",
     "@testing-library/react-native": "^13.3.3",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.1.0",
@@ -58,5 +59,12 @@
   "private": true,
   "overrides": {
     "expo": "$expo"
+  },
+  "expo": {
+    "autolinking": {
+      "exclude": [
+        "@bacons/apple-targets"
+      ]
+    }
   }
 }
