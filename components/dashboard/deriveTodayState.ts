@@ -1,9 +1,10 @@
 import type { TemplateWithDetails } from '@/hooks/useWorkoutTemplates';
+import type { NextWorkoutNote } from '@/utils/nextWorkout';
 
 export type TodayKind =
   | { kind: 'resume'; name: string; templateId: string | null; detail: string }
   | { kind: 'start'; template: TemplateWithDetails; detail: string }
-  | { kind: 'done' }
+  | { kind: 'done'; next: NextWorkoutNote | null }
   | { kind: 'setup' }
   | { kind: 'none' };
 
@@ -12,6 +13,8 @@ interface Input {
   templates: TemplateWithDetails[];
   workedOutToday: boolean;
   suggestion: { template: TemplateWithDetails; reason: string } | null;
+  /** The next scheduled workout, shown once today is logged. */
+  nextWorkout?: NextWorkoutNote | null;
   now?: Date;
 }
 
@@ -28,7 +31,7 @@ export function formatElapsed(startedAt: Date, now: Date = new Date()): string {
  * Priority: resume an in-progress workout > set up (no templates) > logged today >
  * today's suggestion > first template (fallback when no suggestion is available).
  */
-export function deriveTodayState({ active, templates, workedOutToday, suggestion, now = new Date() }: Input): TodayKind {
+export function deriveTodayState({ active, templates, workedOutToday, suggestion, nextWorkout = null, now = new Date() }: Input): TodayKind {
   if (active) {
     const elapsed = formatElapsed(active.startedAt, now);
     return {
@@ -41,7 +44,7 @@ export function deriveTodayState({ active, templates, workedOutToday, suggestion
     };
   }
   if (templates.length === 0) return { kind: 'setup' };
-  if (workedOutToday) return { kind: 'done' };
+  if (workedOutToday) return { kind: 'done', next: nextWorkout };
   if (suggestion) {
     return { kind: 'start', template: suggestion.template, detail: `${suggestion.reason} · ${suggestion.template.exerciseCount} exercises` };
   }

@@ -1,4 +1,4 @@
-import { findNextWorkout, formatNextWorkout, mondayIndex, stripDayPrefix, type ScheduledTemplate } from '../nextWorkout';
+import { findNextWorkout, formatNextWorkout, mondayIndex, nextWorkoutForToday, stripDayPrefix, type ScheduledTemplate } from '../nextWorkout';
 
 // 2026-12-01 is a Tuesday
 const on = (isoDay: string) => new Date(`${isoDay}T18:00:00`);
@@ -111,5 +111,38 @@ describe('stripDayPrefix', () => {
     expect(stripDayPrefix('Thursday - Lower')).toBe('Lower');
     expect(stripDayPrefix('Push Day')).toBe('Push Day');
     expect(stripDayPrefix('Monday')).toBe('Monday');
+  });
+});
+
+describe('nextWorkoutForToday (Workout tab)', () => {
+  it('after Tuesday’s workout: Thursday next, Wednesday off', () => {
+    const sessions = [{ templateId: 'tue', completedAt: TUE }];
+    expect(nextWorkoutForToday(sessions, split, TUE)).toEqual({
+      next: 'Next: Upper, Thursday',
+      rest: 'Wednesday is a rest day. Take it easy.',
+    });
+  });
+
+  it('uses the most recently finished of today’s sessions', () => {
+    const sessions = [
+      { templateId: 'tue', completedAt: new Date('2026-12-01T19:00:00') },
+      { templateId: null, completedAt: new Date('2026-12-01T08:00:00') },
+    ];
+    expect(nextWorkoutForToday(sessions, split, new Date('2026-12-01T20:00:00'))?.next).toBe('Next: Upper, Thursday');
+  });
+
+  it('shows no note today for a session that finished after midnight', () => {
+    // Monday's workout finished at 01:30 Tuesday: "Next: Lower, tomorrow" would be wrong all Tuesday
+    const sessions = [{ templateId: 'mon', completedAt: new Date('2026-12-01T01:30:00') }];
+    expect(nextWorkoutForToday(sessions, split, new Date('2026-12-01T09:00:00'))).toBeNull();
+  });
+
+  it('an empty workout with one split still finds Thursday', () => {
+    expect(nextWorkoutForToday([{ templateId: null, completedAt: TUE }], split, TUE)?.next).toBe('Next: Upper, Thursday');
+  });
+
+  it('is null with no finished session', () => {
+    expect(nextWorkoutForToday([], split, TUE)).toBeNull();
+    expect(nextWorkoutForToday([{ templateId: 'tue', completedAt: null }], split, TUE)).toBeNull();
   });
 });

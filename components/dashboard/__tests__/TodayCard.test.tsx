@@ -30,9 +30,24 @@ describe('TodayCard', () => {
   });
 
   it('has no action once today is logged', () => {
-    const { queryByText, getByText } = render(<TodayCard state={{ kind: 'done' }} />);
+    const { queryByText, getByText } = render(<TodayCard state={{ kind: 'done', next: null }} />);
     expect(getByText('Today’s workout is logged')).toBeTruthy();
+    expect(getByText('Your next workout will show here on its day.')).toBeTruthy();
     expect(queryByText('Start Workout')).toBeNull();
+  });
+
+  it('shows the next workout and rest day once today is logged', () => {
+    const next = { next: 'Next: Upper, Thursday', rest: 'Wednesday is a rest day. Take it easy.' };
+    const { getByText, queryByText } = render(<TodayCard state={{ kind: 'done', next }} />);
+    expect(getByText('Next: Upper, Thursday')).toBeTruthy();
+    expect(getByText('Wednesday is a rest day. Take it easy.')).toBeTruthy();
+    expect(queryByText('Your next workout will show here on its day.')).toBeNull();
+  });
+
+  it('shows only the next line when there is no rest day', () => {
+    const { getByText, queryByText } = render(<TodayCard state={{ kind: 'done', next: { next: 'Next: Lower, tomorrow', rest: null } }} />);
+    expect(getByText('Next: Lower, tomorrow')).toBeTruthy();
+    expect(queryByText(/rest day/)).toBeNull();
   });
 
   it('routes to split setup when nothing exists yet', () => {

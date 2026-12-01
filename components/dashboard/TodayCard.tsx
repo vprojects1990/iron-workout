@@ -4,11 +4,12 @@ import { Text, useColors } from '@/components/Themed';
 import { Button } from '@/components/ui';
 import { Typography } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
+import type { NextWorkoutNote } from '@/utils/nextWorkout';
 
 export type TodayState =
   | { kind: 'resume'; name: string; detail: string; onPress: () => void }
   | { kind: 'start'; name: string; detail: string; onPress: () => void }
-  | { kind: 'done' }
+  | { kind: 'done'; next: NextWorkoutNote | null }
   | { kind: 'setup'; onPress: () => void };
 
 /** The one primary action on the Workout tab: resume, start today's workout, or set up. */
@@ -41,9 +42,18 @@ export function TodayCard({ state }: { state: TodayState }) {
       return shell(
         <>
           <Text style={[styles.title, { color: colors.text }]}>Today’s workout is logged</Text>
-          <Text style={[styles.detail, { color: colors.textSecondary }]}>
-            Your next workout will show here on its day.
-          </Text>
+          {state.next ? (
+            <>
+              <Text style={[styles.detail, { color: colors.text }]}>{state.next.next}</Text>
+              {state.next.rest ? (
+                <Text style={[styles.restLine, { color: colors.textSecondary }]}>{state.next.rest}</Text>
+              ) : null}
+            </>
+          ) : (
+            <Text style={[styles.detail, { color: colors.textSecondary }]}>
+              Your next workout will show here on its day.
+            </Text>
+          )}
         </>
       );
     case 'setup':
@@ -71,6 +81,10 @@ const styles = StyleSheet.create({
   detail: {
     ...Typography.subhead,
     marginTop: Spacing.xs,
+  },
+  restLine: {
+    ...Typography.subhead,
+    marginTop: Spacing.xxs,
   },
   button: {
     marginTop: Spacing.lg,

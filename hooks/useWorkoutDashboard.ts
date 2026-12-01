@@ -5,6 +5,8 @@ import { desc, gte, isNotNull, and } from 'drizzle-orm';
 import { TemplateWithDetails } from './useWorkoutTemplates';
 import { getStartOfWeek, getStartOfDay, getDaysSinceDate } from '@/utils/dates';
 import { fetchTemplateDetails } from '@/db/queries';
+import { nextWorkoutForToday, type NextWorkoutNote } from '@/utils/nextWorkout';
+import { logError } from '@/utils/errorLog';
 
 export { getStartOfWeek, getStartOfDay } from '@/utils/dates';
 
@@ -20,6 +22,8 @@ export interface DashboardData {
   } | null;
   hasHistory: boolean;
   workedOutToday: boolean;
+  /** Once today is logged: "Next: Upper, Thursday" and any rest days before it. */
+  nextWorkout: NextWorkoutNote | null;
 }
 
 function formatReason(template: TemplateWithDetails, currentDayOfWeek: number): string {
@@ -45,6 +49,7 @@ export function useWorkoutDashboard() {
     suggestedWorkout: null,
     hasHistory: false,
     workedOutToday: false,
+    nextWorkout: null,
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -175,11 +180,22 @@ export function useWorkoutDashboard() {
         }
       }
 
+      // 4. Next scheduled workout, shown once today's is logged (never fails the dashboard)
+      let nextWorkout: NextWorkoutNote | null = null;
+      if (workedOutToday) {
+        try {
+          nextWorkout = nextWorkoutForToday(todaySessions, allTemplates, now);
+        } catch (e) {
+          logError('next-workout', e);
+        }
+      }
+
       setData({
         thisWeek: { workoutCount, streak, workoutDays },
         suggestedWorkout,
         hasHistory,
         workedOutToday,
+        nextWorkout,
       });
       setError(null);
     } catch (e) {

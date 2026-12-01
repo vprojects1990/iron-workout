@@ -231,6 +231,7 @@ export default function WorkoutScreen() {
     templates: allTemplates,
     workedOutToday: dashboardData.workedOutToday,
     suggestion: dashboardData.suggestedWorkout,
+    nextWorkout: dashboardData.nextWorkout,
   });
 
   let today: TodayState | null = null;
@@ -261,7 +262,7 @@ export default function WorkoutScreen() {
       today = { kind: 'setup', onPress: () => router.push('/workout/create-split') };
       break;
     case 'done':
-      today = { kind: 'done' };
+      today = { kind: 'done', next: derived.next };
       break;
   }
 
