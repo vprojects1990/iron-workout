@@ -18,7 +18,7 @@ import { formatDuration } from '@/utils/dates';
 import { groupSessionsByWeek, formatSessionDate } from '@/components/history/groupSessionsByWeek';
 import { logError } from '@/utils/errorLog';
 
-function SessionCard({
+export function SessionCard({
   item,
   unit,
   expanded,
@@ -62,34 +62,42 @@ function SessionCard({
           {loading ? (
             <ActivityIndicator size="small" color={colors.textSecondary} style={styles.detailsLoading} />
           ) : (
-            details.map(exercise => (
-              <RNView key={exercise.exerciseId} style={styles.exercise}>
-                <RNView style={styles.exerciseHeader}>
-                  <Text style={[styles.exerciseName, { color: colors.text }]} numberOfLines={1}>{exercise.name}</Text>
-                  {exercise.isPR && <PRTag />}
-                </RNView>
-                <Text style={[styles.exerciseMeta, { color: colors.textTertiary }]}>
-                  {EQUIPMENT_LABELS[exercise.equipment as keyof typeof EQUIPMENT_LABELS] ?? exercise.equipment}
-                </Text>
-                <Text
-                  style={[styles.sets, { color: colors.text }]}
-                  accessibilityLabel={exercise.sets.map((s, i) => `Set ${i + 1}: ${convertWeight(s.weight, unit)} ${unit} for ${s.reps}`).join('. ')}
+            details.map((exercise, index) => {
+              const equipment = EQUIPMENT_LABELS[exercise.equipment as keyof typeof EQUIPMENT_LABELS] ?? exercise.equipment;
+              const sets = exercise.sets.map((s, i) => `Set ${i + 1}: ${convertWeight(s.weight, unit)} ${unit} for ${s.reps}`).join('. ');
+              return (
+                // Inset hairline between exercises (grouped-list style); the first sits under the header's line
+                <RNView
+                  key={exercise.exerciseId}
+                  style={[styles.exercise, index > 0 && [styles.divider, { borderTopColor: colors.separator }]]}
+                  accessible
+                  accessibilityLabel={`${exercise.name}${exercise.isPR ? ', personal record' : ''}, ${equipment}. ${sets}`}
+                  testID="history-exercise"
                 >
-                  {exercise.sets.map(s => `${convertWeight(s.weight, unit)} × ${s.reps}`).join('   ')}
-                </Text>
-              </RNView>
-            ))
+                  <RNView style={styles.exerciseHeader}>
+                    <Text style={[styles.exerciseName, { color: colors.text }]} numberOfLines={1}>{exercise.name}</Text>
+                    {exercise.isPR && <PRTag />}
+                  </RNView>
+                  <Text style={[styles.exerciseMeta, { color: colors.textTertiary }]}>{equipment}</Text>
+                  <Text style={[styles.sets, { color: colors.text }]}>
+                    {exercise.sets.map(s => `${convertWeight(s.weight, unit)} × ${s.reps}`).join('   ')}
+                  </Text>
+                </RNView>
+              );
+            })
           )}
           {!loading && details.length > 0 ? (
-            <Pressable
-              onPress={() => router.push({ pathname: '/workout/edit-session', params: { sessionId: item.id } })}
-              style={({ pressed }) => [styles.editButton, pressed && { backgroundColor: colors.fillPrimary }]}
-              accessibilityRole="button"
-              accessibilityLabel={`Edit sets for ${item.templateName}, ${formatSessionDate(item.completedAt)}`}
-            >
-              <Ionicons name="create-outline" size={18} color={colors.tint} />
-              <Text style={[styles.editText, { color: colors.tint }]}>Edit Sets</Text>
-            </Pressable>
+            <RNView style={[styles.divider, styles.editRow, { borderTopColor: colors.separator }]} testID="history-edit-row">
+              <Pressable
+                onPress={() => router.push({ pathname: '/workout/edit-session', params: { sessionId: item.id } })}
+                style={({ pressed }) => [styles.editButton, pressed && { backgroundColor: colors.fillPrimary }]}
+                accessibilityRole="button"
+                accessibilityLabel={`Edit sets for ${item.templateName}, ${formatSessionDate(item.completedAt)}`}
+              >
+                <Ionicons name="create-outline" size={18} color={colors.tint} />
+                <Text style={[styles.editText, { color: colors.tint }]}>Edit Sets</Text>
+              </Pressable>
+            </RNView>
           ) : null}
         </RNView>
       )}
@@ -245,9 +253,11 @@ const styles = StyleSheet.create({
   cardTitleBlock: { flex: 1 },
   cardTitle: { ...Typography.headline },
   cardMeta: { ...Typography.footnote, marginTop: 2, fontVariant: ['tabular-nums'] },
-  details: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm },
+  details: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.xs },
   detailsLoading: { marginVertical: Spacing.md },
-  exercise: { paddingVertical: Spacing.sm },
+  exercise: { paddingVertical: Spacing.md },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth },
+  editRow: { paddingTop: Spacing.xs },
   exerciseHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   exerciseName: { ...Typography.body, fontWeight: '600', flexShrink: 1 },
   exerciseMeta: { ...Typography.footnote },

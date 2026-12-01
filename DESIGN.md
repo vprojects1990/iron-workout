@@ -252,6 +252,7 @@ Quiet and solid, with feedback carried by motion and haptics, not colour shifts.
 - **Border:** the outline variant uses a 1 pt Separator hairline, which is the preferred variant under the flat rule.
 - **Internal Padding:** 16 pt (8 small, 20 large).
 - **Press:** tappable cards spring to 0.97 with a light haptic.
+- **Lists inside a card:** rows (such as History's exercises) are separated by inset 1 pt Separator hairlines that start at the text's leading edge, with 12 pt above and below. Never nest cards inside a card.
 
 ### Inputs / Fields
 - **Style:** Surface background, 1 pt Separator border, 8 pt corners, 44 pt tall, 12 pt padding, Body type.

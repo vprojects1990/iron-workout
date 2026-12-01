@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.12.2] - 2026-12-01
+
+### Changed
+- History: an expanded workout now separates each exercise with an inset hairline and more space (24 pt between exercises instead of 16), so the list no longer runs together. Edit Sets sits on its own row below a hairline. VoiceOver reads each exercise, with its sets, as one item
+
 ## [1.12.1] - 2026-12-01
 
 ### Fixed
