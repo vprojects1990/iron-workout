@@ -1,5 +1,20 @@
 [
   {
+    "version": "1.12.2",
+    "date": "2026-12-01",
+    "groups": [
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "History: an expanded workout now separates each exercise with an inset hairline and more space (24 pt between exercises instead of 16), so the list no longer runs together. Edit Sets sits on its own row below a hairline. VoiceOver reads each exercise, with its sets, as one item",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.12.1",
     "date": "2026-12-01",
     "groups": [
