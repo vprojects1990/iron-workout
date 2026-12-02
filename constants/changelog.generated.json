@@ -16,6 +16,10 @@
         "title": "Changed",
         "items": [
           {
+            "text": "Workout tab: each workout in a split now has an Edit button instead of a small pencil, so you can change a day's exercises without starting it. Tapping the workout itself still starts it",
+            "sub": []
+          },
+          {
             "text": "History: inside each week, workouts now run Monday to Sunday, so Monday's workout sits above Tuesday's. Weeks are still listed newest first",
             "sub": []
           },

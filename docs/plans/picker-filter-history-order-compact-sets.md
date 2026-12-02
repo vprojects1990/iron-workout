@@ -38,6 +38,11 @@ Three small usability fixes raised by the owner on 2 Dec 2026.
 - Open and logged rows are both 44 pt tall (52 before), so a row doesn't jump when it's logged.
 - The red border for a missing value is kept.
 
+## 4. A clear Edit button on the Workout tab
+**Problem:** to change Thursday's session on a Wednesday, the owner tapped the workout row, which starts it. The editor was only reachable through a small grey pencil icon they didn't notice.
+
+**Owner's decision:** replace the pencil with a text button that says "Edit", styled like History's "Edit Sets" (body, semibold, tint colour, 44 pt tall). Tapping the row still starts the workout; a preview-before-start screen is parked.
+
 ## Acceptance
 - Unit tests cover:
   - the chip options and their order;
