@@ -60,12 +60,17 @@ type EmptyItem = { type: 'empty'; text: string };
 type ListItem = SectionHeader | ExerciseItem | CreateItem | EmptyItem;
 
 const MUSCLE_ORDER = Object.keys(MUSCLE_LABELS);
+/** Muscles outside MUSCLE_LABELS only come from restored backups; cap their chips so a crafted file can't flood the row. */
+const MAX_OTHER_MUSCLES = 20;
 
 /** The muscles that have exercises: known ones in MUSCLE_LABELS order, then any others A to Z. */
 export function muscleFilterOptions(exercises: Array<{ primaryMuscle: string }>): string[] {
   const present = new Set(exercises.map(ex => ex.primaryMuscle));
   const known = MUSCLE_ORDER.filter(m => present.has(m));
-  const others = [...present].filter(m => !MUSCLE_ORDER.includes(m)).sort((a, b) => a.localeCompare(b));
+  const others = [...present]
+    .filter(m => !Object.prototype.hasOwnProperty.call(MUSCLE_LABELS, m))
+    .sort((a, b) => a.localeCompare(b))
+    .slice(0, MAX_OTHER_MUSCLES);
   return [...known, ...others];
 }
 
@@ -130,7 +135,7 @@ export function ExercisePickerModal({ visible, onClose, onSelect }: ExercisePick
 
   const muscleOptions = useMemo(() => muscleFilterOptions(allExercises), [allExercises]);
   // A filter for a muscle that's no longer in the list (e.g. after a restore) is ignored
-  const activeFilter = muscleFilter !== null && muscleOptions.includes(muscleFilter) ? muscleFilter : null;
+  const activeFilter = muscleFilter !== null && allExercises.some(ex => ex.primaryMuscle === muscleFilter) ? muscleFilter : null;
 
   // A new filter starts at the top, not part-way down a now shorter list
   useEffect(() => {
@@ -197,7 +202,7 @@ export function ExercisePickerModal({ visible, onClose, onSelect }: ExercisePick
     (prefill: string) => {
       setName(titleCase(prefill).substring(0, MAX_EXERCISE_NAME));
       // Browsing one muscle: the new exercise most likely works it too (only a muscle the form offers)
-      setPrimaryMuscle(activeFilter !== null && Object.hasOwn(MUSCLE_LABELS, activeFilter) ? activeFilter : null);
+      setPrimaryMuscle(activeFilter !== null && Object.prototype.hasOwnProperty.call(MUSCLE_LABELS, activeFilter) ? activeFilter : null);
       setEquipment(null);
       setMode('create');
       restAt.value = 1;
