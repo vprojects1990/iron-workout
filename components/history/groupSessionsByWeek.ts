@@ -23,21 +23,25 @@ function weekTitle(weekStart: Date, now: Date): string {
   return `Week of ${weekStart.toLocaleDateString('en-US', sameYear ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' })}`;
 }
 
-/** Flatten sessions (newest first) into Mon–Sun week sections with a header row each. */
+/**
+ * Flatten sessions into Mon–Sun week sections with a header row each.
+ * Expects sessions newest first (as useWorkoutHistory returns them): weeks stay in that order; inside a week sessions run Monday to Sunday, like a calendar.
+ */
 export function groupSessionsByWeek(sessions: WorkoutHistoryItem[], now: Date): HistoryRow[] {
-  const rows: HistoryRow[] = [];
-  let currentKey: string | null = null;
-  let header: Extract<HistoryRow, { type: 'header' }> | null = null;
+  const weeks: Array<{ key: string; weekStart: Date; items: WorkoutHistoryItem[] }> = [];
   for (const item of sessions) {
     const weekStart = getStartOfWeek(item.completedAt);
     const key = weekStart.toISOString();
-    if (key !== currentKey) {
-      currentKey = key;
-      header = { type: 'header', key, title: weekTitle(weekStart, now), count: 0 };
-      rows.push(header);
-    }
-    if (header) header.count += 1;
-    rows.push({ type: 'session', item });
+    const last = weeks[weeks.length - 1];
+    if (last && last.key === key) last.items.push(item);
+    else weeks.push({ key, weekStart, items: [item] });
+  }
+
+  const rows: HistoryRow[] = [];
+  for (const week of weeks) {
+    rows.push({ type: 'header', key: week.key, title: weekTitle(week.weekStart, now), count: week.items.length });
+    const inDayOrder = [...week.items].sort((x, y) => x.completedAt.getTime() - y.completedAt.getTime());
+    for (const item of inDayOrder) rows.push({ type: 'session', item });
   }
   return rows;
 }

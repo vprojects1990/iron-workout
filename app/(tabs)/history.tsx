@@ -225,7 +225,7 @@ export default function HistoryScreen() {
           <RNView style={styles.empty}>
             <Ionicons name="time-outline" size={40} color={colors.textTertiary} />
             <Text style={[styles.emptyTitle, { color: colors.text }]}>No workouts yet</Text>
-            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>Finished workouts show up here, newest first.</Text>
+            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>Finished workouts show up here, a week at a time, newest week first.</Text>
           </RNView>
         }
       />

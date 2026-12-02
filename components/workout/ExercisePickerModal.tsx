@@ -9,9 +9,10 @@ import {
   Keyboard,
   Alert,
   View as RNView,
+  ScrollView,
   useWindowDimensions,
 } from 'react-native';
-import { FlashList } from '@shopify/flash-list';
+import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -26,6 +27,7 @@ import * as Haptics from 'expo-haptics';
 import { Text, View, useColors } from '@/components/Themed';
 import { SheetHeader } from '@/components/ui/SheetHeader';
 import { Badge } from '@/components/ui/Badge';
+import { Chip } from '@/components/ui/Chip';
 import {
   useAllExercises,
   createCustomExercise,
@@ -54,7 +56,18 @@ type SelectedExercise = { id: string; name: string; equipment: string; primaryMu
 type SectionHeader = { type: 'header'; muscle: string };
 type ExerciseItem = { type: 'exercise' } & PickerExercise;
 type CreateItem = { type: 'create'; name: string };
-type ListItem = SectionHeader | ExerciseItem | CreateItem;
+type EmptyItem = { type: 'empty'; text: string };
+type ListItem = SectionHeader | ExerciseItem | CreateItem | EmptyItem;
+
+const MUSCLE_ORDER = Object.keys(MUSCLE_LABELS);
+
+/** The muscles that have exercises: known ones in MUSCLE_LABELS order, then any others A to Z. */
+export function muscleFilterOptions(exercises: Array<{ primaryMuscle: string }>): string[] {
+  const present = new Set(exercises.map(ex => ex.primaryMuscle));
+  const known = MUSCLE_ORDER.filter(m => present.has(m));
+  const others = [...present].filter(m => !MUSCLE_ORDER.includes(m)).sort((a, b) => a.localeCompare(b));
+  return [...known, ...others];
+}
 
 type ExercisePickerModalProps = {
   visible: boolean;
@@ -74,11 +87,13 @@ export function ExercisePickerModal({ visible, onClose, onSelect }: ExercisePick
   const { exercises: allExercises, loading, refetch, addLocal } = useAllExercises();
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [muscleFilter, setMuscleFilter] = useState<string | null>(null);
   const [mode, setMode] = useState<'browse' | 'create'>('browse');
   const [name, setName] = useState('');
   const [primaryMuscle, setPrimaryMuscle] = useState<string | null>(null);
   const [equipment, setEquipment] = useState<string | null>(null);
   const nameRef = useRef<TextInput>(null);
+  const listRef = useRef<FlashListRef<ListItem>>(null);
   // The insert is synchronous; this only stops a double tap creating (or alerting) twice
   const creatingRef = useRef(false);
 
@@ -90,6 +105,7 @@ export function ExercisePickerModal({ visible, onClose, onSelect }: ExercisePick
 
   const resetAll = useCallback(() => {
     setSearchQuery('');
+    setMuscleFilter(null);
     setMode('browse');
     setName('');
     setPrimaryMuscle(null);
@@ -112,10 +128,21 @@ export function ExercisePickerModal({ visible, onClose, onSelect }: ExercisePick
 
   const query = cleanName(searchQuery);
 
+  const muscleOptions = useMemo(() => muscleFilterOptions(allExercises), [allExercises]);
+  // A filter for a muscle that's no longer in the list (e.g. after a restore) is ignored
+  const activeFilter = muscleFilter !== null && muscleOptions.includes(muscleFilter) ? muscleFilter : null;
+
+  // A new filter starts at the top, not part-way down a now shorter list
+  useEffect(() => {
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [activeFilter]);
+
   const listData = useMemo<ListItem[]>(() => {
     const q = query.toLowerCase();
     const filtered = allExercises.filter(
-      ex => ex.name.toLowerCase().includes(q) || ex.primaryMuscle.toLowerCase().includes(q)
+      ex =>
+        (activeFilter === null || ex.primaryMuscle === activeFilter) &&
+        (ex.name.toLowerCase().includes(q) || ex.primaryMuscle.toLowerCase().includes(q))
     );
 
     // A Map, not an object: a restored backup can hold any muscle string (even "toString")
@@ -128,6 +155,10 @@ export function ExercisePickerModal({ visible, onClose, onSelect }: ExercisePick
 
     const items: ListItem[] = [];
     if (!q) items.push({ type: 'create', name: '' });
+    if (filtered.length === 0 && activeFilter !== null) {
+      const muscle = labelFor(MUSCLE_LABELS, activeFilter).toLowerCase();
+      items.push({ type: 'empty', text: q ? `No ${muscle} exercises match “${query}”` : `No ${muscle} exercises` });
+    }
     for (const [muscle, exercises] of grouped) {
       items.push({ type: 'header', muscle });
       for (const ex of exercises) items.push({ type: 'exercise', ...ex });
@@ -136,7 +167,7 @@ export function ExercisePickerModal({ visible, onClose, onSelect }: ExercisePick
     // and the form points at the existing one with "Use it"
     if (q) items.push({ type: 'create', name: query });
     return items;
-  }, [allExercises, query]);
+  }, [allExercises, query, activeFilter]);
 
   const handleClose = () => {
     Keyboard.dismiss();
@@ -165,7 +196,8 @@ export function ExercisePickerModal({ visible, onClose, onSelect }: ExercisePick
   const openCreate = useCallback(
     (prefill: string) => {
       setName(titleCase(prefill).substring(0, MAX_EXERCISE_NAME));
-      setPrimaryMuscle(null);
+      // Browsing one muscle: the new exercise most likely works it too (only a muscle the form offers)
+      setPrimaryMuscle(activeFilter !== null && Object.hasOwn(MUSCLE_LABELS, activeFilter) ? activeFilter : null);
       setEquipment(null);
       setMode('create');
       restAt.value = 1;
@@ -173,7 +205,7 @@ export function ExercisePickerModal({ visible, onClose, onSelect }: ExercisePick
       // Next frame, once the create view is no longer hidden from accessibility
       requestAnimationFrame(() => nameRef.current?.focus());
     },
-    [slideTo, restAt]
+    [slideTo, restAt, activeFilter]
   );
 
   const goBack = useCallback(() => {
@@ -276,6 +308,9 @@ export function ExercisePickerModal({ visible, onClose, onSelect }: ExercisePick
           </RNView>
         );
       }
+      if (item.type === 'empty') {
+        return <Text style={[styles.emptyText, { color: colors.textTertiary }]}>{item.text}</Text>;
+      }
       if (item.type === 'create') {
         const label = item.name ? `Create “${item.name}”` : 'Create Exercise';
         return (
@@ -349,15 +384,43 @@ export function ExercisePickerModal({ visible, onClose, onSelect }: ExercisePick
                 />
               </RNView>
 
+              {muscleOptions.length > 1 ? (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  keyboardShouldPersistTaps="handled"
+                  style={styles.filterScroll}
+                  contentContainerStyle={styles.filterRow}
+                  accessibilityRole="radiogroup"
+                  accessibilityLabel="Filter by muscle"
+                >
+                  <Chip label="All" selected={activeFilter === null} onPress={() => setMuscleFilter(null)} />
+                  {muscleOptions.map(muscle => (
+                    <Chip
+                      key={muscle}
+                      label={labelFor(MUSCLE_LABELS, muscle)}
+                      selected={activeFilter === muscle}
+                      // Tapping the chosen muscle again goes back to all
+                      onPress={() => setMuscleFilter(current => (current === muscle ? null : muscle))}
+                    />
+                  ))}
+                </ScrollView>
+              ) : null}
+
               {loading ? (
                 <Text style={[styles.loadingText, { color: colors.textTertiary }]}>Loading exercises...</Text>
               ) : (
                 <FlashList
+                  ref={listRef}
                   data={listData}
                   renderItem={renderItem}
                   getItemType={item => item.type}
                   keyExtractor={item =>
-                    item.type === 'header' ? `header-${item.muscle}` : item.type === 'create' ? 'create' : item.id
+                    item.type === 'header'
+                      ? `header-${item.muscle}`
+                      : item.type === 'create' || item.type === 'empty'
+                        ? item.type
+                        : item.id
                   }
                   keyboardShouldPersistTaps="handled"
                   keyboardDismissMode="on-drag"
@@ -413,7 +476,22 @@ const styles = StyleSheet.create({
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    margin: Spacing.lg,
+    marginHorizontal: Spacing.lg,
+    marginTop: Spacing.lg,
+    marginBottom: Spacing.md,
+  },
+  filterScroll: {
+    flexGrow: 0,
+  },
+  filterRow: {
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: Spacing.md,
+  },
+  emptyText: {
+    ...Typography.body,
+    textAlign: 'center',
+    padding: Spacing.xl,
   },
   searchIcon: {
     position: 'absolute',

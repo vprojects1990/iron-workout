@@ -21,6 +21,9 @@ interface SetInputProps {
 
 const MAX_WEIGHT = 1000;
 const MAX_REPS = 999;
+const BOX_HEIGHT = 32;
+/** Rows are 44 pt tall (the tap minimum) around 32 pt boxes. hitSlop can't do this: SwipeableRow clips it. */
+const ROW_PADDING = (44 - BOX_HEIGHT) / 2;
 
 /** Resolve what will be logged: typed values win, otherwise last session's values. */
 export function resolveSetValues(
@@ -85,7 +88,7 @@ export function SetInput({ set, weightUnit, previousSet, onComplete }: SetInputP
         <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.value, { color: colors.text }]}>{set.reps}</Text>
         <View style={styles.actionCol}>
           <Animated.View entering={ZoomIn.springify().damping(12)} style={[styles.doneBadge, { backgroundColor: colors.success }]}>
-            <Ionicons name="checkmark" size={18} color="#FFFFFF" />
+            <Ionicons name="checkmark" size={16} color="#FFFFFF" />
           </Animated.View>
         </View>
       </Animated.View>
@@ -105,28 +108,32 @@ export function SetInput({ set, weightUnit, previousSet, onComplete }: SetInputP
   return (
     <View style={styles.row}>
       <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.setNumber, { color: colors.textSecondary }]}>{set.setNumber}</Text>
-      <TextInput
-        maxFontSizeMultiplier={Layout.maxNumericFontScale}
-        style={inputStyle('weight')}
-        value={weight}
-        onChangeText={(t) => { setWeight(t); if (missing.length) setMissing(m => m.filter(f => f !== 'weight')); }}
-        placeholder={previousInUnit ? String(previousInUnit.weight) : weightUnit}
-        placeholderTextColor={colors.textTertiary}
-        keyboardType="decimal-pad"
-        selectTextOnFocus
-        accessibilityLabel={`Set ${set.setNumber} weight in ${weightUnit}${previousInUnit ? `, last time ${previousInUnit.weight}` : ''}`}
-      />
-      <TextInput
-        maxFontSizeMultiplier={Layout.maxNumericFontScale}
-        style={inputStyle('reps')}
-        value={reps}
-        onChangeText={(t) => { setReps(t); if (missing.length) setMissing(m => m.filter(f => f !== 'reps')); }}
-        placeholder={previousInUnit ? String(previousInUnit.reps) : 'reps'}
-        placeholderTextColor={colors.textTertiary}
-        keyboardType="number-pad"
-        selectTextOnFocus
-        accessibilityLabel={`Set ${set.setNumber} reps${previousInUnit ? `, last time ${previousInUnit.reps}` : ''}`}
-      />
+      <View style={styles.inputCol}>
+        <TextInput
+          maxFontSizeMultiplier={Layout.maxNumericFontScale}
+          style={inputStyle('weight')}
+          value={weight}
+          onChangeText={(t) => { setWeight(t); if (missing.length) setMissing(m => m.filter(f => f !== 'weight')); }}
+          placeholder={previousInUnit ? String(previousInUnit.weight) : weightUnit}
+          placeholderTextColor={colors.textTertiary}
+          keyboardType="decimal-pad"
+          selectTextOnFocus
+          accessibilityLabel={`Set ${set.setNumber} weight in ${weightUnit}${previousInUnit ? `, last time ${previousInUnit.weight}` : ''}`}
+        />
+      </View>
+      <View style={styles.inputCol}>
+        <TextInput
+          maxFontSizeMultiplier={Layout.maxNumericFontScale}
+          style={inputStyle('reps')}
+          value={reps}
+          onChangeText={(t) => { setReps(t); if (missing.length) setMissing(m => m.filter(f => f !== 'reps')); }}
+          placeholder={previousInUnit ? String(previousInUnit.reps) : 'reps'}
+          placeholderTextColor={colors.textTertiary}
+          keyboardType="number-pad"
+          selectTextOnFocus
+          accessibilityLabel={`Set ${set.setNumber} reps${previousInUnit ? `, last time ${previousInUnit.reps}` : ''}`}
+        />
+      </View>
       <Pressable
         onPress={handleComplete}
         style={styles.actionCol}
@@ -137,7 +144,7 @@ export function SetInput({ set, weightUnit, previousSet, onComplete }: SetInputP
       >
         {({ pressed }) => (
           <View style={[styles.logButton, { backgroundColor: colors.fillTertiary, borderColor: colors.separatorOpaque, opacity: pressed ? 0.6 : 1 }]}>
-            <Ionicons name="checkmark" size={20} color={colors.text} />
+            <Ionicons name="checkmark" size={18} color={colors.text} />
           </View>
         )}
       </Pressable>
@@ -150,50 +157,61 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
-    paddingVertical: Spacing.xs,
+    paddingVertical: ROW_PADDING,
     paddingHorizontal: Spacing.xs,
   },
   completedRow: {
     borderRadius: Radius.medium,
-    minHeight: 52,
+    minHeight: 44,
   },
   setNumber: {
     ...TextStyles.setNumber,
     width: Layout.setNumberColumn,
     textAlign: 'center',
   },
-  input: {
+  // Each box sits centred in a flexible column, so it lines up under the KG / REPS headers
+  inputCol: {
     flex: 1,
-    height: 44,
-    borderRadius: Radius.medium,
+    alignItems: 'center',
+  },
+  // Compact, but grows with its column (up to 88 pt) so "1000.5" fits at large text sizes
+  input: {
+    width: '100%',
+    maxWidth: 88,
+    height: BOX_HEIGHT,
+    borderRadius: Radius.small,
     textAlign: 'center',
     ...TextStyles.numericMedium,
+    fontSize: 17,
     lineHeight: undefined,
     paddingVertical: 0,
+    paddingHorizontal: Spacing.xxs,
   },
   value: {
     flex: 1,
     textAlign: 'center',
     ...TextStyles.numericMedium,
+    fontSize: 17,
+    lineHeight: 22,
   },
   actionCol: {
     width: 44,
-    height: 44,
+    height: BOX_HEIGHT,
     alignItems: 'center',
     justifyContent: 'center',
   },
   logButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
   },
   doneBadge: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },

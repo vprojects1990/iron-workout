@@ -26,7 +26,7 @@ The app follows the week of training: plan it, train it, then look back at it.
 ### 1. Plan: splits, templates and targets
 - A **split** is your weekly plan (for example Upper / Lower / Upper / Lower). It holds **templates**, one per workout day, and each template is assigned to a weekday.
 - Each exercise in a template has a **target**, such as 3 × 8–12 (sets and a rep range). New exercises start at 3 × 8–12; tap the target to change it.
-- Pick from **205 built-in exercises** grouped by muscle and equipment. If one is missing, type its name in the picker and choose **Create**: give it a muscle and equipment and it's added straight away.
+- Pick from **205 built-in exercises** grouped by muscle and equipment, and narrow the list with the muscle chips under the search box. If one is missing, type its name in the picker and choose **Create**: give it a muscle and equipment and it's added straight away.
 
 ### 2. Train: log as you lift
 - The Workout tab suggests **today's template**. Start it, pick another, or start an empty workout.
@@ -40,7 +40,7 @@ The app follows the week of training: plan it, train it, then look back at it.
 - When you finish, the app shows your **next workout** from the split's weekdays, and any rest days before it. The Workout tab shows the same note for the rest of the day.
 
 ### 3. Review: history and insights
-- **History** lists every finished workout with its duration, exercises, sets and PR tags. Typed a weight wrong? **Edit Sets** fixes the weight or reps, deletes a set, or adds one you forgot to log.
+- **History** lists every finished workout, week by week (newest week first, Monday to Sunday inside each week), with its duration, exercises, sets and PR tags. Typed a weight wrong? **Edit Sets** fixes the weight or reps, deletes a set, or adds one you forgot to log.
 - **Insights** groups your exercises by muscle and marks each one as progressing, holding or stalled, so you can see where to push.
 - Tap an exercise to open its own screen: a chart of estimated 1RM or heaviest set per session (PR sessions marked), your bests, and every session's sets.
 

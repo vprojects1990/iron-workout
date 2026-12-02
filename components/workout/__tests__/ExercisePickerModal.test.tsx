@@ -1,6 +1,6 @@
 import React from 'react';
 import { Alert } from 'react-native';
-import { render, fireEvent } from '@testing-library/react-native';
+import { render, fireEvent, within } from '@testing-library/react-native';
 import { ExercisePickerModal } from '../ExercisePickerModal';
 
 const mockBank = [
@@ -104,7 +104,8 @@ describe('Create row', () => {
     try {
       const utils = renderPicker();
       expect(utils.getByText('Odd Lift')).toBeTruthy();
-      expect(utils.getByText('toString')).toBeTruthy();
+      // Its section header and its filter chip
+      expect(utils.getAllByText('toString')).toHaveLength(2);
       expect(utils.getByText('constructor')).toBeTruthy();
     } finally {
       mockBank.pop();
@@ -229,7 +230,82 @@ describe('Navigation and reset', () => {
     expect(utils.getByText('Create Exercise')).toBeTruthy();
     const hidden = { includeHiddenElements: true };
     expect(utils.getByLabelText('Exercise name', hidden).props.value).toBe('');
-    expect(utils.getByLabelText('Chest', hidden).props.accessibilityState.selected).toBe(false);
+    // Both the filter chip and the form's muscle chip are cleared
+    for (const chip of utils.getAllByLabelText('Chest', hidden)) {
+      expect(chip.props.accessibilityState.selected).toBe(false);
+    }
+  });
+});
+
+describe('Muscle filter', () => {
+  const filter = (utils: ReturnType<typeof renderPicker>) => within(utils.getByLabelText('Filter by muscle'));
+  const names = (utils: ReturnType<typeof renderPicker>) =>
+    ['Bench Press', 'Overhead Press', 'Landmine Press'].filter(n => utils.queryAllByText(n).length > 0);
+
+  it('offers All plus only the muscles that have exercises, in body order', () => {
+    const utils = renderPicker();
+    const chips = filter(utils).getAllByRole('radio').map(c => c.props.accessibilityLabel);
+    expect(chips).toEqual(['All', 'Chest', 'Shoulders']);
+    expect(filter(utils).getByRole('radio', { name: 'All' }).props.accessibilityState.selected).toBe(true);
+  });
+
+  it('shows only the chosen muscle, and tapping it again shows all', () => {
+    const utils = renderPicker();
+    fireEvent.press(filter(utils).getByRole('radio', { name: 'Shoulders' }));
+    expect(names(utils)).toEqual(['Overhead Press', 'Landmine Press']);
+    fireEvent.press(filter(utils).getByRole('radio', { name: 'Shoulders' }));
+    expect(names(utils)).toEqual(['Bench Press', 'Overhead Press', 'Landmine Press']);
+  });
+
+  it('All clears the filter', () => {
+    const utils = renderPicker();
+    fireEvent.press(filter(utils).getByRole('radio', { name: 'Chest' }));
+    expect(names(utils)).toEqual(['Bench Press']);
+    fireEvent.press(filter(utils).getByRole('radio', { name: 'All' }));
+    expect(names(utils)).toHaveLength(3);
+  });
+
+  it('works together with search', () => {
+    const utils = renderPicker();
+    fireEvent.press(filter(utils).getByRole('radio', { name: 'Shoulders' }));
+    search(utils, 'land');
+    expect(names(utils)).toEqual(['Landmine Press']);
+    search(utils, 'bench');
+    expect(names(utils)).toEqual([]);
+    expect(utils.getByText('No shoulders exercises match “bench”')).toBeTruthy();
+    expect(utils.getByText('Create “bench”')).toBeTruthy();
+  });
+
+  it('fills in the filtered muscle when creating', () => {
+    const utils = renderPicker();
+    fireEvent.press(filter(utils).getByRole('radio', { name: 'Shoulders' }));
+    fireEvent.press(utils.getByText('Create Exercise'));
+    expect(utils.getByRole('radio', { name: 'Shoulders' }).props.accessibilityState.selected).toBe(true);
+  });
+
+  it('leaves the muscle empty when creating from a muscle the form doesn’t offer', () => {
+    mockBank.push({ id: 'odd', name: 'Odd Lift', equipment: 'barbell', primaryMuscle: 'neck', isCustom: true });
+    try {
+      const utils = renderPicker();
+      fireEvent.press(filter(utils).getByRole('radio', { name: 'neck' }));
+      fireEvent.press(utils.getByText('Create Exercise'));
+      for (const chip of utils.getAllByRole('radio')) {
+        expect(chip.props.accessibilityState.selected).toBe(false);
+      }
+    } finally {
+      mockBank.pop();
+    }
+  });
+
+  it('resets to All each time the sheet opens', () => {
+    const onSelect = jest.fn();
+    const utils = render(<ExercisePickerModal visible onClose={jest.fn()} onSelect={onSelect} />);
+    const scoped = () => within(utils.getByLabelText('Filter by muscle'));
+    fireEvent.press(scoped().getByRole('radio', { name: 'Chest' }));
+    utils.rerender(<ExercisePickerModal visible={false} onClose={jest.fn()} onSelect={onSelect} />);
+    utils.rerender(<ExercisePickerModal visible onClose={jest.fn()} onSelect={onSelect} />);
+    expect(scoped().getByRole('radio', { name: 'All' }).props.accessibilityState.selected).toBe(true);
+    expect(utils.queryAllByText('Overhead Press').length).toBeGreaterThan(0);
   });
 });
 

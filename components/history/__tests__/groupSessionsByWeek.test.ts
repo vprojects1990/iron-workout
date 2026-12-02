@@ -18,6 +18,23 @@ describe('groupSessionsByWeek', () => {
     expect(rows).toHaveLength(7);
   });
 
+  it('lists each week Monday to Sunday, with weeks still newest first', () => {
+    const rows = groupSessionsByWeek(
+      [s('tue', 2026, 10, 24), s('mon', 2026, 10, 23), s('lastsat', 2026, 10, 21), s('lastwed', 2026, 10, 18), s('oldfri', 2026, 10, 13), s('oldmon', 2026, 10, 9)],
+      now
+    );
+    expect(rows.map(r => (r.type === 'header' ? r.title : r.item.id))).toEqual([
+      'This Week', 'mon', 'tue', 'Last Week', 'lastwed', 'lastsat', 'Week of Nov 9', 'oldmon', 'oldfri',
+    ]);
+  });
+
+  it('keeps two sessions on the same day in time order', () => {
+    const late = { ...s('evening', 2026, 10, 23), completedAt: new Date(2026, 10, 23, 19) };
+    const early = { ...s('morning', 2026, 10, 23), completedAt: new Date(2026, 10, 23, 7) };
+    const rows = groupSessionsByWeek([late, early], now);
+    expect(rows.filter(r => r.type === 'session').map(r => r.type === 'session' && r.item.id)).toEqual(['morning', 'evening']);
+  });
+
   it('puts a Sunday session in the week that started the Monday before', () => {
     const rows = groupSessionsByWeek([s('sun', 2026, 10, 22)], now);
     expect(rows[0]).toMatchObject({ type: 'header', title: 'Last Week' });
