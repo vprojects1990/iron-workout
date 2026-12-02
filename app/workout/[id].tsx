@@ -24,6 +24,7 @@ import { loadExercisePreferencesSafe, saveExercisePreference, toExerciseSettings
 import { startingSetCount } from '@/utils/templateTargets';
 import { detectPR, e1rm, roundHalf, type Bests, type PRKind } from '@/utils/records';
 import { PRCelebration } from '@/components/animations/PRCelebration';
+import { buildRestInfo } from '@/utils/restActivityInfo';
 import { resolveRestAnchor, adjustAnchorAfterSetDelete, type RestAnchor } from '@/utils/restAnchor';
 
 /** Route id used by "Start Empty Workout": a session with no template. */
@@ -340,7 +341,15 @@ export default function ActiveWorkoutScreen() {
     try {
       await contextCompleteSet(exercise.id, setNumber, reps, weightKg, rest);
       setRestAnchor({ exerciseInstanceId: exercise.id, setNumber });
-      startRestTimer(rest);
+      startRestTimer(
+        rest,
+        exercises =>
+          buildRestInfo(exercises, exercise.id, setNumber, previousSets, (kg, ex) => {
+            const exUnit = ex.settings.weightUnitOverride ?? weightUnit;
+            // kg logged in lbs is stored to 3 decimals; one decimal is plenty on the Lock Screen
+            return `${Math.round(convertWeight(kg, exUnit) * 10) / 10} ${exUnit}`;
+          })
+      );
       if (pr && previous) {
         setCelebration({
           id: Date.now(),

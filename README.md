@@ -32,6 +32,7 @@ The app follows the week of training: plan it, train it, then look back at it.
 - The Workout tab suggests **today's template**. Start it, pick another, or start an empty workout.
 - Each exercise opens with its target number of sets, and **last session's weight and reps** show beside each set so you know what to beat.
 - Enter weight and reps and tap to complete the set. The **rest timer appears directly under that set**, so it reads as the rest before the next one. Use −15, +15 or Skip to adjust it. When rest ends you get a sound and a haptic, or a **"Rest over" notification** if the phone is locked.
+- While you rest, the **countdown also shows on the Lock Screen and in the Dynamic Island**, with the next set and last time's values, so you don't need to unlock the phone. It shows exercise names and weights to anyone who sees the Lock Screen; turn it off in iOS Settings → Iron Workout → Live Activities (the "Rest over" notification still works).
 - Rest time and kg/lbs can be set per exercise from its menu. The app remembers them for next time.
 - Beat your heaviest weight or your best **estimated 1-rep max** (Epley formula) and a **New PR** card appears, once per exercise per workout.
 - Swipe any set left to delete it, including a logged one.
@@ -74,6 +75,7 @@ Because the app isn't from the App Store, **deleting it deletes your data**. Exp
 | Storage | SQLite (expo-sqlite) through Drizzle ORM |
 | UI | Reanimated, react-native-gesture-handler, FlashList, react-native-svg for charts |
 | Alerts | expo-notifications (local notifications only), expo-av for the rest sound, expo-haptics |
+| Lock Screen | A SwiftUI Live Activity extension (`targets/rest-activity`, added by @bacons/apple-targets) driven by a local Expo module (`modules/rest-activity`) |
 | Tests | Jest and React Native Testing Library |
 
 The design rules (colour, type, spacing, motion) are in [DESIGN.md](DESIGN.md). The product brief is in [PRODUCT.md](PRODUCT.md), and every release is listed in [CHANGELOG.md](CHANGELOG.md).
@@ -137,7 +139,7 @@ The first time only, on the phone go to Settings → General → VPN & Device Ma
 - Free accounts can't sign push notifications. `plugins/withoutPushEntitlement.js` removes the push entitlement so the build still signs; the rest alert is a local notification and doesn't need it.
 - The bundle ID is `com.vprojects1990.ironworkout`. Free accounts need a bundle ID that no one else has registered. Reinstall with the same Apple ID and bundle ID so the app keeps its data.
 - If the certificate shows as invalid (`security find-identity -v -p codesigning` lists 0 valid identities), the Mac is missing Apple's WWDR G3 intermediate certificate. Install `AppleWWDRCAG3.cer` from apple.com/certificateauthority.
-- Free accounts allow at most 3 sideloaded apps on a device and 10 new app IDs per week.
+- Free accounts allow at most 3 sideloaded apps on a device and 10 new app IDs per week. The app uses two: the app itself and its Lock Screen extension (`com.vprojects1990.ironworkout.RestLiveActivity`).
 
 ### Architecture
 For a deeper dive into the codebase, see [docs/CODEMAPS/](docs/CODEMAPS/INDEX.md), and [CLAUDE.md](CLAUDE.md) for the development workflow.

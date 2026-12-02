@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import { AppState } from 'react-native';
 import { db } from '@/db';
 import { workoutSessions, setLogs } from '@/db/schema';
 import { eq, isNull } from 'drizzle-orm';
@@ -8,6 +9,7 @@ import { planSetRemoval } from './setRemoval';
 import { applySetRemoval } from '@/db/sessionEdits';
 import { loadExercisePreferencesSafe, toExerciseSettings } from '@/db/exercisePreferences';
 import { scheduleRestEnd, cancelRestEnd } from '@/utils/restNotification';
+import { syncRestActivity, onAppActive, type RestActivityInfo } from '@/utils/restActivity';
 import { useAppState } from '@/hooks/useAppState';
 import type { ActiveSetData, ExerciseSettings, WorkoutExercise } from '@/types';
 import { logError } from '@/utils/errorLog';
@@ -61,7 +63,11 @@ type ActiveWorkoutContextType = {
   completeWorkout: () => Promise<void>;
   abandonWorkout: () => Promise<void>;
   dismissRestTimer: () => void;
-  startRestTimer: (seconds: number) => void;
+  /**
+   * `info` builds the Lock Screen text about the next set from the current exercises (see
+   * utils/restActivityInfo.ts). It gets the latest state, not the one from when the set was tapped.
+   */
+  startRestTimer: (seconds: number, info?: (exercises: WorkoutExercise[]) => RestActivityInfo) => void;
   /** Add (or with a negative value, remove) seconds from the running rest timer. */
   adjustRestTimer: (deltaSeconds: number) => void;
 };
@@ -84,6 +90,9 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const restTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // When the current rest began and what the Lock Screen says about it (not saved: a restored
+  // workout never resumes a rest)
+  const [restMeta, setRestMeta] = useState<{ startedAtMs: number; info: RestActivityInfo } | null>(null);
 
   // Ref to avoid stale closures in callbacks
   const activeWorkoutRef = useRef<ActiveWorkoutState | null>(null);
@@ -91,6 +100,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
 
   // Handle app returning from background - recalculate timers
   const handleForeground = useCallback(() => {
+    void onAppActive();
     if (activeWorkout) {
       setElapsedSeconds(Math.floor((Date.now() - activeWorkout.startedAt.getTime()) / 1000));
 
@@ -450,12 +460,32 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
     else void cancelRestEnd();
   }, [restEndTime]);
 
-  const startRestTimer = useCallback((seconds: number) => {
+  // The same for the Lock Screen / Dynamic Island countdown. On launch this ends one left over
+  // from before the app was closed.
+  useEffect(() => {
+    void syncRestActivity(
+      restEndTime !== null && restMeta
+        ? { startedAtMs: restMeta.startedAtMs, endsAtMs: restEndTime, info: restMeta.info }
+        : null,
+      // A rest that ends while the app is in the background keeps its "Rest over" view
+      { inBackground: AppState.currentState !== 'active' }
+    );
+  }, [restEndTime, restMeta]);
+
+  const startRestTimer = useCallback((seconds: number, info?: (exercises: WorkoutExercise[]) => RestActivityInfo) => {
+    const now = Date.now();
+    let built: RestActivityInfo | null = null;
+    try {
+      built = info ? info(activeWorkoutRef.current?.exercises ?? []) : null;
+    } catch (e) {
+      logError('rest-activity-info', e);
+    }
+    setRestMeta(built ? { startedAtMs: now, info: built } : null);
     setActiveWorkout(prev => {
       if (!prev) return null;
       return {
         ...prev,
-        restEndTime: Date.now() + seconds * 1000,
+        restEndTime: now + seconds * 1000,
       };
     });
   }, []);

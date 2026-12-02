@@ -4,7 +4,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'Iron Workout',
   slug: 'gym-track',
-  version: '1.12.3',
+  version: '1.13.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'ironworkout',
@@ -18,6 +18,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ios: {
     bundleIdentifier: 'com.vprojects1990.ironworkout',
     supportsTablet: true,
+    infoPlist: {
+      // The rest countdown on the Lock Screen and in the Dynamic Island (targets/rest-activity)
+      NSSupportsLiveActivities: true,
+    },
   },
   android: {
     package: 'com.gymtrack.app',
@@ -41,6 +45,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // Must come before expo-notifications (see the plugin): local notifications only, no push
     './plugins/withoutPushEntitlement',
     'expo-notifications',
+    // Builds the Live Activity extension from targets/rest-activity
+    '@bacons/apple-targets',
     [
       'expo-image-picker',
       {

@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.13.0] - 2026-12-01
+
+### Added
+- The rest countdown now shows on the Lock Screen and in the Dynamic Island while you rest, so you can see the time left without unlocking. It shows "REST", the countdown, a bar that fills as rest passes, and the next set with last time's values ("Next: Squat, set 3 of 4 · Last time 80 kg × 8"). When rest ends, even with the phone locked, it changes to "REST OVER · Time for set 3"; the "Rest over" notification still plays. −15 and +15 in the app move it; Skip, logging the next set, finishing or discarding the workout remove it. Nothing shows between rests. If Live Activities are turned off for the app in iOS Settings, the notification works as before
+
+### Changed
+- `npm run ios:phone` now regenerates the iOS project from scratch each time (needed to build the Lock Screen extension) and keeps Xcode's build cache in `.expo/ios-build`
+
 ## [1.12.3] - 2026-12-01
 
 ### Changed
