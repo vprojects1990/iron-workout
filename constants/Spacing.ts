@@ -82,6 +82,8 @@ export const Layout = {
   // Set row: set-number column and the largest text scale for fixed-width numbers
   setNumberColumn: 28,
   maxNumericFontScale: 1.3,
+  // Short trailing text buttons ("Edit") stop growing here so they don't squeeze the row's title
+  maxLabelFontScale: 1.6,
 
   // Icon sizes
   iconSizeSmall: 16,

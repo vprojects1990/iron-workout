@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.14.0] - 2026-12-02
+
+### Added
+- Add Exercise: a row of muscle chips under the search box (All, Chest, Back, Shoulders and so on). Tap Back to see only back exercises; tap it again, or All, to see everything. It works together with search, and a new exercise you create while a muscle is chosen starts with that muscle picked
+
+### Changed
+- Workout tab: each workout in a split now has an Edit button instead of a small pencil, so you can change a day's exercises without starting it. Tapping the workout itself still starts it
+- History: inside each week, workouts now run Monday to Sunday, so Monday's workout sits above Tuesday's. Weeks are still listed newest first
+- The weight and reps boxes during a workout are smaller, closer to Strong: 32 pt tall and about 72 to 88 pt wide with 17 pt digits, instead of 44 pt tall boxes that stretched across the row. Each set row is 44 pt instead of 52, so more sets fit on screen, and the whole row height is still tappable
+
 ## [1.13.0] - 2026-12-01
 
 ### Added

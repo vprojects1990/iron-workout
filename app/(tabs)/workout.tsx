@@ -10,7 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Button, SwipeableRow } from '@/components/ui';
 import { TodayCard, TodayState, WeekStrip, deriveTodayState } from '@/components/dashboard';
 import { Typography, TextStyles } from '@/constants/Typography';
-import { Spacing, Radius } from '@/constants/Spacing';
+import { Spacing, Radius, Layout } from '@/constants/Spacing';
 import { haptics } from '@/utils/haptics';
 import { formatLastPerformed } from '@/utils/dates';
 import { logError } from '@/utils/errorLog';
@@ -19,7 +19,7 @@ const DAY_ABBREVIATIONS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 const ROW_ICON_SIZE = 22;
 
-function TemplateRow({ template, isLast }: { template: TemplateWithDetails; isLast: boolean }) {
+export function TemplateRow({ template, isLast }: { template: TemplateWithDetails; isLast: boolean }) {
   const router = useRouter();
   const colors = useColors();
   const day = template.dayOfWeek !== null ? DAY_ABBREVIATIONS[template.dayOfWeek] : null;
@@ -51,11 +51,15 @@ function TemplateRow({ template, isLast }: { template: TemplateWithDetails; isLa
           haptics.tap();
           router.push(`/workout/edit-template?templateId=${template.id}`);
         }}
-        style={styles.iconButton}
+        // Edits the plan only; tapping the row starts the workout
+        style={({ pressed }) => [styles.editButton, pressed && { backgroundColor: colors.fillPrimary }]}
         accessibilityRole="button"
         accessibilityLabel={`Edit ${template.name}`}
+        accessibilityHint="Changes the exercises without starting the workout"
       >
-        <Ionicons name="pencil-outline" size={18} color={colors.textSecondary} />
+        <Text maxFontSizeMultiplier={Layout.maxLabelFontScale} style={[styles.editText, { color: colors.tint }]}>
+          Edit
+        </Text>
       </Pressable>
       {!isLast && <RNView style={[styles.rowSeparator, { backgroundColor: colors.separator }]} />}
     </RNView>
@@ -368,6 +372,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // Text style matches History's "Edit Sets". Stretches to the row's full height so a tap
+  // near the top or bottom on the right edits rather than starting the workout
+  editButton: {
+    alignSelf: 'stretch',
+    minHeight: 44,
+    minWidth: 44,
+    paddingHorizontal: Spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Radius.medium,
+  },
+  editText: { ...Typography.body, fontWeight: '600' },
   group: { gap: Spacing.xs },
   groupHeader: {
     flexDirection: 'row',
