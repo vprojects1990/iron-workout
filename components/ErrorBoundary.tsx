@@ -7,6 +7,7 @@ import {
   useColorScheme,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as SplashScreen from 'expo-splash-screen';
 import Colors from '@/constants/Colors';
 import { Typography } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
@@ -75,6 +76,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 export function RouteErrorBoundary({ error, retry }: { error: Error; retry: () => Promise<void> }) {
   useEffect(() => {
     logError('route', error, { fatal: true });
+    // The splash waits for the database; a crash before then must not leave it covering this
+    void SplashScreen.hideAsync();
   }, [error]);
   return <ErrorFallback error={error} onRetry={() => void retry()} />;
 }

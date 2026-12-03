@@ -258,11 +258,28 @@ const EXERCISE_DATA = [
   { id: 'leg-press-calf-raise', name: 'Leg Press Calf Raise', primaryMuscle: 'calves', secondaryMuscles: '[]', equipment: 'machine', isCustom: false },
 ];
 
-export async function seedExercises() {
-  // Insert all exercises, skip if ID already exists (safe upsert)
-  for (const exercise of EXERCISE_DATA) {
-    await db.insert(exercises).values(exercise).onConflictDoNothing();
-  }
+type SeedDatabase = Pick<typeof db, 'select' | 'transaction'>;
+
+/** Built-in exercises whose id isn't in the database yet. */
+export function missingExercises<T extends { id: string }>(existingIds: Iterable<string>, data: readonly T[]): T[] {
+  const have = new Set(existingIds);
+  return data.filter(e => !have.has(e.id));
+}
+
+/**
+ * Add any built-in exercise that isn't there yet. It never changes an existing row: an edit
+ * to a built-in exercise needs a migration. Runs on every launch, so it reads the ids
+ * once and, usually, writes nothing. Missing ones go in a single synchronous transaction.
+ */
+export async function seedExercises(database: SeedDatabase = db) {
+  const rows = await database.select({ id: exercises.id }).from(exercises);
+  const missing = missingExercises(rows.map(r => r.id), EXERCISE_DATA);
+  if (missing.length === 0) return;
+  database.transaction(tx => {
+    for (const exercise of missing) {
+      tx.insert(exercises).values(exercise).onConflictDoNothing().run();
+    }
+  });
 }
 
 export async function seedDefaultTemplates() {

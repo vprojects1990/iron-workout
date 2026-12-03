@@ -90,6 +90,7 @@ jest.mock('expo-constants', () => ({ expoConfig: { version: '9.9.9' } }));
 
 import {
   logError,
+  logEvent,
   readErrorLog,
   clearErrorLog,
   buildEntry,
@@ -148,6 +149,22 @@ describe('logError', () => {
 
     expect(mockFiles.get(ROTATED)?.length).toBeGreaterThanOrEqual(MAX_LOG_BYTES);
     expect(JSON.parse((mockFiles.get(LOG) ?? '').trim()).source).toBe('after-rotation');
+  });
+});
+
+describe('logEvent', () => {
+  it('writes an info note, not an error', () => {
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+    logEvent('lifecycle', 'Launched');
+    const [entry] = readErrorLog();
+    expect(entry).toMatchObject({ source: 'lifecycle', name: 'Info', message: 'Launched', level: 'info' });
+    expect(entry.stack).toBeUndefined();
+  });
+
+  it('never throws when the write fails', () => {
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+    mockFail = true;
+    expect(() => logEvent('lifecycle', 'Launched')).not.toThrow();
   });
 });
 
