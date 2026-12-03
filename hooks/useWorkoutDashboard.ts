@@ -5,8 +5,9 @@ import { desc, gte, isNotNull, and } from 'drizzle-orm';
 import { TemplateWithDetails } from './useWorkoutTemplates';
 import { getStartOfWeek, getStartOfDay, getDaysSinceDate } from '@/utils/dates';
 import { fetchTemplateDetails } from '@/db/queries';
-import { nextWorkoutForToday, type NextWorkoutNote } from '@/utils/nextWorkout';
+import { formatNextWorkout, nextWorkoutAfterToday, stripDayPrefix, type NextWorkoutNote } from '@/utils/nextWorkout';
 import { logError } from '@/utils/errorLog';
+import { FULL_DAYS } from '@/constants/Labels';
 
 export { getStartOfWeek, getStartOfDay } from '@/utils/dates';
 
@@ -24,6 +25,17 @@ export interface DashboardData {
   workedOutToday: boolean;
   /** Once today is logged: "Next: Upper, Thursday" and any rest days before it. */
   nextWorkout: NextWorkoutNote | null;
+  /**
+   * The session the Workout tab's progress section is about: today's suggestion until today is
+   * logged, then the next workout in the split. Null when there's nothing to suggest.
+   */
+  nextUp: { templateId: string; name: string; when: string } | null;
+}
+
+/** "Tomorrow", "Thursday" or "Next Thursday", for the "Next up" section. */
+function nextUpWhen(daysAway: number, dayOfWeek: number): string {
+  if (daysAway === 1) return 'Tomorrow';
+  return daysAway === 7 ? `Next ${FULL_DAYS[dayOfWeek]}` : FULL_DAYS[dayOfWeek];
 }
 
 function formatReason(template: TemplateWithDetails, currentDayOfWeek: number): string {
@@ -50,6 +62,7 @@ export function useWorkoutDashboard() {
     hasHistory: false,
     workedOutToday: false,
     nextWorkout: null,
+    nextUp: null,
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -182,11 +195,31 @@ export function useWorkoutDashboard() {
 
       // 4. Next scheduled workout, shown once today's is logged (never fails the dashboard)
       let nextWorkout: NextWorkoutNote | null = null;
+      let nextUp: DashboardData['nextUp'] = null;
       if (workedOutToday) {
         try {
-          nextWorkout = nextWorkoutForToday(todaySessions, allTemplates, now);
+          const next = nextWorkoutAfterToday(todaySessions, allTemplates, now);
+          if (next) {
+            nextWorkout = formatNextWorkout(next);
+            nextUp = { templateId: next.id, name: next.name, when: nextUpWhen(next.daysAway, next.dayOfWeek) };
+          }
         } catch (e) {
           logError('next-workout', e);
+        }
+      }
+      // Before today is logged, or when there's no scheduled next workout (a session finished
+      // after midnight counts for yesterday; workouts without weekdays), use the suggestion,
+      // unless it's a workout already done today
+      if (!nextUp && suggestedWorkout) {
+        const t = suggestedWorkout.template;
+        const doneToday = todaySessions.some(s => s.templateId === t.id);
+        if (!doneToday) {
+          nextUp = {
+            templateId: t.id,
+            name: stripDayPrefix(t.name),
+            // Calendar day, as TodayCard and formatReason use
+            when: t.dayOfWeek !== null && t.dayOfWeek === currentDayOfWeek ? 'Today' : 'Suggested',
+          };
         }
       }
 
@@ -196,6 +229,7 @@ export function useWorkoutDashboard() {
         hasHistory,
         workedOutToday,
         nextWorkout,
+        nextUp,
       });
       setError(null);
     } catch (e) {

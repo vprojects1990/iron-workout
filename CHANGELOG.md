@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.17.0] - 2026-12-03
+
+### Added
+- Workout tab: a "Next up" section shows how each lift in your next workout is moving, so you know what to push before you start. Lifts ready for more weight and stalled lifts come first, then the ones progressing, for example "Barbell Row: 70 × 8 · 3 sessions at 70 kg, Stalled". It covers today's workout until you've logged it, then the next one in your split. Tap a lift to see its history, or See Insights for everything
+
+### Changed
+- Workout tab: Start Empty Workout and New Split are now one compact bar at the bottom: Empty Workout | New Split
+
 ## [1.16.0] - 2026-12-03
 
 ### Added

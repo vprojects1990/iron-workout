@@ -124,6 +124,15 @@ export async function runMigrations() {
     CREATE INDEX IF NOT EXISTS idx_meal_logs_date ON meal_logs(date)
   `);
 
+  // Per-lift history (Workout tab "Next up", Insights, exercise detail) looks sets up by
+  // exercise and joins them to their session; without these every lookup scans every set
+  await db.run(sql`
+    CREATE INDEX IF NOT EXISTS idx_set_logs_exercise ON set_logs(exercise_id)
+  `);
+  await db.run(sql`
+    CREATE INDEX IF NOT EXISTS idx_set_logs_session ON set_logs(session_id)
+  `);
+
   // Initialize default meal targets
   await db.run(sql`
     INSERT OR IGNORE INTO meal_targets (id, calories, protein, carbs, fat, updated_at)

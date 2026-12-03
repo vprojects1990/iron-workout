@@ -29,7 +29,7 @@ describe('mondayIndex', () => {
 describe('findNextWorkout on a 4-day split', () => {
   it('Tuesday → Thursday, with Wednesday as a rest day', () => {
     const next = findNextWorkout(split, 'tue', TUE);
-    expect(next).toEqual({ name: 'Upper', dayOfWeek: 3, daysAway: 2, restDays: [2] });
+    expect(next).toEqual({ id: 'thu', name: 'Upper', dayOfWeek: 3, daysAway: 2, restDays: [2] });
     expect(formatNextWorkout(next!)).toEqual({ next: 'Next: Upper, Thursday', rest: 'Wednesday is a rest day. Take it easy.' });
   });
 
