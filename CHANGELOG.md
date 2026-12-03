@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.14.1] - 2026-12-03
+
+### Changed
+- New app icon: a coral barbell on navy, replacing the blue check, so it looks like a training app on the home screen. It has dark and tinted versions for iOS 18 Home Screen styles, and the launch screen is now navy to match
+
 ## [1.14.0] - 2026-12-02
 
 ### Added
