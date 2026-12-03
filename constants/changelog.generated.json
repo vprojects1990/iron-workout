@@ -1,5 +1,20 @@
 [
   {
+    "version": "1.15.0",
+    "date": "2026-12-03",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Correct a logged set during a workout: tap a set you've already logged to change its weight or reps, then tap the green tick to save. Before, a mistake meant deleting the set and logging it again. A correction doesn't restart the rest timer",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.14.2",
     "date": "2026-12-03",
     "groups": [

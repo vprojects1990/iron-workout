@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useLayoutEffect, useState } from 'react';
 import { StyleSheet, View, Pressable, TextInput, AccessibilityInfo } from 'react-native';
 import { Text, useColors } from '@/components/Themed';
 import { TextStyles } from '@/constants/Typography';
@@ -17,6 +17,15 @@ interface SetInputProps {
   /** The matching set from the last session, weight in kg. */
   previousSet?: { weight: number; reps: number };
   onComplete: (reps: number, weight: number) => void;
+  /** A logged set can be corrected: tapping it calls onStartEdit (not while it's still saving). */
+  canEdit?: boolean;
+  /** This logged set is open for correcting. */
+  editing?: boolean;
+  onStartEdit?: () => void;
+  /** Save a correction, weight in the display unit; null when the weight wasn't changed (keep the stored kg). */
+  onUpdate?: (reps: number, weight: number | null) => void;
+  /** Close the editor without saving (nothing changed). */
+  onCancelEdit?: () => void;
 }
 
 const MAX_WEIGHT = 1000;
@@ -43,16 +52,45 @@ export function resolveSetValues(
   return { weight: weight as number, reps: reps as number };
 }
 
-export function SetInput({ set, weightUnit, previousSet, onComplete }: SetInputProps) {
+/**
+ * A logged weight in the display unit, as it appears in the box. Rounded to 2 decimals: a weight
+ * logged in lbs is stored to 3 decimals of kg (180 lbs = 81.647 kg), which the box wouldn't accept.
+ */
+export function shownWeight(kg: number | null, unit: WeightUnit): string {
+  return kg === null ? '' : String(Math.round(convertWeight(kg, unit) * 100) / 100);
+}
+
+export function SetInput({
+  set,
+  weightUnit,
+  previousSet,
+  onComplete,
+  canEdit = false,
+  editing = false,
+  onStartEdit,
+  onUpdate,
+  onCancelEdit,
+}: SetInputProps) {
   const colors = useColors();
   const [weight, setWeight] = useState('');
   const [reps, setReps] = useState('');
   const [missing, setMissing] = useState<Array<'weight' | 'reps'>>([]);
 
-  // Typed text belongs to the unit it was typed in; clear it if the unit changes
-  useEffect(() => {
-    setWeight('');
-  }, [weightUnit]);
+  // Typed text belongs to the unit it was typed in; clear it if the unit changes.
+  // A set opened for correcting starts with its logged values instead (before paint, so the
+  // editor never shows a frame of old text).
+  useLayoutEffect(() => {
+    setMissing([]);
+    if (editing) {
+      setWeight(shownWeight(set.weight, weightUnit));
+      setReps(set.reps === null ? '' : String(set.reps));
+    } else {
+      setWeight('');
+      if (set.completed) setReps('');
+    }
+    // Only when the editor opens or closes, or the unit changes; not on every keystroke
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editing, weightUnit]);
 
   // Previous weight shown in the display unit; logged values are in the display unit too.
   const previousInUnit = previousSet
@@ -60,7 +98,8 @@ export function SetInput({ set, weightUnit, previousSet, onComplete }: SetInputP
     : undefined;
 
   const handleComplete = () => {
-    const resolved = resolveSetValues(weight, reps, previousInUnit);
+    // A correction has no "last time" fallback: an emptied box is an error, not last session's value
+    const resolved = resolveSetValues(weight, reps, editing ? undefined : previousInUnit);
     if ('missing' in resolved) {
       setMissing(resolved.missing);
       haptics.warning();
@@ -70,27 +109,45 @@ export function SetInput({ set, weightUnit, previousSet, onComplete }: SetInputP
       return;
     }
     setMissing([]);
+    if (editing) {
+      // Compared in the display unit: if the weight box wasn't changed, the stored kg value is
+      // kept exactly (a pound value converted back would come out slightly different)
+      const weightChanged = String(resolved.weight) !== shownWeight(set.weight, weightUnit);
+      if (!weightChanged && resolved.reps === set.reps) onCancelEdit?.();
+      else onUpdate?.(resolved.reps, weightChanged ? resolved.weight : null);
+      return;
+    }
     onComplete(resolved.reps, resolved.weight);
   };
 
-  if (set.completed) {
+  if (set.completed && !editing) {
+    const editable = canEdit && !!onStartEdit;
     return (
-      <Animated.View
-        entering={FadeIn.duration(200)}
-        style={[styles.row, styles.completedRow, { backgroundColor: colors.success + '14' }]}
-        accessible
-        accessibilityLabel={`Set ${set.setNumber}: ${set.weight !== null ? convertWeight(set.weight, weightUnit) : '-'} ${weightUnit}, ${set.reps} reps, logged`}
-      >
-        <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.setNumber, { color: colors.success }]}>{set.setNumber}</Text>
-        <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.value, { color: colors.text }]}>
-          {set.weight !== null ? convertWeight(set.weight, weightUnit) : '-'}
-        </Text>
-        <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.value, { color: colors.text }]}>{set.reps}</Text>
-        <View style={styles.actionCol}>
-          <Animated.View entering={ZoomIn.springify().damping(12)} style={[styles.doneBadge, { backgroundColor: colors.success }]}>
-            <Ionicons name="checkmark" size={16} color="#FFFFFF" />
-          </Animated.View>
-        </View>
+      <Animated.View entering={FadeIn.duration(200)}>
+        <Pressable
+          // No `disabled`: VoiceOver would read a set that's still saving as "dimmed"
+          onPress={editable ? onStartEdit : undefined}
+          style={({ pressed }) => [
+            styles.row,
+            styles.completedRow,
+            { backgroundColor: colors.success + (pressed && editable ? '26' : '14') },
+          ]}
+          accessibilityRole={editable ? 'button' : undefined}
+          accessibilityLabel={`Set ${set.setNumber}: ${set.weight !== null ? shownWeight(set.weight, weightUnit) : '-'} ${weightUnit}, ${set.reps} reps, logged`}
+          accessibilityHint={editable ? 'Double tap to edit' : undefined}
+          testID={`logged-set-${set.setNumber}`}
+        >
+          <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.setNumber, { color: colors.success }]}>{set.setNumber}</Text>
+          <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.value, { color: colors.text }]}>
+            {set.weight !== null ? shownWeight(set.weight, weightUnit) : '-'}
+          </Text>
+          <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.value, { color: colors.text }]}>{set.reps}</Text>
+          <View style={styles.actionCol}>
+            <Animated.View entering={ZoomIn.springify().damping(12)} style={[styles.doneBadge, { backgroundColor: colors.success }]}>
+              <Ionicons name="checkmark" size={16} color="#FFFFFF" />
+            </Animated.View>
+          </View>
+        </Pressable>
       </Animated.View>
     );
   }
@@ -106,7 +163,7 @@ export function SetInput({ set, weightUnit, previousSet, onComplete }: SetInputP
   ];
 
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, editing && [styles.completedRow, { backgroundColor: colors.success + '14' }]]}>
       <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.setNumber, { color: colors.textSecondary }]}>{set.setNumber}</Text>
       <View style={styles.inputCol}>
         <TextInput
@@ -114,7 +171,8 @@ export function SetInput({ set, weightUnit, previousSet, onComplete }: SetInputP
           style={inputStyle('weight')}
           value={weight}
           onChangeText={(t) => { setWeight(t); if (missing.length) setMissing(m => m.filter(f => f !== 'weight')); }}
-          placeholder={previousInUnit ? String(previousInUnit.weight) : weightUnit}
+          // While correcting, an empty box is an error, so don't suggest last time's value
+          placeholder={previousInUnit && !editing ? String(previousInUnit.weight) : weightUnit}
           placeholderTextColor={colors.textTertiary}
           keyboardType="decimal-pad"
           selectTextOnFocus
@@ -127,7 +185,7 @@ export function SetInput({ set, weightUnit, previousSet, onComplete }: SetInputP
           style={inputStyle('reps')}
           value={reps}
           onChangeText={(t) => { setReps(t); if (missing.length) setMissing(m => m.filter(f => f !== 'reps')); }}
-          placeholder={previousInUnit ? String(previousInUnit.reps) : 'reps'}
+          placeholder={previousInUnit && !editing ? String(previousInUnit.reps) : 'reps'}
           placeholderTextColor={colors.textTertiary}
           keyboardType="number-pad"
           selectTextOnFocus
@@ -138,15 +196,21 @@ export function SetInput({ set, weightUnit, previousSet, onComplete }: SetInputP
         onPress={handleComplete}
         style={styles.actionCol}
         accessibilityRole="button"
-        accessibilityLabel={`Log set ${set.setNumber}`}
-        accessibilityHint={previousInUnit ? 'Empty fields use last time’s values' : undefined}
-        testID={`log-set-${set.setNumber}`}
+        accessibilityLabel={editing ? `Save set ${set.setNumber}` : `Log set ${set.setNumber}`}
+        accessibilityHint={!editing && previousInUnit ? 'Empty fields use last time’s values' : undefined}
+        testID={editing ? `save-set-${set.setNumber}` : `log-set-${set.setNumber}`}
       >
-        {({ pressed }) => (
-          <View style={[styles.logButton, { backgroundColor: colors.fillTertiary, borderColor: colors.separatorOpaque, opacity: pressed ? 0.6 : 1 }]}>
-            <Ionicons name="checkmark" size={18} color={colors.text} />
-          </View>
-        )}
+        {({ pressed }) =>
+          editing ? (
+            <View style={[styles.logButton, { backgroundColor: colors.success, borderColor: colors.success, opacity: pressed ? 0.6 : 1 }]}>
+              <Ionicons name="checkmark" size={18} color="#FFFFFF" />
+            </View>
+          ) : (
+            <View style={[styles.logButton, { backgroundColor: colors.fillTertiary, borderColor: colors.separatorOpaque, opacity: pressed ? 0.6 : 1 }]}>
+              <Ionicons name="checkmark" size={18} color={colors.text} />
+            </View>
+          )
+        }
       </Pressable>
     </View>
   );

@@ -56,8 +56,10 @@ function order(utils: ReturnType<typeof renderCard>): string[] {
   const out: string[] = [];
   const walk = (node: any) => {
     if (!node || typeof node !== 'object') return;
-    const id = node.props?.testID ?? node.props?.accessibilityLabel;
-    if (typeof id === 'string' && (id.startsWith('rest-after-set') || /^Set \d/.test(id))) out.push(id.startsWith('Set') ? id.split(':')[0] : id);
+    const testID = node.props?.testID;
+    const label = node.props?.accessibilityLabel;
+    if (typeof testID === 'string' && testID.startsWith('rest-after-set')) out.push(testID);
+    else if (typeof label === 'string' && /^Set \d/.test(label)) out.push(label.split(':')[0]);
     (node.children ?? []).forEach(walk);
   };
   walk(utils.toJSON());

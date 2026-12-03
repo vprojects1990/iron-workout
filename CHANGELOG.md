@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.15.0] - 2026-12-03
+
+### Added
+- Correct a logged set during a workout: tap a set you've already logged to change its weight or reps, then tap the green tick to save. Before, a mistake meant deleting the set and logging it again. A correction doesn't restart the rest timer
+
 ## [1.14.2] - 2026-12-03
 
 ### Fixed

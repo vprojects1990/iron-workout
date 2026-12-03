@@ -63,6 +63,7 @@ export default function ActiveWorkoutScreen() {
     completeSet: contextCompleteSet,
     addSet: contextAddSet,
     removeSet: contextRemoveSet,
+    updateSet: contextUpdateSet,
     addExercise: contextAddExercise,
     removeExercise: contextRemoveExercise,
     updateExerciseSettings: contextUpdateExerciseSettings,
@@ -76,6 +77,8 @@ export default function ActiveWorkoutScreen() {
   const [isComplete, setIsComplete] = useState(false);
   const [showExercisePicker, setShowExercisePicker] = useState(false);
   const [activeExerciseMenu, setActiveExerciseMenu] = useState<string | null>(null);
+  // The logged set (by row id) open for correcting; one at a time across the workout
+  const [editingSetId, setEditingSetId] = useState<string | null>(null);
   const [initialized, setInitialized] = useState(false);
   // Which set the running rest follows: the timer shows directly under it
   const [restAnchor, setRestAnchor] = useState<RestAnchor | null>(null);
@@ -323,7 +326,20 @@ export default function ActiveWorkoutScreen() {
     }
   };
 
+  // Correct a logged set. No rest timer, haptic or PR celebration: those belong to logging it
+  const handleUpdateSet = async (exercise: WorkoutExercise, setNumber: number, reps: number, weight: number | null) => {
+    const unit = exercise.settings.weightUnitOverride ?? weightUnit;
+    try {
+      await contextUpdateSet(exercise.id, setNumber, reps, weight === null ? null : convertToKg(weight, unit));
+      setEditingSetId(null);
+    } catch {
+      // The context has logged it
+      Alert.alert('Couldn’t save the change', 'Please try again.');
+    }
+  };
+
   const handleCompleteSet = async (exercise: WorkoutExercise, setNumber: number, reps: number, weight: number) => {
+    setEditingSetId(null);
     const unit = exercise.settings.weightUnitOverride ?? weightUnit;
     const rest = exercise.settings.restSecondsOverride ?? defaultRestSeconds;
     const weightKg = convertToKg(weight, unit);
@@ -500,6 +516,9 @@ export default function ActiveWorkoutScreen() {
               }}
               onRemoveSet={(setNumber) => void handleRemoveSet(exercise.id, setNumber)}
               onCompleteSet={(setNumber, reps, weight) => void handleCompleteSet(exercise, setNumber, reps, weight)}
+              editingSetId={editingSetId}
+              onEditSet={setEditingSetId}
+              onUpdateSet={(setNumber, reps, weight) => void handleUpdateSet(exercise, setNumber, reps, weight)}
               onOpenMenu={() => setActiveExerciseMenu(exercise.id)}
               rest={
                 shownAnchor && shownAnchor.exerciseInstanceId === exercise.id && restSeconds !== null
