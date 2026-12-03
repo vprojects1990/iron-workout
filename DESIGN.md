@@ -278,6 +278,13 @@ A compact countdown directly under the set just completed, so it reads as the re
 ### Badge
 A small 4 pt-cornered pill with 2/4 pt padding and SemiBold 11 pt text. It comes in primary, success, warning, error, teal and neutral (Fill) variants.
 
+### App Icon
+A side-on loaded barbell (two large plates, one small plate and an end cap each side), flat Effort Coral on Ink Navy, with no text, gradient or shadow. It replaced the blue check in v1.14.1. It must read as a barbell at 29 pt. iOS 18 variants:
+- **dark:** the coral barbell on transparent;
+- **tinted:** a white barbell on black, which iOS recolours by brightness.
+
+The splash screen and the Android adaptive icon background are Ink Navy, to match. All files come from `scripts/generate-icons.mjs` (`npm run icons`).
+
 ## Do's and Don'ts
 
 ### Do:

@@ -1,12 +1,12 @@
 <svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
-  <!-- Outer ring (weight plate edge) -->
-  <circle cx="512" cy="512" r="480" fill="#2196F3"/>
-  <!-- Inner white ring -->
-  <circle cx="512" cy="512" r="400" fill="#FFFFFF"/>
-  <!-- Center blue circle -->
-  <circle cx="512" cy="512" r="200" fill="#2196F3"/>
-  <!-- Checkmark in center -->
-  <path d="M380 520 L470 610 L650 430"
-        stroke="#FFFFFF" stroke-width="50"
-        fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect width="1024" height="1024" fill="#1A1A2E"/>
+  <g transform="translate(0 0) scale(1)">
+  <rect x="300" y="487" width="424" height="50" rx="0" fill="#E94560"/>
+  <rect x="128" y="486" width="42" height="52" rx="8" fill="#E94560"/>
+  <rect x="854" y="486" width="42" height="52" rx="8" fill="#E94560"/>
+  <rect x="182" y="407" width="60" height="210" rx="24" fill="#E94560"/>
+  <rect x="782" y="407" width="60" height="210" rx="24" fill="#E94560"/>
+  <rect x="254" y="362" width="76" height="300" rx="28" fill="#E94560"/>
+  <rect x="694" y="362" width="76" height="300" rx="28" fill="#E94560"/>
+  </g>
 </svg>

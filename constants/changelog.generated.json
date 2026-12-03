@@ -1,5 +1,20 @@
 [
   {
+    "version": "1.14.1",
+    "date": "2026-12-03",
+    "groups": [
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "New app icon: a coral barbell on navy, replacing the blue check, so it looks like a training app on the home screen. It has dark and tinted versions for iOS 18 Home Screen styles, and the launch screen is now navy to match",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.14.0",
     "date": "2026-12-02",
     "groups": [

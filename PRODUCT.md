@@ -31,7 +31,7 @@ A private, local-only tracker built for one person's routine: no accounts, no cl
 - Out of scope: App Store or Play distribution, accounts, cloud sync, onboarding for other users, and in-app feedback.
 
 ## Brand Commitments
-The app is named "Iron Workout" (renamed from Gym Track / Workout Tracker in v1.6.1). A logo exists at `assets/images/logo.svg`. No voice or identity rules have been committed.
+The app is named "Iron Workout" (renamed from Gym Track / Workout Tracker in v1.6.1). The logo (v1.14.1) is a flat Effort Coral barbell, seen side-on, on Ink Navy. `scripts/generate-icons.mjs` draws it and writes `assets/images/logo.svg` and every icon size (`npm run icons`). No voice or identity rules have been committed.
 
 ## Evidence on Hand
 Real data is the owner's own logged sessions and meals on the device. There are no testimonials, users, or metrics, and none should be invented.
