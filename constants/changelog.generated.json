@@ -1,5 +1,33 @@
 [
   {
+    "version": "1.18.0",
+    "date": "2026-12-03",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "History: filter by workout. A row of chips under the title (All, Upper, Lower, Upper B…) shows only that workout's sessions, so you can compare the same day week to week",
+            "sub": []
+          },
+          {
+            "text": "History: each workout shows how many PRs it set (\"1 PR\") next to its name",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "History: sets are listed one per line and numbered, instead of in one long line, and the set that set a PR is green and marked PR. The equipment now sits beside the exercise name",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.17.0",
     "date": "2026-12-03",
     "groups": [

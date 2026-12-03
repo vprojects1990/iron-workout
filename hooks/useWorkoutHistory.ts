@@ -5,6 +5,8 @@ import { eq, desc, isNotNull } from 'drizzle-orm';
 import type { WorkoutHistoryItem, ExerciseDetail } from '@/types';
 import { fetchSessionSetStats, fetchExercisesByIds, fetchPreviousBests } from '@/db/queries';
 import { bestsOf, beats } from '@/utils/records';
+import { countPRsBySession, prSetFlags } from '@/utils/historyRecords';
+import { logError } from '@/utils/errorLog';
 
 export type { WorkoutHistoryItem, ExerciseDetail } from '@/types';
 
@@ -34,6 +36,25 @@ export function useWorkoutHistory() {
       const sessionIds = sessions.map(s => s.id);
       const statsMap = fetchSessionSetStats(sessionIds);
 
+      // PR count per session, worked out in one pass over every completed set. A failure here
+      // only hides the PR badges; History itself still loads
+      let prCounts = new Map<string, number>();
+      try {
+        // A join, not a list of session ids: years of workouts would pass SQLite's limit on
+        // bound parameters in one query
+        const logs = await db
+          .select({ sessionId: setLogs.sessionId, exerciseId: setLogs.exerciseId, weight: setLogs.weight, reps: setLogs.reps })
+          .from(setLogs)
+          .innerJoin(workoutSessions, eq(setLogs.sessionId, workoutSessions.id))
+          .where(isNotNull(workoutSessions.completedAt));
+        prCounts = countPRsBySession(
+          sessions.map(s => ({ id: s.id, startedAt: s.startedAt })),
+          logs
+        );
+      } catch (e) {
+        logError('history-pr-counts', e);
+      }
+
       // Build history items without additional queries
       const historyItems: WorkoutHistoryItem[] = sessions
         .filter(session => session.completedAt !== null)
@@ -47,6 +68,7 @@ export function useWorkoutHistory() {
             exerciseCount: stats?.exerciseCount ?? 0,
             totalSets: stats?.totalSets ?? 0,
             totalVolume: Math.round(stats?.totalVolume ?? 0),
+            prCount: prCounts.get(session.id) ?? 0,
           };
         });
 
@@ -137,12 +159,13 @@ export function useWorkoutDetails(sessionId: string | null, refreshKey = 0) {
           const previous = previousBests.get(exerciseId);
           const bests = bestsOf(exerciseLogs);
           const isPR = !!previous && !!bests && beats(bests, previous) !== null;
+          const setFlags = prSetFlags(exerciseLogs, previous ?? null);
 
           return {
             exerciseId,
             name: exercise?.name || 'Unknown',
             equipment: exercise?.equipment || 'unknown',
-            sets: exerciseLogs.map(l => ({ reps: l.reps, weight: l.weight })),
+            sets: exerciseLogs.map((l, i) => ({ reps: l.reps, weight: l.weight, isPR: setFlags[i] ?? false })),
             maxWeight,
             isPR,
           };
