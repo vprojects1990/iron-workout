@@ -3,7 +3,7 @@ import { DarkTheme, DefaultTheme, ThemeProvider as NavigationThemeProvider } fro
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import 'react-native-reanimated';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
@@ -15,6 +15,8 @@ import { View, Text } from '@/components/Themed';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { installGlobalErrorHandlers } from '@/utils/errorLog';
 import { installForegroundNotificationHandler } from '@/utils/restNotification';
+import { installLifecycleLog, logRootMount } from '@/utils/lifecycleLog';
+import { logEvent } from '@/utils/errorLog';
 
 // expo-router renders this when the layout or its providers throw; it logs the error and shows the fallback
 export { RouteErrorBoundary as ErrorBoundary } from '@/components/ErrorBoundary';
@@ -26,8 +28,12 @@ export const unstable_settings = {
 // Record uncaught errors and unhandled promise rejections to the on-device error log
 installGlobalErrorHandlers();
 installForegroundNotificationHandler();
+installLifecycleLog();
 
-SplashScreen.preventAutoHideAsync();
+void SplashScreen.preventAutoHideAsync();
+
+// If the database still isn't ready after this long, drop the splash and say so
+const SLOW_START_MS = 8000;
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
@@ -43,14 +49,15 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
-    if (error) throw error;
+    if (error) {
+      void SplashScreen.hideAsync();
+      throw error;
+    }
   }, [error]);
 
   useEffect(() => {
-    if (loaded) {
-      SplashScreen.hideAsync();
-    }
-  }, [loaded]);
+    logRootMount();
+  }, []);
 
   if (!loaded) {
     return null;
@@ -65,9 +72,24 @@ export default function RootLayout() {
   );
 }
 
-// This component waits for the database to be ready before rendering ThemeProvider
+// Waits for the database before rendering ThemeProvider. The splash stays up until then,
+// so a launch goes straight from the navy splash to the app with no blank screen between.
 function DatabaseReadyGate() {
   const { isReady, error } = useDatabase();
+  const [slow, setSlow] = useState(false);
+
+  useEffect(() => {
+    if (isReady || error) {
+      void SplashScreen.hideAsync();
+      return;
+    }
+    const timer = setTimeout(() => {
+      logEvent('lifecycle', `Database not ready after ${SLOW_START_MS / 1000}s`);
+      setSlow(true);
+      void SplashScreen.hideAsync();
+    }, SLOW_START_MS);
+    return () => clearTimeout(timer);
+  }, [isReady, error]);
 
   if (error) {
     return (
@@ -78,11 +100,12 @@ function DatabaseReadyGate() {
   }
 
   if (!isReady) {
-    return (
+    // Normally the splash covers this. Only seen if starting takes unusually long
+    return slow ? (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <Text>Loading...</Text>
+        <Text>Still starting…</Text>
       </View>
-    );
+    ) : null;
   }
 
   // Database is ready, now we can use ThemeProvider and ActiveWorkoutProvider

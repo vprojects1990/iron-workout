@@ -46,6 +46,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
       _ = appDelegate.application(UIApplication.shared, open: context.url, options: Self.options(for: context))
     }
 
+    NSLog("[IronWorkout] SceneDelegate: scene connecting, starting React Native")
     let window = UIWindow(windowScene: windowScene)
     self.window = window
     appDelegate.window = window
@@ -55,6 +56,12 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     if let activity = connectionOptions.userActivities.first {
       _ = appDelegate.application(UIApplication.shared, continue: activity) { _ in }
     }
+  }
+
+  // Diagnostics (v1.14.2): if iOS drops the scene while the app stays alive, the next
+  // willConnectTo starts React Native again and the JS log shows "Screen mounted again"
+  func sceneDidDisconnect(_ scene: UIScene) {
+    NSLog("[IronWorkout] SceneDelegate: scene disconnected")
   }
 
   func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {

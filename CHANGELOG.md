@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.14.2] - 2026-12-03
+
+### Fixed
+- Opening the app no longer shows a blank white "Loading..." screen after the launch screen. The navy launch screen now stays up until your data is ready, then the app appears. Launching is also quicker: the built-in exercise list is no longer re-saved one exercise at a time on every launch
+
+### Added
+- The Error Log now notes, in grey, when the app launches, goes to the background and comes back. This is to find out why the app sometimes seems to reload when you switch back to it
+
 ## [1.14.1] - 2026-12-03
 
 ### Changed

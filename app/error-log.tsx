@@ -124,8 +124,11 @@ export default function ErrorLogScreen() {
                         </Text>
                         <Text style={[styles.time, { color: colors.textTertiary }]}>{formatTime(item.ts)}</Text>
                       </RNView>
-                      <Text style={[styles.message, { color: colors.text }]} numberOfLines={open ? undefined : 3}>
-                        {item.name !== 'Error' ? `${item.name}: ` : ''}
+                      <Text
+                        style={[styles.message, { color: item.level === 'info' ? colors.textSecondary : colors.text }]}
+                        numberOfLines={open ? undefined : 3}
+                      >
+                        {item.name !== 'Error' && item.level !== 'info' ? `${item.name}: ` : ''}
                         {item.message}
                       </Text>
                       {open && item.stack ? (

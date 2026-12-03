@@ -21,6 +21,8 @@ export type ErrorLogEntry = {
   fatal?: boolean;
   extra?: Record<string, unknown>;
   appVersion: string;
+  /** 'info' marks a diagnostic note from logEvent rather than an error */
+  level?: 'info';
 };
 
 export const LOG_DIR = 'logs';
@@ -145,6 +147,22 @@ export function logError(
   }
 }
 
+/**
+ * Record a diagnostic note (not an error), such as an app launch or a return from the
+ * background. Shown muted in the Error Log. Safe to call anywhere; never throws.
+ */
+export function logEvent(source: string, message: string, extra?: Record<string, unknown>): void {
+  if (__DEV__) console.log(`[${source}] ${message}`);
+  try {
+    const entry = buildEntry(source, message, { extra });
+    entry.name = 'Info';
+    entry.level = 'info';
+    append(`${JSON.stringify(entry)}\n`);
+  } catch (e) {
+    if (__DEV__) console.warn('errorLog: failed to write', e);
+  }
+}
+
 function readLines(name: string): ErrorLogEntry[] {
   const file = logFile(name);
   if (!file.exists) return [];
@@ -161,7 +179,7 @@ function readLines(name: string): ErrorLogEntry[] {
 }
 
 /** Newest first, across the current and rotated files. */
-export function readErrorLog(limit = 200): ErrorLogEntry[] {
+export function readErrorLog(limit = 500): ErrorLogEntry[] {
   try {
     return [...readLines(ROTATED_FILE), ...readLines(LOG_FILE)].reverse().slice(0, limit);
   } catch {

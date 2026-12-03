@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState, ReactNode } from
 import { db } from '@/db';
 import { runMigrations } from '@/db/migrations';
 import { seedDatabase } from '@/db/seed';
+import { logDatabaseReady } from '@/utils/lifecycleLog';
 
 type DatabaseContextType = {
   isReady: boolean;
@@ -20,8 +21,10 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     async function initDatabase() {
       try {
+        const start = Date.now();
         await runMigrations();
         await seedDatabase();
+        logDatabaseReady(Date.now() - start);
         setIsReady(true);
       } catch (e) {
         setError(e instanceof Error ? e : new Error('Database initialization failed'));
