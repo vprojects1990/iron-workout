@@ -10,6 +10,8 @@ export type ScheduledTemplate = {
 };
 
 export type NextWorkout = {
+  /** The template's id, to load its exercises. */
+  id: string;
   name: string;
   dayOfWeek: number;
   /** 1 = tomorrow … 7 = the same weekday next week. */
@@ -67,7 +69,7 @@ export function findNextWorkout(
       .sort((a, b) => a.orderIndex - b.orderIndex)[0];
     if (match) {
       const restDays = Array.from({ length: daysAway - 1 }, (_, i) => (today + i + 1) % 7);
-      return { name: stripDayPrefix(match.name), dayOfWeek: day, daysAway, restDays };
+      return { id: match.id, name: stripDayPrefix(match.name), dayOfWeek: day, daysAway, restDays };
     }
   }
   return null;
@@ -108,6 +110,16 @@ export function nextWorkoutForToday(
   templates: readonly ScheduledTemplate[],
   now: Date = new Date()
 ): NextWorkoutNote | null {
+  const next = nextWorkoutAfterToday(todaySessions, templates, now);
+  return next ? formatNextWorkout(next) : null;
+}
+
+/** The workout after today's most recently finished session (see nextWorkoutForToday). */
+export function nextWorkoutAfterToday(
+  todaySessions: readonly { templateId: string | null; completedAt: Date | null }[],
+  templates: readonly ScheduledTemplate[],
+  now: Date = new Date()
+): NextWorkout | null {
   let latest: { templateId: string | null; completedAt: Date } | null = null;
   for (const s of todaySessions) {
     if (s.completedAt && (!latest || s.completedAt > latest.completedAt)) {
@@ -115,6 +127,5 @@ export function nextWorkoutForToday(
     }
   }
   if (!latest || trainingDay(latest.completedAt) !== mondayIndex(now)) return null;
-  const next = findNextWorkout(templates, latest.templateId, latest.completedAt);
-  return next ? formatNextWorkout(next) : null;
+  return findNextWorkout(templates, latest.templateId, latest.completedAt);
 }

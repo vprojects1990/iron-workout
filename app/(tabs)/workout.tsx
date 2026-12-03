@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useMemo } from 'react';
 import { StyleSheet, ScrollView, Pressable, ActivityIndicator, Alert, View as RNView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, View, useColors } from '@/components/Themed';
@@ -8,7 +8,11 @@ import { useActiveWorkoutContext } from '@/contexts/ActiveWorkoutContext';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Button, SwipeableRow } from '@/components/ui';
-import { TodayCard, TodayState, WeekStrip, deriveTodayState } from '@/components/dashboard';
+import { TodayCard, TodayState, WeekStrip, deriveTodayState, NextUpSection } from '@/components/dashboard';
+import { useNextSessionProgress } from '@/hooks/useNextSessionProgress';
+import { useSettings } from '@/hooks/useSettings';
+import { stripDayPrefix } from '@/utils/nextWorkout';
+import { pickNextUpRows } from '@/utils/nextUpProgress';
 import { Typography, TextStyles } from '@/constants/Typography';
 import { Spacing, Radius, Layout } from '@/constants/Spacing';
 import { haptics } from '@/utils/haptics';
@@ -16,8 +20,6 @@ import { formatLastPerformed } from '@/utils/dates';
 import { logError } from '@/utils/errorLog';
 
 const DAY_ABBREVIATIONS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-const ROW_ICON_SIZE = 22;
 
 export function TemplateRow({ template, isLast }: { template: TemplateWithDetails; isLast: boolean }) {
   const router = useRouter();
@@ -151,12 +153,36 @@ export default function WorkoutScreen() {
   if (!loading && !dashboardLoading) hasLoadedRef.current = true;
   const { deleteWorkoutTemplate } = useWorkoutMutations();
   const { hasActiveWorkout, activeWorkout } = useActiveWorkoutContext();
+  const { settings, refetch: refetchSettings } = useSettings();
+  // A workout in progress is the one to look at; otherwise today's or the next in the split
+  const activeTemplateId = activeWorkout?.templateId ?? null;
+  const activeTemplateName = activeWorkout?.templateName ?? '';
+  const nextUp = useMemo(
+    () =>
+      activeTemplateId
+        ? { templateId: activeTemplateId, name: stripDayPrefix(activeTemplateName), when: 'In progress' }
+        : dashboardData.nextUp,
+    [activeTemplateId, activeTemplateName, dashboardData.nextUp]
+  );
+  const {
+    progress: nextUpProgress,
+    exerciseCount: nextUpExerciseCount,
+    loaded: nextUpLoaded,
+    refetch: refetchNextUp,
+  } = useNextSessionProgress(nextUp?.templateId ?? null);
+  const nextUpRows = useMemo(
+    // Anything but "lbs" is kg, so a bad stored value can't turn weights into NaN
+    () => pickNextUpRows(nextUpProgress, settings.weightUnit === 'lbs' ? 'lbs' : 'kg'),
+    [nextUpProgress, settings.weightUnit]
+  );
 
   useFocusEffect(
     useCallback(() => {
       refetch();
       refetchDashboard();
-    }, [refetch, refetchDashboard])
+      void refetchNextUp();
+      void refetchSettings();
+    }, [refetch, refetchDashboard, refetchNextUp, refetchSettings])
   );
 
   const reload = () => {
@@ -296,10 +322,19 @@ export default function WorkoutScreen() {
         />
       )}
 
-      <RNView style={[styles.moreGroup, { backgroundColor: colors.card, borderColor: colors.separator }]}>
+      {nextUp && nextUpLoaded && nextUpExerciseCount > 0 && (
+        <NextUpSection
+          name={nextUp.name}
+          when={nextUp.when}
+          rows={nextUpRows}
+          onSeeInsights={() => router.push('/insights')}
+        />
+      )}
+
+      <RNView style={[styles.actionsBar, { backgroundColor: colors.card, borderColor: colors.separator }]}>
         {[
-          { label: 'Start Empty Workout', icon: 'add-circle-outline' as const, route: '/workout/empty' as const },
-          { label: 'New Split', icon: 'albums-outline' as const, route: '/workout/create-split' as const },
+          { label: 'Empty Workout', a11y: 'Start an empty workout', icon: 'add-circle-outline' as const, route: '/workout/empty' as const },
+          { label: 'New Split', a11y: 'Create a new split', icon: 'albums-outline' as const, route: '/workout/create-split' as const },
         ].map((item, i) => (
           <Pressable
             key={item.label}
@@ -307,14 +342,22 @@ export default function WorkoutScreen() {
               haptics.tap();
               router.push(item.route);
             }}
-            style={({ pressed }) => [styles.moreRow, pressed && { backgroundColor: colors.fillPrimary }]}
+            style={({ pressed }) => [
+              styles.actionHalf,
+              i === 1 && { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.separator },
+              pressed && { backgroundColor: colors.fillPrimary },
+            ]}
             accessibilityRole="button"
-            accessibilityLabel={item.label}
+            accessibilityLabel={item.a11y}
           >
-            <Ionicons name={item.icon} size={ROW_ICON_SIZE} color={colors.textSecondary} />
-            <Text style={[styles.moreLabel, { color: colors.text }]}>{item.label}</Text>
-            <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
-            {i === 0 && <RNView style={[styles.moreSeparator, { backgroundColor: colors.separator }]} />}
+            <Ionicons name={item.icon} size={20} color={colors.tint} />
+            <Text
+              maxFontSizeMultiplier={Layout.maxLabelFontScale}
+              style={[styles.actionLabel, { color: colors.text }]}
+              numberOfLines={1}
+            >
+              {item.label}
+            </Text>
           </Pressable>
         ))}
       </RNView>
@@ -402,24 +445,20 @@ const styles = StyleSheet.create({
     bottom: 0,
     height: StyleSheet.hairlineWidth,
   },
-  moreGroup: {
+  actionsBar: {
+    flexDirection: 'row',
     borderRadius: Radius.large,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
   },
-  moreRow: {
+  actionHalf: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.md,
+    justifyContent: 'center',
+    gap: Spacing.sm,
     minHeight: 52,
-    paddingHorizontal: Spacing.lg,
+    paddingHorizontal: Spacing.md,
   },
-  moreLabel: { ...Typography.body, flex: 1 },
-  moreSeparator: {
-    position: 'absolute',
-    left: Spacing.lg + ROW_ICON_SIZE + Spacing.md,
-    right: 0,
-    bottom: 0,
-    height: StyleSheet.hairlineWidth,
-  },
+  actionLabel: { ...Typography.body, fontWeight: '600' },
 });

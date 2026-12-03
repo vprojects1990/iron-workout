@@ -1,5 +1,29 @@
 [
   {
+    "version": "1.17.0",
+    "date": "2026-12-03",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Workout tab: a \"Next up\" section shows how each lift in your next workout is moving, so you know what to push before you start. Lifts ready for more weight and stalled lifts come first, then the ones progressing, for example \"Barbell Row: 70 × 8 · 3 sessions at 70 kg, Stalled\". It covers today's workout until you've logged it, then the next one in your split. Tap a lift to see its history, or See Insights for everything",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "Workout tab: Start Empty Workout and New Split are now one compact bar at the bottom: Empty Workout | New Split",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.16.0",
     "date": "2026-12-03",
     "groups": [

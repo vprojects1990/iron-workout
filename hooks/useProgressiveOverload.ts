@@ -135,6 +135,87 @@ export function determineStatus(
   return { status: 'maintaining', readyToIncrease: false };
 }
 
+export type ProgressExercise = { id: string; name: string; equipment: string; primaryMuscle: string };
+
+/**
+ * One exercise's progress from its completed sets (any order): the latest session against the
+ * one before, with `targets` from the template it's judged against. Shared by Insights and the
+ * Workout tab's "Next up" section.
+ */
+export function computeExerciseProgress(
+  exercise: ProgressExercise,
+  targets: { targetRepMin: number | null; targetRepMax: number | null },
+  allSets: SetWithSession[]
+): ExerciseProgress {
+  const base = {
+    exerciseId: exercise.id,
+    exerciseName: exercise.name,
+    equipment: exercise.equipment,
+    primaryMuscle: exercise.primaryMuscle,
+    targetRepMin: targets.targetRepMin,
+    targetRepMax: targets.targetRepMax,
+  };
+  if (allSets.length === 0) {
+    return {
+      ...base,
+      currentWeight: null,
+      lastSessionReps: [],
+      previousSessionReps: [],
+      status: 'maintaining',
+      sessionsAtCurrentWeight: 0,
+      readyToIncrease: false,
+      sourceWorkouts: [],
+      previousWeight: null,
+      weightTrend: [],
+    };
+  }
+
+  // Group by session, newest session first (the query returns set_logs unordered)
+  const sessionGroups = groupSetsBySessionNewestFirst(allSets);
+  const sourceWorkouts: SourceWorkout[] = Array.from(sessionGroups.entries()).map(([sessionId, data]) => ({
+    sessionId,
+    templateName: data.templateName || null,
+    date: data.completedAt,
+    maxWeight: data.maxWeight,
+  }));
+
+  const sessions = Array.from(sessionGroups.values());
+  const lastSession = sessions[0];
+  const prevSession = sessions[1];
+
+  // Count sessions at current weight
+  let sessionsAtWeight = 0;
+  for (const session of sessions) {
+    if (session.weight === lastSession.weight) {
+      sessionsAtWeight++;
+    } else {
+      break;
+    }
+  }
+
+  const { status, readyToIncrease } = determineStatus(
+    lastSession.reps,
+    prevSession?.reps || [],
+    targets.targetRepMax ?? 12,
+    sessionsAtWeight,
+    prevSession !== undefined && lastSession.weight > prevSession.weight
+  );
+
+  return {
+    ...base,
+    currentWeight: lastSession.weight,
+    lastSessionReps: lastSession.reps,
+    previousSessionReps: prevSession?.reps || [],
+    status,
+    sessionsAtCurrentWeight: sessionsAtWeight,
+    readyToIncrease,
+    sourceWorkouts,
+    previousWeight: prevSession?.weight ?? null,
+    // Same measure as currentWeight / previousWeight: each session's working (first-set) weight
+    weightTrend: sessions.slice(0, 5).map(sg => sg.weight).reverse(),
+  };
+}
+
 export function useProgressiveOverload(options?: ProgressiveOverloadOptions) {
   const [exerciseProgress, setExerciseProgress] = useState<ExerciseProgress[]>([]);
   const [loading, setLoading] = useState(true);
@@ -263,80 +344,13 @@ export function useProgressiveOverload(options?: ProgressiveOverloadOptions) {
             };
           });
 
-        if (allSets.length === 0) {
-          progressList.push({
-            exerciseId,
-            exerciseName: exercise.name,
-            equipment: exercise.equipment,
-            primaryMuscle: exercise.primaryMuscle,
-            targetRepMin: templateEx.targetRepMin,
-            targetRepMax: templateEx.targetRepMax,
-            currentWeight: null,
-            lastSessionReps: [],
-            previousSessionReps: [],
-            status: 'maintaining',
-            sessionsAtCurrentWeight: 0,
-            readyToIncrease: false,
-            sourceWorkouts: [],
-            previousWeight: null,
-            weightTrend: [],
-          });
-          continue;
-        }
-
-        // Group by session, newest session first (the query returns set_logs unordered)
-        const sessionGroups = groupSetsBySessionNewestFirst(allSets);
-
-        // Build sourceWorkouts array
-        const sourceWorkouts: SourceWorkout[] = Array.from(sessionGroups.entries()).map(
-          ([sessionId, data]) => ({
-            sessionId,
-            templateName: data.templateName || null,
-            date: data.completedAt,
-            maxWeight: data.maxWeight,
-          })
+        progressList.push(
+          computeExerciseProgress(
+            { id: exerciseId, name: exercise.name, equipment: exercise.equipment, primaryMuscle: exercise.primaryMuscle },
+            templateEx,
+            allSets
+          )
         );
-
-        const sessions = Array.from(sessionGroups.values());
-        const lastSession = sessions[0];
-        const prevSession = sessions[1];
-
-        // Count sessions at current weight
-        let sessionsAtWeight = 0;
-        for (const session of sessions) {
-          if (session.weight === lastSession.weight) {
-            sessionsAtWeight++;
-          } else {
-            break;
-          }
-        }
-
-        const { status, readyToIncrease } = determineStatus(
-          lastSession.reps,
-          prevSession?.reps || [],
-          templateEx.targetRepMax ?? 12,
-          sessionsAtWeight,
-          prevSession !== undefined && lastSession.weight > prevSession.weight
-        );
-
-        progressList.push({
-          exerciseId,
-          exerciseName: exercise.name,
-          equipment: exercise.equipment,
-          primaryMuscle: exercise.primaryMuscle,
-          targetRepMin: templateEx.targetRepMin,
-          targetRepMax: templateEx.targetRepMax,
-          currentWeight: lastSession.weight,
-          lastSessionReps: lastSession.reps,
-          previousSessionReps: prevSession?.reps || [],
-          status,
-          sessionsAtCurrentWeight: sessionsAtWeight,
-          readyToIncrease,
-          sourceWorkouts,
-          previousWeight: prevSession?.weight ?? null,
-          // Same measure as currentWeight / previousWeight: each session's working (first-set) weight
-          weightTrend: sessions.slice(0, 5).map(sg => sg.weight).reverse(),
-        });
       }
 
       // Sort: stalled first, then progressing, then maintaining
