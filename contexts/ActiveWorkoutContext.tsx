@@ -6,7 +6,8 @@ import { eq, isNull } from 'drizzle-orm';
 import { fetchExercisesByIds, fetchTemplateExercisesWithDetails, fetchLastSessionSets } from '@/db/queries';
 import { mergeRestoredExercises } from './restoreExercises';
 import { planSetRemoval } from './setRemoval';
-import { applySetRemoval } from '@/db/sessionEdits';
+import { planSetUpdate } from './setUpdate';
+import { applySetRemoval, applySetUpdate } from '@/db/sessionEdits';
 import { loadExercisePreferencesSafe, toExerciseSettings } from '@/db/exercisePreferences';
 import { scheduleRestEnd, cancelRestEnd } from '@/utils/restNotification';
 import { syncRestActivity, onAppActive, type RestActivityInfo } from '@/utils/restActivity';
@@ -57,6 +58,8 @@ type ActiveWorkoutContextType = {
   addSet: (exerciseInstanceId: string) => void;
   /** Remove a set (logged sets are deleted from the database too). Rejects if that fails, after undoing. */
   removeSet: (exerciseInstanceId: string, setNumber: number) => Promise<void>;
+  /** Correct a logged set's reps and weight (kg). Rejects if saving fails, after undoing. */
+  updateSet: (exerciseInstanceId: string, setNumber: number, reps: number, weight: number | null) => Promise<void>;
   addExercise: (exercise: { exerciseId: string; name: string; equipment: string }) => void;
   removeExercise: (exerciseInstanceId: string) => void;
   updateExerciseSettings: (exerciseInstanceId: string, settings: Partial<ExerciseSettings>) => void;
@@ -394,6 +397,36 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
     }
   }, []);
 
+  const updateSet = useCallback(async (exerciseInstanceId: string, setNumber: number, reps: number, weight: number | null) => {
+    const workout = activeWorkoutRef.current;
+    const exercise = workout?.exercises.find(e => e.id === exerciseInstanceId);
+    if (!workout || !exercise) return;
+    const plan = planSetUpdate(exercise.sets, setNumber, reps, weight);
+    if (!plan) return;
+
+    // Patch the one row by id (not by swapping the card's sets array): an update still queued
+    // from logging another set must not make this one silently miss the screen
+    const patch = (values: { reps: number | null; weight: number | null }) => {
+      const apply = (w: ActiveWorkoutState): ActiveWorkoutState => ({
+        ...w,
+        exercises: w.exercises.map(ex =>
+          ex.id === exerciseInstanceId ? { ...ex, sets: ex.sets.map(s => (s.id === plan.id ? { ...s, ...values } : s)) } : ex
+        ),
+      });
+      if (activeWorkoutRef.current) activeWorkoutRef.current = apply(activeWorkoutRef.current);
+      setActiveWorkout(prev => (prev ? apply(prev) : null));
+    };
+
+    patch({ reps: plan.reps, weight: plan.weight });
+    try {
+      applySetUpdate(workout.sessionId, plan.id, plan.weight, plan.reps);
+    } catch (error) {
+      logError('update-set-db', error);
+      patch(plan.previous);
+      throw error;
+    }
+  }, []);
+
   const addExercise = useCallback(
     (exercise: { exerciseId: string; name: string; equipment: string }) => {
       // Read outside the state updater (updaters must stay pure)
@@ -557,6 +590,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
     completeSet,
     addSet,
     removeSet,
+    updateSet,
     addExercise,
     removeExercise,
     updateExerciseSettings,

@@ -1,6 +1,6 @@
 jest.mock('@/db', () => ({ db: {} }));
 
-import { applySessionDiff, applySetRemoval } from '../sessionEdits';
+import { applySessionDiff, applySetRemoval, applySetUpdate } from '../sessionEdits';
 
 function fakeDb(failOn?: string) {
   const log: string[] = [];
@@ -74,5 +74,27 @@ describe('applySetRemoval', () => {
     const { log, database } = fakeDb('update');
     expect(() => applySetRemoval('sess1', 'set-2', [{ id: 'set-3', setNumber: 2 }], database as never)).toThrow('SQLITE_ERROR');
     expect(log).toEqual(['begin', 'delete', 'rollback']);
+  });
+});
+
+describe('applySetUpdate', () => {
+  it('updates the one row in a synchronous transaction', () => {
+    const { log, database } = fakeDb();
+    applySetUpdate('sess1', 'set-2', 82.5, 6, database as never);
+    expect(log).toEqual(['begin', 'update', 'commit']);
+  });
+
+  it('rolls back and throws when the write fails', () => {
+    const { log, database } = fakeDb('update');
+    expect(() => applySetUpdate('sess1', 'set-2', 82.5, 6, database as never)).toThrow('SQLITE_ERROR');
+    expect(log).toEqual(['begin', 'rollback']);
+  });
+
+  it('throws when no row matched, so the screen is put back', () => {
+    const database = {
+      transaction: (cb: (tx: unknown) => void) =>
+        cb({ update: () => ({ set: () => ({ where: () => ({ run: () => ({ changes: 0 }) }) }) }) }),
+    };
+    expect(() => applySetUpdate('sess1', 'gone', 82.5, 6, database as never)).toThrow('set not found');
   });
 });

@@ -22,6 +22,11 @@ interface ExerciseCardProps {
   onAddSet: () => void;
   onRemoveSet: (setNumber: number) => void;
   onCompleteSet: (setNumber: number, reps: number, weight: number) => void;
+  /** The logged set (by id) open for correcting, if it's on this card. */
+  editingSetId?: string | null;
+  onEditSet?: (setId: string | null) => void;
+  /** Save a correction to a logged set, weight in the display unit (null: weight unchanged). */
+  onUpdateSet?: (setNumber: number, reps: number, weight: number | null) => void;
   onOpenMenu: () => void;
   /** The running rest, shown directly under the set it follows (only on that set's card). */
   rest?: {
@@ -39,6 +44,9 @@ export function ExerciseCard({
   onAddSet,
   onRemoveSet,
   onCompleteSet,
+  editingSetId = null,
+  onEditSet,
+  onUpdateSet,
   onOpenMenu,
   rest,
 }: ExerciseCardProps) {
@@ -93,6 +101,11 @@ export function ExerciseCard({
               weightUnit={weightUnit}
               previousSet={previousSets[index]}
               onComplete={(reps, weight) => onCompleteSet(set.setNumber, reps, weight)}
+              canEdit={set.dbSynced && !!onUpdateSet}
+              editing={editingSetId === set.id}
+              onStartEdit={onEditSet ? () => onEditSet(set.id) : undefined}
+              onCancelEdit={onEditSet ? () => onEditSet(null) : undefined}
+              onUpdate={onUpdateSet ? (reps, weight) => onUpdateSet(set.setNumber, reps, weight) : undefined}
             />
           </SwipeableRow>
           {rest && rest.afterSetNumber === set.setNumber ? (

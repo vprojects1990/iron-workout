@@ -54,3 +54,25 @@ export function applySetRemoval(
     }
   });
 }
+
+/**
+ * Correct a logged set's weight (kg) and reps during a workout, in one synchronous transaction.
+ * By row id and scoped to the session, like applySetRemoval.
+ */
+export function applySetUpdate(
+  sessionId: string,
+  setId: string,
+  weight: number,
+  reps: number,
+  database: Transactor = db
+): void {
+  database.transaction(tx => {
+    const result = tx
+      .update(setLogs)
+      .set({ weight, reps })
+      .where(and(eq(setLogs.sessionId, sessionId), eq(setLogs.id, setId)))
+      .run() as { changes?: number } | undefined;
+    // No matching row would otherwise look like success while the screen shows the new values
+    if (result?.changes === 0) throw new Error('applySetUpdate: set not found');
+  });
+}

@@ -77,3 +77,94 @@ describe('SetInput', () => {
     expect(onComplete).not.toHaveBeenCalled();
   });
 });
+
+describe('SetInput: correcting a logged set', () => {
+  const logged = { setNumber: 2, reps: 8, weight: 80, completed: true };
+  const props = { set: logged, weightUnit: 'kg' as const, onComplete: jest.fn() };
+
+  it('opens the editor when a logged set is tapped', () => {
+    const onStartEdit = jest.fn();
+    const { getByTestId } = render(<SetInput {...props} canEdit onStartEdit={onStartEdit} />);
+    fireEvent.press(getByTestId('logged-set-2'));
+    expect(onStartEdit).toHaveBeenCalled();
+  });
+
+  it("can't be opened while the set is still saving", () => {
+    const onStartEdit = jest.fn();
+    const { getByTestId } = render(<SetInput {...props} canEdit={false} onStartEdit={onStartEdit} />);
+    fireEvent.press(getByTestId('logged-set-2'));
+    expect(onStartEdit).not.toHaveBeenCalled();
+  });
+
+  it('starts with the logged values, in the display unit', () => {
+    const { getByDisplayValue } = render(<SetInput {...props} weightUnit="lbs" editing canEdit />);
+    expect(getByDisplayValue('176.4')).toBeTruthy();
+    expect(getByDisplayValue('8')).toBeTruthy();
+  });
+
+  it('saves a corrected rep count and keeps the stored weight', () => {
+    const onUpdate = jest.fn();
+    const { getByDisplayValue, getByTestId } = render(<SetInput {...props} editing canEdit onUpdate={onUpdate} />);
+    fireEvent.changeText(getByDisplayValue('8'), '6');
+    fireEvent.press(getByTestId('save-set-2'));
+    expect(onUpdate).toHaveBeenCalledWith(6, null);
+    expect(props.onComplete).not.toHaveBeenCalled();
+  });
+
+  it('saves a corrected weight in the display unit', () => {
+    const onUpdate = jest.fn();
+    const { getByDisplayValue, getByTestId } = render(<SetInput {...props} editing canEdit onUpdate={onUpdate} />);
+    fireEvent.changeText(getByDisplayValue('80'), '82,5');
+    fireEvent.press(getByTestId('save-set-2'));
+    expect(onUpdate).toHaveBeenCalledWith(8, 82.5);
+  });
+
+  it('keeps the exact kg weight when only reps change on a set shown in lbs', () => {
+    const onUpdate = jest.fn();
+    const { getByDisplayValue, getByTestId } = render(
+      <SetInput {...props} weightUnit="lbs" editing canEdit onUpdate={onUpdate} />
+    );
+    fireEvent.changeText(getByDisplayValue('8'), '6');
+    fireEvent.press(getByTestId('save-set-2'));
+    expect(onUpdate).toHaveBeenCalledWith(6, null);
+  });
+
+  it('opens a set logged in lbs and shown in kg (stored to 3 decimals) without an error', () => {
+    const onCancelEdit = jest.fn();
+    const { getByDisplayValue, getByTestId } = render(
+      <SetInput {...props} set={{ ...logged, weight: 81.647 }} editing canEdit onCancelEdit={onCancelEdit} />
+    );
+    expect(getByDisplayValue('81.65')).toBeTruthy();
+    fireEvent.press(getByTestId('save-set-2'));
+    expect(onCancelEdit).toHaveBeenCalled();
+  });
+
+  it('starts from the logged values again when reopened', () => {
+    const { rerender, queryByDisplayValue } = render(<SetInput {...props} editing canEdit />);
+    expect(queryByDisplayValue('8')).toBeTruthy();
+    rerender(<SetInput {...props} editing={false} canEdit />);
+    rerender(<SetInput {...props} editing canEdit />);
+    expect(queryByDisplayValue('8')).toBeTruthy();
+  });
+
+  it('closes without saving when nothing changed', () => {
+    const onUpdate = jest.fn();
+    const onCancelEdit = jest.fn();
+    const { getByTestId } = render(
+      <SetInput {...props} editing canEdit onUpdate={onUpdate} onCancelEdit={onCancelEdit} />
+    );
+    fireEvent.press(getByTestId('save-set-2'));
+    expect(onUpdate).not.toHaveBeenCalled();
+    expect(onCancelEdit).toHaveBeenCalled();
+  });
+
+  it('blocks an emptied or invalid value instead of using last time', () => {
+    const onUpdate = jest.fn();
+    const { getByDisplayValue, getByTestId } = render(
+      <SetInput {...props} previousSet={{ weight: 70, reps: 10 }} editing canEdit onUpdate={onUpdate} />
+    );
+    fireEvent.changeText(getByDisplayValue('8'), '');
+    fireEvent.press(getByTestId('save-set-2'));
+    expect(onUpdate).not.toHaveBeenCalled();
+  });
+});
