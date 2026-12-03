@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.16.0] - 2026-12-03
+
+### Added
+- Edit Split: one button on each split opens a screen where you can rename the split, rename its days, move a day to another weekday, add or remove days, or tap a day to change its exercises. Delete Split is at the bottom of this screen
+
+### Changed
+- Workout tab: the trash icon next to the split's arrow is gone, so it can't be tapped by mistake, and the Edit button on each day has moved into Edit Split. Tapping a day still starts it. When a split has no description, its number of days is shown under its name
+
 ## [1.15.0] - 2026-12-03
 
 ### Added

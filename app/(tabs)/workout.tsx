@@ -2,7 +2,7 @@ import { useState, useCallback, useRef } from 'react';
 import { StyleSheet, ScrollView, Pressable, ActivityIndicator, Alert, View as RNView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, View, useColors } from '@/components/Themed';
-import { useWorkoutSplits, useWorkoutMutations, TemplateWithDetails, SplitWithTemplates } from '@/hooks/useWorkoutTemplates';
+import { useWorkoutSplits, useWorkoutMutations, TemplateWithDetails } from '@/hooks/useWorkoutTemplates';
 import { useWorkoutDashboard } from '@/hooks/useWorkoutDashboard';
 import { useActiveWorkoutContext } from '@/contexts/ActiveWorkoutContext';
 import { useRouter, useFocusEffect } from 'expo-router';
@@ -46,41 +46,35 @@ export function TemplateRow({ template, isLast }: { template: TemplateWithDetail
           {meta}
         </Text>
       </Pressable>
-      <Pressable
-        onPress={() => {
-          haptics.tap();
-          router.push(`/workout/edit-template?templateId=${template.id}`);
-        }}
-        // Edits the plan only; tapping the row starts the workout
-        style={({ pressed }) => [styles.editButton, pressed && { backgroundColor: colors.fillPrimary }]}
-        accessibilityRole="button"
-        accessibilityLabel={`Edit ${template.name}`}
-        accessibilityHint="Changes the exercises without starting the workout"
-      >
-        <Text maxFontSizeMultiplier={Layout.maxLabelFontScale} style={[styles.editText, { color: colors.tint }]}>
-          Edit
-        </Text>
-      </Pressable>
       {!isLast && <RNView style={[styles.rowSeparator, { backgroundColor: colors.separator }]} />}
     </RNView>
   );
 }
 
-function TemplateGroup({
+export function TemplateGroup({
   title,
   description,
   templates,
   onDeleteTemplate,
-  onDeleteGroup,
+  onEdit,
+  editLabel,
+  countNoun = 'days',
 }: {
   title: string;
   description?: string | null;
   templates: TemplateWithDetails[];
   onDeleteTemplate: (id: string) => void;
-  onDeleteGroup?: () => void;
+  /** Opens Edit Split, where a day or the whole split is changed (and the split deleted). */
+  onEdit: () => void;
+  editLabel: string;
+  /** "days" for a split, "workouts" for the standalone group. */
+  countNoun?: 'days' | 'workouts';
 }) {
   const [expanded, setExpanded] = useState(true);
   const colors = useColors();
+  const subtitle =
+    description ||
+    `${templates.length} ${templates.length === 1 ? (countNoun === 'days' ? 'day' : 'workout') : countNoun}`;
 
   return (
     <View style={styles.group}>
@@ -93,23 +87,26 @@ function TemplateGroup({
           }}
           accessibilityRole="button"
           accessibilityState={{ expanded }}
-          accessibilityLabel={title}
+          accessibilityLabel={`${title}, ${subtitle}`}
         >
           <Text style={[styles.groupName, { color: colors.text }]}>{title}</Text>
-          {description ? (
-            <Text style={[styles.groupDescription, { color: colors.textSecondary }]}>{description}</Text>
-          ) : null}
+          <Text style={[styles.groupDescription, { color: colors.textSecondary }]} numberOfLines={1}>
+            {subtitle}
+          </Text>
         </Pressable>
-        {onDeleteGroup && (
-          <Pressable
-            onPress={onDeleteGroup}
-            style={styles.iconButton}
-            accessibilityRole="button"
-            accessibilityLabel={`Delete ${title}`}
-          >
-            <Ionicons name="trash-outline" size={18} color={colors.textSecondary} />
-          </Pressable>
-        )}
+        <Pressable
+          onPress={() => {
+            haptics.tap();
+            onEdit();
+          }}
+          style={({ pressed }) => [styles.editButton, pressed && { backgroundColor: colors.fillPrimary }]}
+          accessibilityRole="button"
+          accessibilityLabel={`${editLabel}, ${title}`}
+        >
+          <Text maxFontSizeMultiplier={Layout.maxLabelFontScale} style={[styles.editText, { color: colors.tint }]}>
+            {editLabel}
+          </Text>
+        </Pressable>
         <Pressable
           onPress={() => {
             haptics.selection();
@@ -152,7 +149,7 @@ export default function WorkoutScreen() {
   // Only the first load shows a full-screen spinner; refetches on focus keep the content
   const hasLoadedRef = useRef(false);
   if (!loading && !dashboardLoading) hasLoadedRef.current = true;
-  const { deleteWorkoutSplit, deleteWorkoutTemplate } = useWorkoutMutations();
+  const { deleteWorkoutTemplate } = useWorkoutMutations();
   const { hasActiveWorkout, activeWorkout } = useActiveWorkoutContext();
 
   useFocusEffect(
@@ -165,30 +162,6 @@ export default function WorkoutScreen() {
   const reload = () => {
     refetch();
     refetchDashboard();
-  };
-
-  const handleDeleteSplit = (split: SplitWithTemplates) => {
-    haptics.warning();
-    Alert.alert(
-      `Delete ${split.name}?`,
-      `Its ${split.templates.length} ${split.templates.length === 1 ? 'workout' : 'workouts'} will be deleted too. Your logged history stays.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await deleteWorkoutSplit(split.id);
-              reload();
-            } catch (e) {
-              logError('delete-split', e);
-              Alert.alert('Couldn’t delete split', 'Please try again.');
-            }
-          },
-        },
-      ]
-    );
   };
 
   const handleDeleteTemplate = async (templateId: string) => {
@@ -307,7 +280,8 @@ export default function WorkoutScreen() {
           description={split.description}
           templates={split.templates}
           onDeleteTemplate={handleDeleteTemplate}
-          onDeleteGroup={() => handleDeleteSplit(split)}
+          editLabel="Edit Split"
+          onEdit={() => router.push(`/workout/edit-split?splitId=${split.id}`)}
         />
       ))}
 
@@ -316,6 +290,9 @@ export default function WorkoutScreen() {
           title="Other Workouts"
           templates={standaloneTemplates}
           onDeleteTemplate={handleDeleteTemplate}
+          editLabel="Edit"
+          countNoun="workouts"
+          onEdit={() => router.push('/workout/edit-split?standalone=1')}
         />
       )}
 
