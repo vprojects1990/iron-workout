@@ -5,9 +5,9 @@ import { SessionCard } from '../history';
 
 const mockPush = jest.fn();
 const mockDetails = [
-  { exerciseId: 'curl', name: 'Seated Leg Curl', equipment: 'machine', isPR: false, sets: [{ weight: 52, reps: 7 }, { weight: 58, reps: 6 }] },
-  { exerciseId: 'thrust', name: 'Hip Thrust', equipment: 'barbell', isPR: true, sets: [{ weight: 160, reps: 7 }] },
-  { exerciseId: 'press', name: 'Leg Press', equipment: 'machine', isPR: false, sets: [{ weight: 105, reps: 7 }] },
+  { exerciseId: 'curl', name: 'Seated Leg Curl', equipment: 'machine', isPR: false, sets: [{ weight: 52, reps: 7, isPR: false }, { weight: 58, reps: 6, isPR: false }] },
+  { exerciseId: 'thrust', name: 'Hip Thrust', equipment: 'barbell', isPR: true, sets: [{ weight: 150, reps: 7, isPR: false }, { weight: 160, reps: 7, isPR: true }] },
+  { exerciseId: 'press', name: 'Leg Press', equipment: 'machine', isPR: false, sets: [{ weight: 105, reps: 7, isPR: false }] },
 ];
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }), useFocusEffect: jest.fn() }));
@@ -25,8 +25,9 @@ jest.mock('@/components/Themed', () => {
 jest.mock('@/components/ui', () => ({ Button: () => null, SwipeableRow: ({ children }: any) => children }));
 jest.mock('@/components/ui/PRTag', () => {
   const { Text } = require('react-native');
-  return { PRTag: () => <Text>PR</Text> };
+  return { PRTag: ({ count }: { count?: number }) => <Text>{count === undefined ? 'PR' : `${count} PR`}</Text> };
 });
+jest.mock('@/components/ui/Chip', () => ({ Chip: () => null }));
 jest.mock('@/utils/haptics', () => ({ haptics: { selection: jest.fn() } }));
 jest.mock('@/utils/errorLog', () => ({ logError: jest.fn() }));
 jest.mock('@shopify/flash-list', () => ({ FlashList: () => null }));
@@ -38,6 +39,7 @@ const item = {
   durationSeconds: 3420,
   exerciseCount: 3,
   totalSets: 4,
+  prCount: 1,
 } as any;
 
 const renderCard = () =>
@@ -57,7 +59,9 @@ describe('History SessionCard, expanded', () => {
   it('reads each exercise to VoiceOver as one item', () => {
     const blocks = renderCard().getAllByTestId('history-exercise');
     expect(blocks[0]!.props.accessibilityLabel).toBe('Seated Leg Curl, Machine. Set 1: 52 kg for 7. Set 2: 58 kg for 6');
-    expect(blocks[1]!.props.accessibilityLabel).toBe('Hip Thrust, personal record, Barbell. Set 1: 160 kg for 7');
+    expect(blocks[1]!.props.accessibilityLabel).toBe(
+      'Hip Thrust, personal record, Barbell. Set 1: 150 kg for 7. Set 2: 160 kg for 7, personal record'
+    );
   });
 
   it('keeps Edit Sets on its own row below a hairline, and it opens the editor', () => {
@@ -65,5 +69,27 @@ describe('History SessionCard, expanded', () => {
     expect(StyleSheet.flatten(utils.getByTestId('history-edit-row').props.style).borderTopWidth).toBeGreaterThan(0);
     fireEvent.press(utils.getByLabelText(/^Edit sets for Tuesday - Lower/));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/workout/edit-session', params: { sessionId: 'sess1' } });
+  });
+});
+
+describe('History SessionCard, refined', () => {
+  it('lists sets one per line, numbered, and marks only the set that set the PR', () => {
+    const utils = renderCard();
+    expect(utils.getByText('150 × 7')).toBeTruthy();
+    expect(utils.getByText('160 × 7')).toBeTruthy();
+    expect(utils.getAllByTestId('history-pr-set')).toHaveLength(1);
+  });
+
+  it('shows the equipment beside the exercise name', () => {
+    expect(renderCard().getAllByText('Machine')).toHaveLength(2);
+  });
+
+  it('shows how many PRs the workout set in its header', () => {
+    expect(renderCard().getByText('1 PR')).toBeTruthy();
+  });
+
+  it('has no PR badge when the workout set none', () => {
+    const utils = render(<SessionCard item={{ ...item, prCount: 0 }} unit="kg" expanded={false} onToggle={jest.fn()} refreshKey={0} />);
+    expect(utils.queryByText('1 PR')).toBeNull();
   });
 });

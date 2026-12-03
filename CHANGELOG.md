@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.18.0] - 2026-12-03
+
+### Added
+- History: filter by workout. A row of chips under the title (All, Upper, Lower, Upper B…) shows only that workout's sessions, so you can compare the same day week to week
+- History: each workout shows how many PRs it set ("1 PR") next to its name
+
+### Changed
+- History: sets are listed one per line and numbered, instead of in one long line, and the set that set a PR is green and marked PR. The equipment now sits beside the exercise name
+
 ## [1.17.0] - 2026-12-03
 
 ### Added

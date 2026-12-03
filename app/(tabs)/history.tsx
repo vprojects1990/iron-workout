@@ -1,4 +1,4 @@
-import { StyleSheet, Pressable, ActivityIndicator, Alert, View as RNView } from 'react-native';
+import { StyleSheet, Pressable, ActivityIndicator, Alert, ScrollView, View as RNView } from 'react-native';
 import { PRTag } from '@/components/ui/PRTag';
 import { FlashList } from '@shopify/flash-list';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,17 +6,24 @@ import { Text, View, useColors } from '@/components/Themed';
 import { useWorkoutHistory, WorkoutHistoryItem, useWorkoutDetails, useHistoryMutations } from '@/hooks/useWorkoutHistory';
 import { useWorkoutDashboard } from '@/hooks/useWorkoutDashboard';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSettings, convertWeight, WeightUnit } from '@/hooks/useSettings';
 import { Ionicons } from '@expo/vector-icons';
 import { Button, SwipeableRow } from '@/components/ui';
+import { Chip } from '@/components/ui/Chip';
+import { workoutFilterOptions, workoutKey } from '@/utils/historyRecords';
 import { Typography, TextStyles } from '@/constants/Typography';
-import { Spacing, Radius } from '@/constants/Spacing';
+import { Spacing, Radius, Layout } from '@/constants/Spacing';
 import { haptics } from '@/utils/haptics';
 import { EQUIPMENT_LABELS } from '@/constants/Labels';
 import { formatDuration } from '@/utils/dates';
 import { groupSessionsByWeek, formatSessionDate } from '@/components/history/groupSessionsByWeek';
 import { logError } from '@/utils/errorLog';
+
+/** A weight in the display unit, without stray decimals (lbs are stored to 3 decimals of kg). */
+function shownWeight(kg: number, unit: WeightUnit): number {
+  return Math.round(convertWeight(kg, unit) * 100) / 100;
+}
 
 export function SessionCard({
   item,
@@ -46,10 +53,13 @@ export function SessionCard({
         }}
         accessibilityRole="button"
         accessibilityState={{ expanded }}
-        accessibilityLabel={`${item.templateName}, ${formatSessionDate(item.completedAt)}, ${formatDuration(item.durationSeconds)}, ${item.exerciseCount} exercises, ${item.totalSets} sets`}
+        accessibilityLabel={`${item.templateName}${item.prCount > 0 ? `, ${item.prCount} ${item.prCount === 1 ? 'personal record' : 'personal records'}` : ''}, ${formatSessionDate(item.completedAt)}, ${formatDuration(item.durationSeconds)}, ${item.exerciseCount} exercises, ${item.totalSets} sets`}
       >
         <RNView style={styles.cardTitleBlock}>
-          <Text style={[styles.cardTitle, { color: colors.text }]} numberOfLines={1}>{item.templateName}</Text>
+          <RNView style={styles.cardTitleRow}>
+            <Text style={[styles.cardTitle, { color: colors.text }]} numberOfLines={1}>{item.templateName}</Text>
+            {item.prCount > 0 && <PRTag count={item.prCount} />}
+          </RNView>
           <Text style={[styles.cardMeta, { color: colors.textSecondary }]}>
             {formatSessionDate(item.completedAt)} · {formatDuration(item.durationSeconds)} · {item.exerciseCount} exercises · {item.totalSets} sets
           </Text>
@@ -64,7 +74,9 @@ export function SessionCard({
           ) : (
             details.map((exercise, index) => {
               const equipment = EQUIPMENT_LABELS[exercise.equipment as keyof typeof EQUIPMENT_LABELS] ?? exercise.equipment;
-              const sets = exercise.sets.map((s, i) => `Set ${i + 1}: ${convertWeight(s.weight, unit)} ${unit} for ${s.reps}`).join('. ');
+              const sets = exercise.sets
+                .map((s, i) => `Set ${i + 1}: ${shownWeight(s.weight, unit)} ${unit} for ${s.reps}${s.isPR ? ', personal record' : ''}`)
+                .join('. ');
               return (
                 // Inset hairline between exercises (grouped-list style); the first sits under the header's line
                 <RNView
@@ -76,12 +88,36 @@ export function SessionCard({
                 >
                   <RNView style={styles.exerciseHeader}>
                     <Text style={[styles.exerciseName, { color: colors.text }]} numberOfLines={1}>{exercise.name}</Text>
-                    {exercise.isPR && <PRTag />}
+                    <Text style={[styles.exerciseMeta, { color: colors.textTertiary }]} numberOfLines={1}>{equipment}</Text>
                   </RNView>
-                  <Text style={[styles.exerciseMeta, { color: colors.textTertiary }]}>{equipment}</Text>
-                  <Text style={[styles.sets, { color: colors.text }]}>
-                    {exercise.sets.map(s => `${convertWeight(s.weight, unit)} × ${s.reps}`).join('   ')}
-                  </Text>
+                  {/* One set per line, numbered; the set that set a PR is green and labelled */}
+                  <RNView style={styles.setList}>
+                    {exercise.sets.map((s, i) => {
+                      const color = s.isPR ? colors.successText : colors.text;
+                      return (
+                        <RNView key={i} style={styles.setRow} testID={s.isPR ? 'history-pr-set' : undefined}>
+                          <Text
+                            maxFontSizeMultiplier={Layout.maxNumericFontScale}
+                            numberOfLines={1}
+                            style={[styles.setNumber, { color: s.isPR ? colors.successText : colors.textTertiary }]}
+                          >
+                            {i + 1}
+                          </Text>
+                          <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.sets, { color }]}>
+                            {shownWeight(s.weight, unit)} × {s.reps}
+                          </Text>
+                          {s.isPR && (
+                            <Text
+                              maxFontSizeMultiplier={Layout.maxLabelFontScale}
+                              style={[styles.setPR, { color: colors.successText }]}
+                            >
+                              PR
+                            </Text>
+                          )}
+                        </RNView>
+                      );
+                    })}
+                  </RNView>
                 </RNView>
               );
             })
@@ -114,10 +150,23 @@ export default function HistoryScreen() {
   const { settings, refetch: refetchSettings } = useSettings();
   const unit = settings.weightUnit as WeightUnit;
 
+  // Filter by workout day ("Upper", "Upper B"…); null is All. Only offered with 2+ workouts
+  const filterOptions = useMemo(() => workoutFilterOptions(history), [history]);
+  const [filter, setFilter] = useState<string | null>(null);
+  const filterKnown = filter !== null && filterOptions.some(o => o.key === filter);
+  const activeFilter = filterKnown ? filter : null;
+  // A workout whose sessions were all deleted drops its filter for good, so it can't come back later
+  useEffect(() => {
+    if (filter !== null && !filterKnown) setFilter(null);
+  }, [filter, filterKnown]);
+  const shown = useMemo(
+    () => (activeFilter === null ? history : history.filter(h => workoutKey(h.templateName) === activeFilter)),
+    [history, activeFilter]
+  );
   // The most recent session starts open; others open on tap (several can be open).
   // Explicit choices are stored per session, so they survive the newest session changing.
   const [overrides, setOverrides] = useState<Map<string, boolean>>(new Map());
-  const latestId = history[0]?.id;
+  const latestId = shown[0]?.id;
   const isExpanded = useCallback(
     (id: string) => overrides.get(id) ?? id === latestId,
     [overrides, latestId]
@@ -156,6 +205,8 @@ export default function HistoryScreen() {
                 await deleteWorkoutSession(item.id);
                 refetch();
                 refetchDashboard();
+                // PRs of later workouts can change; refresh opened cards too
+                setRefreshKey(k => k + 1);
               } catch (e) {
                 logError('delete-session', e);
                 Alert.alert('Couldn’t delete workout', 'Please try again.');
@@ -168,7 +219,7 @@ export default function HistoryScreen() {
     [deleteWorkoutSession, refetch, refetchDashboard]
   );
 
-  const rows = useMemo(() => groupSessionsByWeek(history, new Date()), [history]);
+  const rows = useMemo(() => groupSessionsByWeek(shown, new Date()), [shown]);
   const extraData = useMemo(() => ({ overrides, unit, latestId }), [overrides, unit, latestId]);
 
   if (!hasLoadedRef.current) {
@@ -196,7 +247,44 @@ export default function HistoryScreen() {
         getItemType={row => row.type}
         extraData={extraData}
         contentContainerStyle={{ ...styles.listContent, paddingTop: insets.top + Spacing.sm }}
-        ListHeaderComponent={<Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">History</Text>}
+        ListHeaderComponent={
+          <>
+            <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">History</Text>
+            {filterOptions.length >= 2 && (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.filters}
+                style={styles.filterScroll}
+                accessibilityRole="radiogroup"
+                accessibilityLabel="Filter by workout"
+              >
+                <Chip
+                  label="All"
+                  selected={activeFilter === null}
+                  accessibilityHint="Shows every workout"
+                  onPress={() => {
+                    haptics.selection();
+                    setFilter(null);
+                  }}
+                />
+                {filterOptions.map(option => (
+                  <Chip
+                    key={option.key}
+                    label={option.label}
+                    selected={activeFilter === option.key}
+                    accessibilityHint={`Shows only ${option.label} workouts`}
+                    onPress={() => {
+                      haptics.selection();
+                      // Tapping the chosen workout again goes back to All
+                      setFilter(activeFilter === option.key ? null : option.key);
+                    }}
+                  />
+                ))}
+              </ScrollView>
+            )}
+          </>
+        }
         renderItem={({ item: row }) =>
           row.type === 'header' ? (
             <RNView style={styles.weekHeader}>
@@ -251,17 +339,24 @@ const styles = StyleSheet.create({
   card: { borderRadius: Radius.large, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, padding: Spacing.lg, minHeight: 56 },
   cardTitleBlock: { flex: 1 },
-  cardTitle: { ...Typography.headline },
+  cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  cardTitle: { ...Typography.headline, flexShrink: 1 },
   cardMeta: { ...Typography.footnote, marginTop: Spacing.xxs, fontVariant: ['tabular-nums'] },
   details: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.xs },
   detailsLoading: { marginVertical: Spacing.md },
   exercise: { paddingVertical: Spacing.md },
   divider: { borderTopWidth: StyleSheet.hairlineWidth },
   editRow: { paddingTop: Spacing.xs },
-  exerciseHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  exerciseHeader: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: Spacing.sm },
   exerciseName: { ...Typography.body, fontWeight: '600', flexShrink: 1 },
-  exerciseMeta: { ...Typography.footnote },
-  sets: { ...TextStyles.numericSmall, marginTop: Spacing.xs, lineHeight: 22 },
+  exerciseMeta: { ...Typography.footnote, flexShrink: 0 },
+  setList: { marginTop: Spacing.sm, gap: Spacing.xs },
+  setRow: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.md },
+  setNumber: { ...Typography.footnote, minWidth: 24, fontVariant: ['tabular-nums'] },
+  sets: { ...TextStyles.numericSmall, lineHeight: 22, flex: 1 },
+  setPR: { ...Typography.footnote, fontWeight: '600' },
+  filterScroll: { marginHorizontal: -Spacing.lg, marginBottom: Spacing.xs },
+  filters: { paddingHorizontal: Spacing.lg, gap: Spacing.sm },
   editButton: {
     flexDirection: 'row',
     alignItems: 'center',

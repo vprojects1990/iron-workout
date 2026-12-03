@@ -36,13 +36,16 @@ export type WorkoutHistoryItem = {
   exerciseCount: number;
   totalSets: number;
   totalVolume: number;
+  /** Exercises that set a PR in this session (History's rule: utils/historyRecords.ts). */
+  prCount: number;
 };
 
 export type ExerciseDetail = {
   exerciseId: string;
   name: string;
   equipment: string;
-  sets: Array<{ reps: number; weight: number }>;
+  /** In set order; `isPR` marks the set that set the record (at most one). */
+  sets: Array<{ reps: number; weight: number; isPR: boolean }>;
   maxWeight: number;
   isPR: boolean;
 };

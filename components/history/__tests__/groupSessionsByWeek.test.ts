@@ -2,7 +2,7 @@ import { groupSessionsByWeek, formatSessionDate } from '../groupSessionsByWeek';
 import type { WorkoutHistoryItem } from '@/types';
 
 const s = (id: string, y: number, m: number, d: number): WorkoutHistoryItem => ({
-  id, templateName: id, completedAt: new Date(y, m, d, 19), durationSeconds: 3600, exerciseCount: 4, totalSets: 12, totalVolume: 0,
+  id, templateName: id, completedAt: new Date(y, m, d, 19), durationSeconds: 3600, exerciseCount: 4, totalSets: 12, totalVolume: 0, prCount: 0,
 });
 const now = new Date(2026, 10, 28, 12); // Sat Nov 28 2026
 
