@@ -1,174 +1,134 @@
 import { useState, useCallback, useMemo, useRef } from 'react';
-import { StyleSheet, ScrollView, ActivityIndicator, Pressable, Modal, FlatList, View as RNView } from 'react-native';
+import { StyleSheet, ScrollView, ActivityIndicator, Pressable, Modal, View as RNView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, View, useColors } from '@/components/Themed';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { useProgressiveOverload, ExerciseProgress } from '@/hooks/useProgressiveOverload';
-import { useSettings, WeightUnit } from '@/hooks/useSettings';
-import { useWorkoutSplits } from '@/hooks/useWorkoutTemplates';
-import { fetchRecentSessions } from '@/db/queries';
+import { useProgressiveOverload } from '@/hooks/useProgressiveOverload';
+import { useSettings, convertWeight, type WeightUnit } from '@/hooks/useSettings';
+import { useInsights } from '@/hooks/useInsights';
 import { describeProgress } from '@/components/insights/describeProgress';
 import { ExerciseRow } from '@/components/insights/ExerciseRow';
-import { Button, SegmentedControl } from '@/components/ui';
+import { Button, SegmentedControl, SheetHeader } from '@/components/ui';
+import { Chip } from '@/components/ui/Chip';
+import {
+  ChartCard,
+  DayBarChart,
+  PairedDayBarChart,
+  ProgressLegend,
+  ProgressRow,
+  WeeklyBarChart,
+} from '@/components/charts/InsightCharts';
+import {
+  consistency,
+  formatRest,
+  formatTonnage,
+  groupByWorkoutDay,
+  inRange,
+  MAX_WORKOUT_SECONDS,
+  plannedPerWeek,
+  progressionByBodyPart,
+  rangeStart,
+  rest,
+  spokenRest,
+  volume,
+  workoutTime,
+  type BodyPartProgress,
+  type InsightRange,
+  type Verdict,
+} from '@/utils/insights';
 import { Typography, TextStyles } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
 import { haptics } from '@/utils/haptics';
-import { logError } from '@/utils/errorLog';
 
-type FilterMode = 'all' | 'template' | 'session';
+const RANGES: { label: string; value: InsightRange }[] = [
+  { label: '4W', value: '4w' },
+  { label: '12W', value: '12w' },
+  { label: 'All', value: 'all' },
+];
 
-const MUSCLE_LABELS: Record<string, string> = {
-  chest: 'Chest', back: 'Back', shoulders: 'Shoulders', biceps: 'Biceps', triceps: 'Triceps',
-  forearms: 'Forearms', quads: 'Quads', hamstrings: 'Hamstrings', glutes: 'Glutes', calves: 'Calves', core: 'Core',
-};
-const MUSCLE_ORDER = Object.keys(MUSCLE_LABELS);
+/** Lifts to act on: this many, then "Show all". */
+const ATTENTION_PREVIEW = 5;
 
-function formatShortDate(date: Date): string {
-  return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+const VERDICT_LABEL: Record<Verdict, string> = { progressed: 'Progressing', held: 'Holding', dropped: 'Stalled' };
+
+function plural(n: number, word: string): string {
+  return `${n} ${n === 1 ? word : `${word}s`}`;
 }
 
-
-function PickerSheet<T extends { id: string }>({
-  visible, title, items, selectedId, onSelect, onClose, renderLabel, renderDetail, emptyText,
-}: {
-  visible: boolean;
-  title: string;
-  items: T[];
-  selectedId: string | null;
-  onSelect: (id: string) => void;
-  onClose: () => void;
-  renderLabel: (item: T) => string;
-  renderDetail: (item: T) => string;
-  emptyText: string;
-}) {
-  const colors = useColors();
-  return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <View style={[styles.sheet, { backgroundColor: colors.groupedBackground }]}>
-        <RNView style={[styles.sheetHeader, { borderBottomColor: colors.separator }]}>
-          <Text style={[styles.sheetTitle, { color: colors.text }]}>{title}</Text>
-          <Pressable onPress={onClose} style={styles.sheetDone} accessibilityRole="button" accessibilityLabel="Done">
-            <Text style={[styles.sheetDoneText, { color: colors.tint }]}>Done</Text>
-          </Pressable>
-        </RNView>
-        <FlatList
-          data={items}
-          keyExtractor={item => item.id}
-          contentContainerStyle={styles.sheetList}
-          renderItem={({ item }) => {
-            const selected = item.id === selectedId;
-            return (
-              <Pressable
-                onPress={() => {
-                  haptics.selection();
-                  onSelect(item.id);
-                  onClose();
-                }}
-                style={({ pressed }) => [styles.sheetRow, { backgroundColor: pressed ? colors.fillPrimary : colors.card, borderBottomColor: colors.separator }]}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-              >
-                <RNView style={styles.sheetRowText}>
-                  <Text style={[styles.sheetRowLabel, { color: colors.text }]}>{renderLabel(item)}</Text>
-                  <Text style={[styles.sheetRowDetail, { color: colors.textSecondary }]}>{renderDetail(item)}</Text>
-                </RNView>
-                {selected && <Ionicons name="checkmark" size={20} color={colors.tint} />}
-              </Pressable>
-            );
-          }}
-          ListEmptyComponent={<Text style={[styles.sheetEmpty, { color: colors.textSecondary }]}>{emptyText}</Text>}
-        />
-      </View>
-    </Modal>
-  );
+function shortDate(d: Date): string {
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 
 export default function InsightsScreen() {
   const { settings, refetch: refetchSettings } = useSettings();
-  const unit = settings.weightUnit as WeightUnit;
+  const unit: WeightUnit = settings.weightUnit === 'lbs' ? 'lbs' : 'kg';
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
 
-  const [filterMode, setFilterMode] = useState<FilterMode>('all');
-  const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
-  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [expandedMuscles, setExpandedMuscles] = useState<Set<string>>(new Set());
-  const [recentSessions, setRecentSessions] = useState<{ id: string; templateName: string; completedAt: Date }[]>([]);
+  const [range, setRange] = useState<InsightRange>('12w');
+  const [dayFilter, setDayFilter] = useState<string | null>(null);
+  const [openPart, setOpenPart] = useState<BodyPartProgress | null>(null);
+  const [showAllAttention, setShowAllAttention] = useState(false);
 
-  const { splits, standaloneTemplates, refetch: refetchTemplates } = useWorkoutSplits();
-  const allTemplates = useMemo(() => [...splits.flatMap(s => s.templates), ...standaloneTemplates], [splits, standaloneTemplates]);
-
-  // Only filter by selections that still exist (a template or session may have been deleted)
-  const selectedTemplate = allTemplates.find(t => t.id === selectedTemplateId);
-  const selectedSession = recentSessions.find(s => s.id === selectedSessionId);
-  const progressOptions = useMemo(() => {
-    if (filterMode === 'template' && selectedTemplate) return { templateId: selectedTemplate.id };
-    if (filterMode === 'session' && selectedSession) return { sessionId: selectedSession.id };
-    return undefined;
-  }, [filterMode, selectedTemplate, selectedSession]);
-
-  const { exerciseProgress, loading, error, refetch } = useProgressiveOverload(progressOptions);
+  const { data, loading, error, refetch } = useInsights();
+  const { exerciseProgress, refetch: refetchProgress } = useProgressiveOverload();
   const hasLoadedRef = useRef(false);
   if (!loading) hasLoadedRef.current = true;
 
   useFocusEffect(
     useCallback(() => {
-      refetch();
-      refetchTemplates();
+      void refetch();
+      void refetchProgress();
       void refetchSettings();
-      try {
-        setRecentSessions(fetchRecentSessions(10));
-      } catch (e) {
-        logError('insights-recent-sessions', e);
-      }
-    }, [refetch, refetchTemplates, refetchSettings])
+    }, [refetch, refetchProgress, refetchSettings])
   );
 
-  const changeMode = (mode: FilterMode) => {
-    setFilterMode(mode);
-    if (mode === 'all') {
-      setSelectedTemplateId(null);
-      setSelectedSessionId(null);
-    } else if ((mode === 'template' && !selectedTemplateId) || (mode === 'session' && !selectedSessionId)) {
-      setPickerOpen(true);
-    }
-  };
+  // Every chart follows the range; the maths is in utils/insights.ts
+  const insights = useMemo(() => {
+    const now = new Date();
+    const start = rangeStart(range, now, data.sessions);
+    const sessions = inRange(data.sessions, start, now);
+    const ids = new Set(sessions.map(s => s.id));
+    const sets = data.sets.filter(s => ids.has(s.sessionId));
+    return {
+      start,
+      sessions,
+      time: workoutTime(sessions),
+      volume: volume(sessions, sets),
+      rest: rest(sessions, sets),
+      // Every workout, so the streak isn't cut off by the range; the plan is the latest workout's split
+      consistency: consistency(data.sessions, start, now, plannedPerWeek(data.templates, data.sessions[0]?.templateId ?? null)),
+      // Same order as the bars: by the weekday each workout is done on
+      dayOptions: groupByWorkoutDay(sessions).map(g => ({ key: g.key, label: g.label })),
+    };
+  }, [data, range]);
 
-  const pickerLabel = filterMode === 'template'
-    ? selectedTemplate?.name ?? 'Choose a workout'
-    : selectedSession
-      ? `${selectedSession.templateName} · ${formatShortDate(selectedSession.completedAt)}`
-      : 'Choose a session';
+  const activeDay = dayFilter !== null && insights.dayOptions.some(o => o.key === dayFilter) ? dayFilter : null;
+  const parts = useMemo(
+    () => progressionByBodyPart(data.sessions, data.sets, data.exercises, insights.start, activeDay),
+    [data, insights.start, activeDay]
+  );
 
-  const withData = exerciseProgress.filter(p => p.currentWeight !== null);
-  const described = withData.map(p => ({ p, d: describeProgress(p, unit) }));
-  const attention = described
-    .filter(x => x.d.needsAttention)
-    .sort((a, b) => Number(b.p.readyToIncrease) - Number(a.p.readyToIncrease));
-  const counts = {
-    progressing: withData.filter(p => p.status === 'progressing').length,
-    holding: withData.filter(p => p.status === 'maintaining').length,
-    stalled: withData.filter(p => p.status === 'stalled').length,
-  };
-  const byMuscle = new Map<string, ExerciseProgress[]>();
-  for (const p of withData) {
-    const list = byMuscle.get(p.primaryMuscle) ?? [];
-    list.push(p);
-    byMuscle.set(p.primaryMuscle, list);
-  }
-  const muscles = [...MUSCLE_ORDER.filter(m => byMuscle.has(m)), ...[...byMuscle.keys()].filter(m => !MUSCLE_ORDER.includes(m))];
+  const attention = useMemo(
+    () =>
+      exerciseProgress
+        .filter(p => p.currentWeight !== null && describeProgress(p, unit).needsAttention)
+        .sort((a, b) => Number(b.readyToIncrease) - Number(a.readyToIncrease)),
+    [exerciseProgress, unit]
+  );
+  const readyCount = attention.filter(p => p.readyToIncrease).length;
+  const shownAttention = showAllAttention ? attention : attention.slice(0, ATTENTION_PREVIEW);
 
-  const toggleMuscle = (muscle: string) => {
-    haptics.selection();
-    setExpandedMuscles(prev => {
-      const next = new Set(prev);
-      if (next.has(muscle)) next.delete(muscle);
-      else next.add(muscle);
-      return next;
-    });
-  };
+  // Lifts by their latest verdict, across every body part
+  const liftTotals = parts.reduce(
+    (t, p) => ({ progressed: t.progressed + p.progressed, held: t.held + p.held, dropped: t.dropped + p.dropped, total: t.total + p.total }),
+    { progressed: 0, held: 0, dropped: 0, total: 0 }
+  );
+
+  const { time, volume: vol, rest: rst, consistency: cons } = insights;
+  const weight = (kg: number) => String(convertWeight(kg, unit));
 
   const body = () => {
     if (!hasLoadedRef.current) {
@@ -178,84 +138,237 @@ export default function InsightsScreen() {
       return (
         <RNView style={styles.empty}>
           <Text style={[styles.emptyTitle, { color: colors.text }]}>Couldn’t load insights</Text>
-          <Button title="Try Again" variant="secondary" onPress={refetch} style={{ marginTop: Spacing.lg }} />
+          <Button title="Try Again" variant="secondary" onPress={() => void refetch()} style={{ marginTop: Spacing.lg }} />
         </RNView>
       );
     }
-    if (filterMode !== 'all' && !progressOptions) {
-      return (
-        <RNView style={styles.empty}>
-          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-            {filterMode === 'template' ? 'Choose a workout to see its exercises.' : 'Choose a session to see its exercises.'}
-          </Text>
-        </RNView>
-      );
-    }
-    if (withData.length === 0) {
+    if (data.sessions.length === 0) {
       return (
         <RNView style={styles.empty}>
           <Ionicons name="analytics-outline" size={40} color={colors.textTertiary} />
           <Text style={[styles.emptyTitle, { color: colors.text }]}>Not enough data yet</Text>
           <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-            {filterMode === 'all' ? 'Log a few workouts and your progress shows up here.' : 'Nothing logged for this selection.'}
+            Log a few workouts and your charts show up here.
           </Text>
         </RNView>
       );
     }
+
+    const noneInRange = insights.sessions.length === 0;
+    const thisWeek = cons.weeks[cons.weeks.length - 1]?.count ?? 0;
+    const consCaption = [
+      cons.perWeek === null ? 'first full week in progress' : null,
+      cons.plan !== null ? `plan ${cons.plan}` : null,
+      cons.plan !== null && cons.streak > 0 ? `${cons.streak}-week streak` : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    const timedCount = time.byDay.reduce((n, d) => n + d.count, 0);
+    const restCount = rst.byDay.reduce((n, d) => n + d.count, 0);
+    const tonnage = vol.averageTonnageKg !== null ? formatTonnage(vol.averageTonnageKg, unit) : '';
+    const volCaption = [vol.averageExercises !== null ? `${vol.averageExercises} exercises` : null, tonnage ? `${tonnage} avg` : null]
+      .filter(Boolean)
+      .join(' · ');
+
     return (
       <>
-        <Text style={[styles.summary, { color: colors.textSecondary }]} accessibilityRole="summary">
-          <Text style={{ color: colors.successText }}>{counts.progressing} progressing</Text>
-          {'  ·  '}{counts.holding} holding{'  ·  '}
-          <Text style={{ color: counts.stalled > 0 ? colors.warningText : colors.textSecondary }}>{counts.stalled} stalled</Text>
-        </Text>
+        {noneInRange ? (
+          <Text style={[styles.note, { color: colors.textSecondary }]}>No workouts in this range. Try a longer one.</Text>
+        ) : null}
 
-        {attention.length > 0 && (
-          <RNView style={styles.section}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]} accessibilityRole="header">Needs attention</Text>
-            <RNView style={[styles.group, { backgroundColor: colors.card, borderColor: colors.separator }]}>
-              {attention.map(({ p }, i) => (
-                <ExerciseRow key={p.exerciseId} progress={p} unit={unit} isLast={i === attention.length - 1} />
-              ))}
-            </RNView>
-          </RNView>
-        )}
+        {/* Workout time */}
+        <ChartCard
+          empty={time.byDay.length > 0 ? null : 'No timed workouts in this range.'}
+          label="Average workout time"
+          hero
+          value={time.averageMinutes !== null ? `${time.averageMinutes}m` : null}
+          caption={timedCount > 0 ? `avg across ${plural(timedCount, 'workout')}` : null}
+          footnote={time.excluded > 0 ? `${plural(time.excluded, 'workout')} over ${MAX_WORKOUT_SECONDS / 3600}h left out` : null}
+          accessibilityLabel={`Workout time: ${
+            time.averageMinutes !== null ? `average ${time.averageMinutes} minutes. ` : ''
+          }${time.byDay.map(d => `${d.label} ${d.value} minutes`).join(', ')}`}
+        >
+          <DayBarChart
+            bars={time.byDay.map(d => ({ label: d.label, value: d.value, valueLabel: `${d.value}m` }))}
+            average={time.averageMinutes}
+            averageLabel={time.averageMinutes !== null ? `Average ${time.averageMinutes}m` : undefined}
+          />
+        </ChartCard>
 
+        {/* Consistency */}
+        <ChartCard
+          label="Consistency"
+          value={cons.perWeek !== null ? `${cons.perWeek} / week` : `${thisWeek} this week`}
+          caption={consCaption}
+          footnote={cons.plan === null ? 'Give your split days a weekday to see a plan line.' : null}
+          accessibilityLabel={`Consistency: ${
+            cons.perWeek !== null ? `averaging ${cons.perWeek} workouts a week` : 'first full week in progress'
+          }, ${thisWeek} this week${
+            cons.plan !== null ? `, plan ${cons.plan}, streak ${cons.streak} ${cons.streak === 1 ? 'week' : 'weeks'}` : ''
+          }`}
+        >
+          <WeeklyBarChart
+            plan={cons.plan}
+            weeks={cons.weeks.map((w, i) => ({
+              value: w.count,
+              label:
+                i === cons.weeks.length - 1
+                  ? w.inProgress
+                    ? 'This week so far'
+                    : 'This week'
+                  : // With only a few weeks the first date would collide with "This week so far"
+                    i === 0 && cons.weeks.length > 3
+                    ? shortDate(w.start)
+                    : undefined,
+              alignEnd: i === cons.weeks.length - 1 && cons.weeks.length > 1,
+            }))}
+          />
+        </ChartCard>
+
+        {/* Volume per workout */}
+        <ChartCard
+          empty={vol.byDay.length > 0 ? null : 'No sets logged in this range.'}
+          label="Volume"
+          value={vol.averageSets !== null ? `${vol.averageSets} sets` : null}
+          caption={volCaption}
+          accessibilityLabel={`Volume per workout: ${
+            vol.averageSets !== null ? `average ${vol.averageSets} sets, ${vol.averageExercises} exercises. ` : ''
+          }${vol.byDay.map(d => `${d.label} ${d.value} sets, ${d.exercises} exercises`).join('; ')}`}
+        >
+          <PairedDayBarChart
+            legend={['Sets', 'Exercises']}
+            pairs={vol.byDay.map(d => ({ label: d.label, a: d.value, b: d.exercises }))}
+          />
+        </ChartCard>
+
+        {/* Progression by body part */}
         <RNView style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]} accessibilityRole="header">By muscle</Text>
-          <RNView style={[styles.group, { backgroundColor: colors.card, borderColor: colors.separator }]}>
-            {muscles.map((muscle, mi) => {
-              const list = byMuscle.get(muscle) ?? [];
-              const expanded = expandedMuscles.has(muscle);
-              const stalled = list.filter(p => p.status === 'stalled').length;
-              return (
-                <RNView key={muscle}>
-                  <Pressable
-                    onPress={() => toggleMuscle(muscle)}
-                    style={({ pressed }) => [styles.muscleHeader, pressed && { backgroundColor: colors.fillPrimary }]}
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded }}
-                    accessibilityLabel={`${MUSCLE_LABELS[muscle] ?? muscle}, ${list.length} exercises${stalled ? `, ${stalled} stalled` : ''}`}
-                  >
-                    <Text style={[styles.muscleName, { color: colors.text }]}>{MUSCLE_LABELS[muscle] ?? muscle}</Text>
-                    <Text style={[styles.muscleCount, { color: stalled ? colors.warningText : colors.textTertiary }]}>
-                      {stalled ? `${stalled} stalled` : `${list.length}`}
-                    </Text>
-                    <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textTertiary} />
-                  </Pressable>
-                  {expanded && (
-                    <RNView style={[styles.muscleBody, { borderTopColor: colors.separator }]}>
-                      {list.map((p, i) => (
-                        <ExerciseRow key={p.exerciseId} progress={p} unit={unit} isLast={i === list.length - 1} />
-                      ))}
-                    </RNView>
-                  )}
-                  {mi < muscles.length - 1 && <RNView style={[styles.separator, { backgroundColor: colors.separator }]} />}
-                </RNView>
-              );
-            })}
+          <RNView style={styles.sectionHeader}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]} accessibilityRole="header">
+              Progression by body part
+            </Text>
+            {liftTotals.total > 0 && (
+              <Text style={[styles.sectionCount, { color: colors.textTertiary }]}>{plural(liftTotals.total, 'lift')}</Text>
+            )}
+          </RNView>
+          {liftTotals.total > 0 && (
+            <Text style={[styles.sectionNote, { color: colors.textTertiary }]}>
+              <Text style={{ color: liftTotals.progressed > 0 ? colors.successText : colors.textTertiary, fontWeight: '600' }}>
+                {liftTotals.progressed} progressing
+              </Text>
+              {` · ${liftTotals.held} holding · `}
+              <Text style={{ color: liftTotals.dropped > 0 ? colors.warningText : colors.textTertiary, fontWeight: '600' }}>
+                {liftTotals.dropped} stalled
+              </Text>
+            </Text>
+          )}
+          {insights.dayOptions.length >= 2 && (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chips}
+              style={styles.chipScroll}
+              accessibilityLabel="Filter by workout"
+            >
+              <Chip
+                label="All"
+                selected={activeDay === null}
+                accessibilityHint="Shows every workout"
+                onPress={() => {
+                  haptics.selection();
+                  setDayFilter(null);
+                }}
+              />
+              {insights.dayOptions.map(o => (
+                <Chip
+                  key={o.key}
+                  label={o.label}
+                  selected={activeDay === o.key}
+                  accessibilityHint={`Shows only ${o.label} workouts`}
+                  onPress={() => {
+                    haptics.selection();
+                    setDayFilter(activeDay === o.key ? null : o.key);
+                  }}
+                />
+              ))}
+            </ScrollView>
+          )}
+          <RNView style={[styles.card, { backgroundColor: colors.card, borderColor: colors.separator }]}>
+            {parts.length > 0 ? (
+              <>
+                <ProgressLegend />
+                {parts.map(part => (
+                  <ProgressRow
+                    key={part.key}
+                    label={part.label}
+                    progressed={part.progressed}
+                    held={part.held}
+                    dropped={part.dropped}
+                    onPress={() => {
+                      haptics.tap();
+                      setOpenPart(part);
+                    }}
+                  />
+                ))}
+              </>
+            ) : (
+              <Text style={[styles.note, { color: colors.textSecondary }]}>
+                {noneInRange
+                  ? 'No workouts in this range.'
+                  : 'Each lift needs two sessions on the same workout day to compare. Keep logging and this fills in.'}
+              </Text>
+            )}
           </RNView>
         </RNView>
+
+        {/* Rest (planned) */}
+        <ChartCard
+          empty={rst.byDay.length > 0 ? null : 'No rest times in this range.'}
+          label="Rest (planned)"
+          value={rst.averageSeconds !== null ? formatRest(rst.averageSeconds) : null}
+          caption={restCount > 0 ? `avg across ${plural(restCount, 'workout')}` : null}
+          accessibilityLabel={`Planned rest: ${
+            rst.averageSeconds !== null ? `average ${spokenRest(rst.averageSeconds)}. ` : ''
+          }${rst.byDay.map(d => `${d.label} ${spokenRest(d.value)}`).join(', ')}`}
+        >
+          <DayBarChart
+            bars={rst.byDay.map(d => ({ label: d.label, value: d.value, valueLabel: formatRest(d.value) }))}
+            average={rst.averageSeconds}
+            averageLabel={rst.averageSeconds !== null ? `Average ${formatRest(rst.averageSeconds)}` : undefined}
+          />
+        </ChartCard>
+
+        {/* Lifts to act on */}
+        {attention.length > 0 && (
+          <RNView style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]} accessibilityRole="header">
+              Lifts to act on
+            </Text>
+            {readyCount > 0 && (
+              // From every workout, not the range: what to do next session
+              <Text style={[styles.sectionNote, { color: colors.successText }]}>
+                {readyCount} {readyCount === 1 ? 'lift' : 'lifts'} ready to add weight
+              </Text>
+            )}
+            <RNView style={[styles.group, { backgroundColor: colors.card, borderColor: colors.separator }]}>
+              {shownAttention.map((p, i) => (
+                <ExerciseRow key={p.exerciseId} progress={p} unit={unit} isLast={i === shownAttention.length - 1} />
+              ))}
+            </RNView>
+            {attention.length > ATTENTION_PREVIEW && (
+              <Pressable
+                onPress={() => setShowAllAttention(v => !v)}
+                style={({ pressed }) => [styles.showAll, pressed && { backgroundColor: colors.fillPrimary }]}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: showAllAttention }}
+              >
+                <Text style={[styles.showAllText, { color: colors.tint }]}>
+                  {showAllAttention ? 'Show fewer' : `Show all ${attention.length}`}
+                </Text>
+              </Pressable>
+            )}
+          </RNView>
+        )}
       </>
     );
   };
@@ -265,56 +378,55 @@ export default function InsightsScreen() {
       <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.sm }]}>
         <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">Insights</Text>
 
-        <SegmentedControl<FilterMode>
-          options={[
-            { label: 'All', value: 'all' },
-            { label: 'Workout', value: 'template' },
-            { label: 'Session', value: 'session' },
-          ]}
-          selectedValue={filterMode}
-          onValueChange={changeMode}
-        />
+        <SegmentedControl<InsightRange> options={RANGES} selectedValue={range} onValueChange={setRange} />
 
-        {filterMode !== 'all' && (
-          <Pressable
-            onPress={() => setPickerOpen(true)}
-            style={({ pressed }) => [styles.pickerRow, { backgroundColor: pressed ? colors.fillPrimary : colors.card, borderColor: colors.separator }]}
-            accessibilityRole="button"
-            accessibilityHint="Opens a list to choose from"
-          >
-            <Text style={[styles.pickerText, { color: colors.text }]} numberOfLines={1}>{pickerLabel}</Text>
-            <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
-          </Pressable>
-        )}
-
-        <RNView style={{ opacity: loading && hasLoadedRef.current ? 0.5 : 1 }}>{body()}</RNView>
+        <RNView style={styles.body}>{body()}</RNView>
       </ScrollView>
 
-      {filterMode === 'template' ? (
-        <PickerSheet
-          visible={pickerOpen}
-          title="Choose Workout"
-          items={allTemplates}
-          selectedId={selectedTemplateId}
-          onSelect={setSelectedTemplateId}
-          onClose={() => setPickerOpen(false)}
-          renderLabel={t => t.name}
-          renderDetail={t => `${t.exerciseCount} exercises`}
-          emptyText="No workouts yet."
-        />
-      ) : (
-        <PickerSheet
-          visible={pickerOpen && filterMode === 'session'}
-          title="Choose Session"
-          items={recentSessions}
-          selectedId={selectedSessionId}
-          onSelect={setSelectedSessionId}
-          onClose={() => setPickerOpen(false)}
-          renderLabel={s => s.templateName}
-          renderDetail={s => formatShortDate(s.completedAt)}
-          emptyText="No completed sessions yet."
-        />
-      )}
+      {/* A body part's lifts */}
+      <Modal
+        visible={openPart !== null}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setOpenPart(null)}
+      >
+        <View style={[styles.sheet, { backgroundColor: colors.groupedBackground }]}>
+          <SheetHeader title={openPart?.label ?? ''} right={{ label: 'Done', emphasis: true, onPress: () => setOpenPart(null) }} />
+          <ScrollView contentContainerStyle={styles.sheetContent}>
+            <RNView style={[styles.group, { backgroundColor: colors.card, borderColor: colors.separator }]}>
+              {(openPart?.lifts ?? []).map((l, i, all) => {
+                const tone =
+                  l.verdict === 'progressed' ? colors.successText : l.verdict === 'dropped' ? colors.warningText : colors.textSecondary;
+                return (
+                  <Pressable
+                    key={l.exerciseId}
+                    onPress={() => {
+                      setOpenPart(null);
+                      router.push({ pathname: '/exercise/[id]', params: { id: l.exerciseId } });
+                    }}
+                    style={({ pressed }) => [styles.liftRow, pressed && { backgroundColor: colors.fillPrimary }]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${l.name}, ${weight(l.weight)} ${unit} for ${l.reps} reps, ${VERDICT_LABEL[l.verdict]}`}
+                  >
+                    <RNView style={styles.liftText}>
+                      <Text style={[styles.liftName, { color: colors.text }]} numberOfLines={1}>{l.name}</Text>
+                      <Text style={[styles.liftDetail, { color: colors.textSecondary }]}>
+                        {weight(l.weight)} × {l.reps}
+                      </Text>
+                    </RNView>
+                    <Text style={[styles.liftVerdict, { color: tone }]}>{VERDICT_LABEL[l.verdict]}</Text>
+                    <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
+                    {i < all.length - 1 && <RNView style={[styles.separator, { backgroundColor: colors.separator }]} />}
+                  </Pressable>
+                );
+              })}
+            </RNView>
+            <Text style={[styles.note, { color: colors.textSecondary, marginTop: Spacing.md }]}>
+              Each lift compared with its previous session: heavier, or more reps at the same weight, is progress.
+            </Text>
+          </ScrollView>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -322,57 +434,31 @@ export default function InsightsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xxxl, gap: Spacing.lg },
+  body: { gap: Spacing.lg },
   title: { ...TextStyles.screenTitle },
   loading: { marginTop: Spacing.section },
-  pickerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 44,
-    paddingHorizontal: Spacing.lg,
-    borderRadius: Radius.large,
-    borderWidth: StyleSheet.hairlineWidth,
-    marginTop: -Spacing.sm,
-  },
-  pickerText: { ...Typography.body, flex: 1 },
-  summary: { ...Typography.subhead, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  card: { borderRadius: Radius.large, borderWidth: StyleSheet.hairlineWidth, padding: Spacing.lg, gap: Spacing.xs },
+  chipScroll: { marginHorizontal: -Spacing.lg },
+  chips: { paddingHorizontal: Spacing.lg, gap: Spacing.sm },
+  note: { ...Typography.footnote },
   section: { gap: Spacing.sm },
+  sectionHeader: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingRight: Spacing.xs },
   sectionTitle: { ...Typography.headline, paddingHorizontal: Spacing.xs },
+  sectionCount: { ...Typography.footnote, fontVariant: ['tabular-nums'] },
+  sectionNote: { ...Typography.footnote, fontWeight: '600', paddingHorizontal: Spacing.xs, marginTop: -Spacing.xs },
   group: { borderRadius: Radius.large, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   separator: { position: 'absolute', left: Spacing.lg, right: 0, bottom: 0, height: StyleSheet.hairlineWidth },
-  muscleHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    minHeight: 48,
-    paddingHorizontal: Spacing.lg,
-  },
-  muscleName: { ...Typography.body, fontWeight: '600', flex: 1 },
-  muscleCount: { ...Typography.subhead, fontVariant: ['tabular-nums'] },
-  muscleBody: { borderTopWidth: StyleSheet.hairlineWidth },
+  showAll: { minHeight: 44, justifyContent: 'center', paddingHorizontal: Spacing.xs, alignSelf: 'flex-start', borderRadius: Radius.medium },
+  showAllText: { ...Typography.body, fontWeight: '600' },
   empty: { alignItems: 'center', paddingVertical: Spacing.section, gap: Spacing.sm },
   emptyTitle: { ...Typography.headline },
   emptyText: { ...Typography.subhead, textAlign: 'center' },
   sheet: { flex: 1 },
-  sheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 56,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  sheetTitle: { ...Typography.headline },
-  sheetDone: { position: 'absolute', right: Spacing.sm, minWidth: 44, minHeight: 44, justifyContent: 'center', paddingHorizontal: Spacing.sm },
-  sheetDoneText: { ...Typography.body, fontWeight: '600' },
-  sheetList: { paddingVertical: Spacing.lg },
-  sheetRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 56,
-    paddingHorizontal: Spacing.lg,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  sheetRowText: { flex: 1 },
-  sheetRowLabel: { ...Typography.body },
-  sheetRowDetail: { ...Typography.footnote },
-  sheetEmpty: { ...Typography.subhead, textAlign: 'center', marginTop: Spacing.xl },
+  sheetContent: { padding: Spacing.lg },
+  liftRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, minHeight: 60, paddingLeft: Spacing.lg, paddingRight: Spacing.md },
+  liftText: { flex: 1 },
+  liftName: { ...Typography.body, fontWeight: '600' },
+  // A logged weight × reps: Space Mono, as DESIGN.md's Logged-Number Rule asks
+  liftDetail: { ...TextStyles.numericSmall, fontSize: 13, lineHeight: 18 },
+  liftVerdict: { ...Typography.subhead, fontWeight: '600' },
 });

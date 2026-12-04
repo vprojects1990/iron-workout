@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.19.0] - 2026-12-03
+
+### Added
+- Insights has charts. Pick 4 weeks, 12 weeks or All at the top, and every chart follows. Each card leads with its headline number, and the bars are coral with the value inside:
+  - **Consistency:** workouts per week, with a bar for each week since your first workout, a dashed plan line and your streak of weeks on plan
+  - **Workout time:** the average, with a bar for each workout day and a dashed average line
+  - **Volume:** average sets and exercises per workout, side by side for each workout day, with the average weight lifted
+  - **Progression by body part:** how many lifts are progressing (more reps, or more weight), holding or stalled, overall and for each body part. You can filter it by workout day, and tapping a body part lists its lifts
+  - **Rest (planned):** the average, with a bar for each workout day
+
+### Changed
+- Insights: "Needs attention" is now "Lifts to act on", under the charts. The All / Workout / Session filter and the muscle-by-muscle list are gone; tap a body part in Progression to see its lifts
+
 ## [1.18.0] - 2026-12-03
 
 ### Added
