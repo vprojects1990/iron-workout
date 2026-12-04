@@ -54,7 +54,8 @@ export async function runMigrations() {
       template_name TEXT NOT NULL,
       started_at INTEGER NOT NULL,
       completed_at INTEGER,
-      duration_seconds INTEGER
+      duration_seconds INTEGER,
+      exercise_swaps TEXT
     )
   `);
 
@@ -173,6 +174,12 @@ export async function runMigrations() {
     await db.run(sql`ALTER TABLE workout_templates ADD COLUMN order_index INTEGER NOT NULL DEFAULT 0`);
   } catch (e) {
     // Column already exists, ignore the error
+  }
+
+  // Migration: Add exercise_swaps to workout_sessions (Replace Exercise, v1.21.0)
+  const sessionCols = await db.all<{ name: string }>(sql`PRAGMA table_info(workout_sessions)`);
+  if (!sessionCols.some(col => col.name === 'exercise_swaps')) {
+    await db.run(sql`ALTER TABLE workout_sessions ADD COLUMN exercise_swaps TEXT`);
   }
 
   // Migration: Add day_of_week column to workout_templates if it doesn't exist

@@ -78,6 +78,10 @@ type ExercisePickerModalProps = {
   visible: boolean;
   onClose: () => void;
   onSelect: (exercise: SelectedExercise) => void;
+  /** Sheet title; "Add Exercise" by default. */
+  title?: string;
+  /** Start the muscle filter on this exercise's muscle (when replacing it). */
+  similarTo?: string | null;
 };
 
 /** Critically damped: settles without overshoot, since nothing was flicked. */
@@ -85,7 +89,7 @@ const SLIDE_SPRING = { duration: 350, dampingRatio: 1 };
 const FADE = { duration: 200 };
 const EDGE_WIDTH = 28;
 
-export function ExercisePickerModal({ visible, onClose, onSelect }: ExercisePickerModalProps) {
+export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add Exercise', similarTo = null }: ExercisePickerModalProps) {
   const colors = useColors();
   const { width } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
@@ -123,13 +127,17 @@ export function ExercisePickerModal({ visible, onClose, onSelect }: ExercisePick
   // Start fresh each time the sheet opens (resetting on close would show the reset
   // while the sheet slides away), and pick up exercises created or restored elsewhere
   const wasVisible = useRef(false);
+  const allExercisesRef = useRef(allExercises);
+  allExercisesRef.current = allExercises;
   useEffect(() => {
     const opened = visible && !wasVisible.current;
     wasVisible.current = visible;
     if (!opened) return;
     resetAll();
+    const muscle = similarTo ? allExercisesRef.current.find(ex => ex.id === similarTo)?.primaryMuscle : undefined;
+    if (muscle) setMuscleFilter(muscle);
     void refetch();
-  }, [visible, resetAll, refetch]);
+  }, [visible, resetAll, refetch, similarTo]);
 
   const query = cleanName(searchQuery);
 
@@ -374,7 +382,7 @@ export function ExercisePickerModal({ visible, onClose, onSelect }: ExercisePick
               accessibilityElementsHidden={creating}
               importantForAccessibility={creating ? 'no-hide-descendants' : 'auto'}
             >
-              <SheetHeader title="Add Exercise" left={{ label: 'Cancel', onPress: handleClose }} />
+              <SheetHeader title={title} left={{ label: 'Cancel', onPress: handleClose }} />
 
               <RNView style={styles.searchContainer}>
                 <Ionicons name="search" size={20} color={colors.textTertiary} style={styles.searchIcon} />

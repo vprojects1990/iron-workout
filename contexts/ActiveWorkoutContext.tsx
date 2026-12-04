@@ -7,7 +7,8 @@ import { fetchExercisesByIds, fetchTemplateExercisesWithDetails, fetchLastSessio
 import { mergeRestoredExercises } from './restoreExercises';
 import { planSetRemoval } from './setRemoval';
 import { planSetUpdate } from './setUpdate';
-import { applySetRemoval, applySetUpdate } from '@/db/sessionEdits';
+import { applySetRemoval, applySetUpdate, applyExerciseSwaps } from '@/db/sessionEdits';
+import { planExerciseReplace, applySwap, dropSwapsTo, parseSwaps, applySwapsToTemplate, type ExerciseSwaps, type ReplacePlan } from './exerciseReplace';
 import { loadExercisePreferencesSafe, toExerciseSettings } from '@/db/exercisePreferences';
 import { scheduleRestEnd, cancelRestEnd } from '@/utils/restNotification';
 import { syncRestActivity, onAppActive, type RestActivityInfo } from '@/utils/restActivity';
@@ -29,6 +30,8 @@ export type ActiveWorkoutState = {
   startedAt: Date;
   exercises: WorkoutExercise[];
   restEndTime: number | null;
+  /** Template exercises replaced in this workout (saved, so a restart keeps them). */
+  exerciseSwaps: ExerciseSwaps;
 };
 
 type ActiveWorkoutContextType = {
@@ -62,6 +65,14 @@ type ActiveWorkoutContextType = {
   updateSet: (exerciseInstanceId: string, setNumber: number, reps: number, weight: number | null) => Promise<void>;
   addExercise: (exercise: { exerciseId: string; name: string; equipment: string }) => void;
   removeExercise: (exerciseInstanceId: string) => void;
+  /**
+   * Swap an exercise with no logged sets for another, in the same slot, for this workout only.
+   * Returns why it didn't happen, or 'ok'. Rejects (after undoing) if saving fails.
+   */
+  replaceExercise: (
+    exerciseInstanceId: string,
+    exercise: { exerciseId: string; name: string; equipment: string }
+  ) => Promise<'ok' | Exclude<ReplacePlan, { ok: true }>['reason']>;
   updateExerciseSettings: (exerciseInstanceId: string, settings: Partial<ExerciseSettings>) => void;
   completeWorkout: () => Promise<void>;
   abandonWorkout: () => Promise<void>;
@@ -96,6 +107,8 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
   // When the current rest began and what the Lock Screen says about it (not saved: a restored
   // workout never resumes a rest)
   const [restMeta, setRestMeta] = useState<{ startedAtMs: number; info: RestActivityInfo } | null>(null);
+  // Rebuilds the Lock Screen text when the exercises change mid-rest (Replace Exercise)
+  const restInfoBuilderRef = useRef<((exercises: WorkoutExercise[]) => RestActivityInfo) | null>(null);
 
   // Ref to avoid stale closures in callbacks
   const activeWorkoutRef = useRef<ActiveWorkoutState | null>(null);
@@ -141,7 +154,8 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
             .from(setLogs)
             .where(eq(setLogs.sessionId, session.id));
 
-          const exerciseState = rebuildExerciseState(completedSets, session.templateId, session.id);
+          const exerciseSwaps = parseSwaps(session.exerciseSwaps);
+          const exerciseState = rebuildExerciseState(completedSets, session.templateId, session.id, exerciseSwaps);
 
           setActiveWorkout({
             sessionId: session.id,
@@ -150,6 +164,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
             startedAt: session.startedAt,
             exercises: exerciseState,
             restEndTime: null,
+            exerciseSwaps,
           });
         }
       } catch (error) {
@@ -239,6 +254,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
           startedAt,
           exercises: exerciseList,
           restEndTime: null,
+          exerciseSwaps: {},
         });
       } catch (error) {
         throw error;
@@ -458,6 +474,17 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
   );
 
   const removeExercise = useCallback((exerciseInstanceId: string) => {
+    const workout = activeWorkoutRef.current;
+    const removed = workout?.exercises.find(e => e.id === exerciseInstanceId);
+    if (workout && removed && Object.values(workout.exerciseSwaps).includes(removed.exerciseId)) {
+      const exerciseSwaps = dropSwapsTo(workout.exerciseSwaps, removed.exerciseId);
+      try {
+        applyExerciseSwaps(workout.sessionId, exerciseSwaps);
+        setActiveWorkout(prev => (prev ? { ...prev, exerciseSwaps } : prev));
+      } catch (error) {
+        logError('remove-exercise-swaps', error);
+      }
+    }
     setActiveWorkout(prev => {
       if (!prev) return null;
       return {
@@ -466,6 +493,49 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
       };
     });
   }, []);
+
+  const replaceExercise = useCallback(
+    async (exerciseInstanceId: string, exercise: { exerciseId: string; name: string; equipment: string }) => {
+      const workout = activeWorkoutRef.current;
+      if (!workout) return 'not-found' as const;
+      const plan = planExerciseReplace(workout.exercises, exerciseInstanceId, exercise, readSettings(exercise.exerciseId));
+      if (!plan.ok) return plan.reason;
+      const oldCard = workout.exercises.find(e => e.id === exerciseInstanceId)!;
+      const newCard = plan.exercises.find(e => e.exerciseId === plan.to)!;
+      const previousSwaps = workout.exerciseSwaps;
+      const exerciseSwaps = applySwap(previousSwaps, plan.from, plan.to);
+      // Swap only this card, so updates queued for other cards (a set just saved) aren't lost
+      const swapCard = (from: WorkoutExercise, to: WorkoutExercise, swaps: ExerciseSwaps) => {
+        setActiveWorkout(prev =>
+          prev && prev.sessionId === workout.sessionId
+            ? { ...prev, exercises: prev.exercises.map(e => (e.id === from.id ? to : e)), exerciseSwaps: swaps }
+            : prev
+        );
+      };
+      activeWorkoutRef.current = { ...workout, exercises: plan.exercises, exerciseSwaps };
+      swapCard(oldCard, newCard, exerciseSwaps);
+      try {
+        applyExerciseSwaps(workout.sessionId, exerciseSwaps);
+      } catch (error) {
+        logError('replace-exercise-db', error);
+        activeWorkoutRef.current = workout;
+        swapCard(newCard, oldCard, previousSwaps);
+        throw error;
+      }
+      // A rest in progress may name the replaced exercise as next up on the Lock Screen
+      const builder = restInfoBuilderRef.current;
+      if (builder) {
+        try {
+          const info = builder(plan.exercises);
+          setRestMeta(m => (m ? { ...m, info } : m));
+        } catch (e) {
+          logError('rest-activity-info', e);
+        }
+      }
+      return 'ok' as const;
+    },
+    []
+  );
 
   const updateExerciseSettings = useCallback(
     (exerciseInstanceId: string, settings: Partial<ExerciseSettings>) => {
@@ -513,6 +583,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
     } catch (e) {
       logError('rest-activity-info', e);
     }
+    restInfoBuilderRef.current = info ?? null;
     setRestMeta(built ? { startedAtMs: now, info: built } : null);
     setActiveWorkout(prev => {
       if (!prev) return null;
@@ -553,6 +624,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
         .set({
           completedAt: new Date(),
           durationSeconds,
+          exerciseSwaps: null,
         })
         .where(eq(workoutSessions.id, workout.sessionId));
 
@@ -593,6 +665,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
     updateSet,
     addExercise,
     removeExercise,
+    replaceExercise,
     updateExerciseSettings,
     completeWorkout,
     abandonWorkout,
@@ -629,9 +702,17 @@ function readSettings(exerciseId: string): ExerciseSettings {
 function rebuildExerciseState(
   completedSets: Array<{ exerciseId: string; setNumber: number; reps: number; weight: number; id: string }>,
   templateId: string | null,
-  sessionId: string
+  sessionId: string,
+  swaps: ExerciseSwaps
 ): WorkoutExercise[] {
-  const templateExercises = templateId ? fetchTemplateExercisesWithDetails(templateId) : [];
+  const fromTemplate = (templateId ? fetchTemplateExercisesWithDetails(templateId) : [])
+    .map(e => ({ exerciseId: e.exerciseId, name: e.name, equipment: e.equipment, targetSets: e.targetSets }));
+  // Exercises replaced in this workout go back into their template slots
+  const swapTargets = Object.values(swaps);
+  const replacements = swapTargets.length > 0
+    ? fetchExercisesByIds(swapTargets).map(e => ({ exerciseId: e.id, name: e.name, equipment: e.equipment }))
+    : [];
+  const templateExercises = applySwapsToTemplate(fromTemplate, swaps, replacements);
   const templateIds = templateExercises.map(e => e.exerciseId);
   const previous = fetchLastSessionSets(templateIds, sessionId);
   const previousCounts = new Map([...previous].map(([id, sets]) => [id, sets.length]));
@@ -642,7 +723,7 @@ function rebuildExerciseState(
 
   const prefs = loadExercisePreferencesSafe([...templateIds, ...extraIds], e => logError('load-exercise-preferences', e));
   return mergeRestoredExercises(
-    templateExercises.map(e => ({ exerciseId: e.exerciseId, name: e.name, equipment: e.equipment, targetSets: e.targetSets })),
+    templateExercises,
     previousCounts,
     completedSets,
     extraInfo,

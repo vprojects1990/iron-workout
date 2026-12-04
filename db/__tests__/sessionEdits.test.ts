@@ -1,6 +1,6 @@
 jest.mock('@/db', () => ({ db: {} }));
 
-import { applySessionDiff, applySetRemoval, applySetUpdate } from '../sessionEdits';
+import { applySessionDiff, applySetRemoval, applySetUpdate, applyExerciseSwaps } from '../sessionEdits';
 
 function fakeDb(failOn?: string) {
   const log: string[] = [];
@@ -98,3 +98,22 @@ describe('applySetUpdate', () => {
     expect(() => applySetUpdate('sess1', 'gone', 82.5, 6, database as never)).toThrow('set not found');
   });
 });
+
+describe('applyExerciseSwaps', () => {
+  function fakeUpdate() {
+    const calls: unknown[] = [];
+    const chain = { set: (v: unknown) => (calls.push(v), chain), where: () => chain, run: () => calls.push('run') };
+    return { calls, database: { update: () => chain } as any };
+  }
+  it('saves the swaps as JSON', () => {
+    const { calls, database } = fakeUpdate();
+    applyExerciseSwaps('s1', { a: 'b' }, database);
+    expect(calls).toEqual([{ exerciseSwaps: '{"a":"b"}' }, 'run']);
+  });
+  it('clears the column when nothing is swapped', () => {
+    const { calls, database } = fakeUpdate();
+    applyExerciseSwaps('s1', {}, database);
+    expect(calls).toEqual([{ exerciseSwaps: null }, 'run']);
+  });
+});
+

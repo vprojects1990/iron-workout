@@ -1,5 +1,32 @@
 [
   {
+    "version": "1.21.0",
+    "date": "2026-12-04",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Workout: Replace Exercise in an exercise's \"…\" menu. Pick a different exercise and it takes the same place in today's workout, with the same number of sets. Your split isn't changed (use Edit Workout for that), and the swap is kept if the app is closed",
+            "sub": [
+              "The picker opens on the same body part, which you can change",
+              "Available until the first set of that exercise is logged"
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "History: the filters are now All plus the workouts in your splits (for example Upper A, Upper B, Lower A, Lower B), in split order. Workouts with other names, such as imported ones, show under All",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.20.0",
     "date": "2026-12-04",
     "groups": [

@@ -337,3 +337,21 @@ describe('Duplicates', () => {
     expect(utils.getByRole('button', { name: 'Create' }).props.accessibilityState.disabled).toBe(false);
   });
 });
+
+describe('replacing an exercise', () => {
+  it('shows the given title and starts on the replaced exercise\'s muscle', () => {
+    const utils = render(
+      <ExercisePickerModal visible onClose={jest.fn()} onSelect={jest.fn()} title="Replace Overhead Press" similarTo="ohp" />
+    );
+    expect(utils.getByText('Replace Overhead Press')).toBeTruthy();
+    expect(utils.getByText('Landmine Press')).toBeTruthy();
+    expect(utils.queryByText('Bench Press')).toBeNull();
+  });
+
+  it('defaults to Add Exercise with every muscle', () => {
+    const utils = render(<ExercisePickerModal visible onClose={jest.fn()} onSelect={jest.fn()} />);
+    expect(utils.getByText('Add Exercise')).toBeTruthy();
+    expect(utils.getAllByText('Bench Press').length).toBeGreaterThan(0);
+  });
+});
+

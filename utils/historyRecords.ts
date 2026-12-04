@@ -67,23 +67,24 @@ export function prSetFlags(sets: readonly { weight: number; reps: number }[], pr
 
 /**
  * The workout History filters by: "Thursday - Upper B" → "upper b". Lowercase, so "Upper" and
- * "upper" are one workout; use workoutFilterOptions for the label to show.
+ * "upper" are one workout; use splitFilterOptions for the label to show.
  */
 export function workoutKey(templateName: string): string {
   return stripDayPrefix(templateName).trim().toLowerCase();
 }
 
 /**
- * Filter chips: each workout in the history once ({ key, label }, the label as it was first
- * seen, newest first), A to Z so Upper sits before Upper B.
+ * Filter chips: the workouts in the configured splits, in split order (Upper A, Upper B, Lower A,
+ * Lower B), each once. Sessions with other names (an imported "Afternoon Workout") show under All only.
  */
-export function workoutFilterOptions(history: readonly { templateName: string }[]): { key: string; label: string }[] {
-  const byKey = new Map<string, string>();
-  for (const h of history) {
-    const key = workoutKey(h.templateName);
-    if (!byKey.has(key)) byKey.set(key, stripDayPrefix(h.templateName).trim());
+export function splitFilterOptions(templates: readonly { name: string }[]): { key: string; label: string }[] {
+  const seen = new Set<string>();
+  const options: { key: string; label: string }[] = [];
+  for (const t of templates) {
+    const key = workoutKey(t.name);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    options.push({ key, label: stripDayPrefix(t.name).trim() });
   }
-  return [...byKey]
-    .map(([key, label]) => ({ key, label }))
-    .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base', numeric: true }));
+  return options;
 }

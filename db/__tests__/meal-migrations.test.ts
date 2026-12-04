@@ -14,6 +14,7 @@ jest.mock('@/db', () => ({
       executedStatements.push(sqlStr);
       return Promise.resolve();
     }),
+    all: jest.fn(() => Promise.resolve([])),
     select: jest.fn(() => ({
       from: jest.fn(() => ({
         where: jest.fn(() => ({
@@ -66,5 +67,28 @@ describe('Meal Tracking Migrations', () => {
 
     const allSql = executedStatements.join(' ');
     expect(allSql).toContain('INSERT OR IGNORE INTO meal_targets');
+  });
+
+  describe('exercise_swaps column', () => {
+    it('adds it to workout_sessions when missing', async () => {
+      (db.all as jest.Mock).mockResolvedValue([{ name: 'id' }, { name: 'duration_seconds' }]);
+      const { runMigrations } = require('@/db/migrations');
+      await runMigrations();
+      expect(executedStatements.join(' ')).toContain('ALTER TABLE workout_sessions ADD COLUMN exercise_swaps TEXT');
+    });
+
+    it('leaves it alone when it already exists, so running twice is safe', async () => {
+      (db.all as jest.Mock).mockResolvedValue([{ name: 'id' }, { name: 'exercise_swaps' }]);
+      const { runMigrations } = require('@/db/migrations');
+      await runMigrations();
+      expect(executedStatements.join(' ')).not.toContain('ADD COLUMN exercise_swaps');
+      (db.all as jest.Mock).mockResolvedValue([]);
+    });
+
+    it('creates new databases with the column', async () => {
+      const { runMigrations } = require('@/db/migrations');
+      await runMigrations();
+      expect(executedStatements.find(q => q.includes('CREATE TABLE IF NOT EXISTS workout_sessions'))).toContain('exercise_swaps TEXT');
+    });
   });
 });
