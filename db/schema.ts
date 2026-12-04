@@ -48,6 +48,8 @@ export const workoutSessions = sqliteTable('workout_sessions', {
   startedAt: integer('started_at', { mode: 'timestamp' }).notNull(),
   completedAt: integer('completed_at', { mode: 'timestamp' }),
   durationSeconds: integer('duration_seconds'),
+  // JSON { templateExerciseId: replacementExerciseId } for exercises replaced in a workout in progress
+  exerciseSwaps: text('exercise_swaps'),
 });
 
 // Set logs - individual sets within a session

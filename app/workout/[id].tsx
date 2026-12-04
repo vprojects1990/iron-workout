@@ -66,6 +66,7 @@ export default function ActiveWorkoutScreen() {
     updateSet: contextUpdateSet,
     addExercise: contextAddExercise,
     removeExercise: contextRemoveExercise,
+    replaceExercise: contextReplaceExercise,
     updateExerciseSettings: contextUpdateExerciseSettings,
     completeWorkout: contextCompleteWorkout,
     abandonWorkout,
@@ -77,6 +78,11 @@ export default function ActiveWorkoutScreen() {
   const [isComplete, setIsComplete] = useState(false);
   const [showExercisePicker, setShowExercisePicker] = useState(false);
   const [activeExerciseMenu, setActiveExerciseMenu] = useState<string | null>(null);
+  // The exercise card the picker is replacing (null: the picker adds). Kept after closing so the
+  // title doesn't change while the sheet slides away.
+  const [replaceTarget, setReplaceTarget] = useState<{ id: string; name: string; exerciseId: string } | null>(null);
+  // Replace waits for the options sheet to finish closing: iOS can't present two modals at once
+  const pendingReplaceRef = useRef<string | null>(null);
   // The logged set (by row id) open for correcting; one at a time across the workout
   const [editingSetId, setEditingSetId] = useState<string | null>(null);
   const [initialized, setInitialized] = useState(false);
@@ -262,6 +268,41 @@ export default function ActiveWorkoutScreen() {
     setShowExercisePicker(false);
   };
 
+  const handleStartReplace = (exerciseInstanceId: string) => {
+    pendingReplaceRef.current = exerciseInstanceId;
+    setActiveExerciseMenu(null);
+  };
+
+  const handleMenuDismissed = () => {
+    const pending = pendingReplaceRef.current;
+    pendingReplaceRef.current = null;
+    const card = pending ? activeWorkout?.exercises.find(e => e.id === pending) : undefined;
+    if (!card) return;
+    setReplaceTarget({ id: card.id, name: card.name, exerciseId: card.exerciseId });
+    setShowExercisePicker(true);
+  };
+
+  const handleReplaceExercise = async (exercise: { id: string; name: string; equipment: string }) => {
+    const target = replaceTarget;
+    if (!target) return;
+    try {
+      // 'same-exercise' and 'not-found' (a second tap after the swap) just close the picker
+      const result = await contextReplaceExercise(target.id, { exerciseId: exercise.id, name: exercise.name, equipment: exercise.equipment });
+      if (result === 'already-present') {
+        Alert.alert('Already in this workout', `${exercise.name} is already in this workout. Pick a different exercise.`);
+        return;
+      }
+      if (result === 'has-logged-sets') {
+        Alert.alert('Can’t replace', 'Replace is available before the first set is logged.');
+      } else if (result === 'ok') {
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      }
+      setShowExercisePicker(false);
+    } catch {
+      Alert.alert('Couldn’t replace exercise', 'Nothing was changed. Please try again.');
+    }
+  };
+
   const handleRemoveExercise = (exerciseId: string) => {
     const exercise = activeWorkout?.exercises.find(e => e.id === exerciseId);
     const logged = exercise?.sets.filter(s => s.completed).length ?? 0;
@@ -429,6 +470,7 @@ export default function ActiveWorkoutScreen() {
   };
 
   const menuExercise = activeWorkout?.exercises.find(e => e.id === activeExerciseMenu);
+  const menuHasLogged = menuExercise?.sets.some(s => s.completed) ?? false;
 
   if (!initialized || contextLoading) {
     return (
@@ -519,7 +561,10 @@ export default function ActiveWorkoutScreen() {
               editingSetId={editingSetId}
               onEditSet={setEditingSetId}
               onUpdateSet={(setNumber, reps, weight) => void handleUpdateSet(exercise, setNumber, reps, weight)}
-              onOpenMenu={() => setActiveExerciseMenu(exercise.id)}
+              onOpenMenu={() => {
+                pendingReplaceRef.current = null;
+                setActiveExerciseMenu(exercise.id);
+              }}
               rest={
                 shownAnchor && shownAnchor.exerciseInstanceId === exercise.id && restSeconds !== null
                   ? { afterSetNumber: shownAnchor.setNumber, seconds: restSeconds, onAdjust: adjustRestTimer, onSkip: skipRest }
@@ -532,7 +577,10 @@ export default function ActiveWorkoutScreen() {
             title="Add Exercise"
             variant="secondary"
             icon={<Ionicons name="add" size={20} color={colors.primary} />}
-            onPress={() => setShowExercisePicker(true)}
+            onPress={() => {
+              setReplaceTarget(null);
+              setShowExercisePicker(true);
+            }}
             fullWidth
           />
 
@@ -558,7 +606,9 @@ export default function ActiveWorkoutScreen() {
       <ExercisePickerModal
         visible={showExercisePicker}
         onClose={() => setShowExercisePicker(false)}
-        onSelect={handleAddExercise}
+        onSelect={exercise => (replaceTarget ? void handleReplaceExercise(exercise) : handleAddExercise(exercise))}
+        title={replaceTarget ? `Replace ${replaceTarget.name}` : 'Add Exercise'}
+        similarTo={replaceTarget?.exerciseId ?? null}
       />
 
       {/* Exercise options sheet */}
@@ -567,6 +617,7 @@ export default function ActiveWorkoutScreen() {
         animationType="slide"
         transparent
         onRequestClose={() => setActiveExerciseMenu(null)}
+        onDismiss={handleMenuDismissed}
       >
         <Pressable style={styles.sheetOverlay} onPress={() => setActiveExerciseMenu(null)} accessibilityLabel="Close options">
           <Pressable
@@ -605,12 +656,24 @@ export default function ActiveWorkoutScreen() {
               Kept for this exercise in future workouts.
             </Text>
 
+            {menuHasLogged ? (
+              <Text style={[styles.settingNote, { color: colors.textSecondary, marginTop: Spacing.lg }]}>
+                Replace is available before the first set is logged.
+              </Text>
+            ) : (
+              <Button
+                title="Replace Exercise"
+                onPress={() => activeExerciseMenu && handleStartReplace(activeExerciseMenu)}
+                variant="ghost"
+                style={{ marginTop: Spacing.lg }}
+              />
+            )}
             <Button
               title="Remove Exercise"
               onPress={() => activeExerciseMenu && handleRemoveExercise(activeExerciseMenu)}
               variant="ghost"
               textStyle={{ color: colors.error }}
-              style={{ marginTop: Spacing.lg }}
+              style={{ marginTop: menuHasLogged ? Spacing.sm : Spacing.xs }}
             />
             <Button title="Done" onPress={() => setActiveExerciseMenu(null)} variant="primary" style={{ marginTop: Spacing.xs }} />
           </Pressable>

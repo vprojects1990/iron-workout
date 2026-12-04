@@ -11,7 +11,8 @@ import { useSettings, convertWeight, WeightUnit } from '@/hooks/useSettings';
 import { Ionicons } from '@expo/vector-icons';
 import { Button, SwipeableRow } from '@/components/ui';
 import { Chip } from '@/components/ui/Chip';
-import { workoutFilterOptions, workoutKey } from '@/utils/historyRecords';
+import { splitFilterOptions, workoutKey } from '@/utils/historyRecords';
+import { useWorkoutSplits } from '@/hooks/useWorkoutTemplates';
 import { Typography, TextStyles } from '@/constants/Typography';
 import { Spacing, Radius, Layout } from '@/constants/Spacing';
 import { haptics } from '@/utils/haptics';
@@ -150,15 +151,17 @@ export default function HistoryScreen() {
   const { settings, refetch: refetchSettings } = useSettings();
   const unit = settings.weightUnit as WeightUnit;
 
-  // Filter by workout day ("Upper", "Upper B"…); null is All. Only offered with 2+ workouts
-  const filterOptions = useMemo(() => workoutFilterOptions(history), [history]);
+  // Filter by a split's workout ("Upper A", "Lower B"…); null is All. Other session names show under All only
+  const { splits, refetch: refetchSplits } = useWorkoutSplits();
+  const filterOptions = useMemo(() => splitFilterOptions(splits.flatMap(s => s.templates)), [splits]);
   const [filter, setFilter] = useState<string | null>(null);
   const filterKnown = filter !== null && filterOptions.some(o => o.key === filter);
   const activeFilter = filterKnown ? filter : null;
-  // A workout whose sessions were all deleted drops its filter for good, so it can't come back later
+  const activeLabel = filterOptions.find(o => o.key === activeFilter)?.label ?? null;
+  // A split workout that was renamed or deleted drops its filter
   useEffect(() => {
-    if (filter !== null && !filterKnown) setFilter(null);
-  }, [filter, filterKnown]);
+    if (filter !== null && (!filterKnown || (!loading && history.length === 0))) setFilter(null);
+  }, [filter, filterKnown, loading, history.length]);
   const shown = useMemo(
     () => (activeFilter === null ? history : history.filter(h => workoutKey(h.templateName) === activeFilter)),
     [history, activeFilter]
@@ -186,8 +189,9 @@ export default function HistoryScreen() {
     useCallback(() => {
       refetch();
       void refetchSettings();
+      void refetchSplits();
       setRefreshKey(k => k + 1);
-    }, [refetch, refetchSettings])
+    }, [refetch, refetchSettings, refetchSplits])
   );
 
   const handleDelete = useCallback(
@@ -250,7 +254,7 @@ export default function HistoryScreen() {
         ListHeaderComponent={
           <>
             <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">History</Text>
-            {filterOptions.length >= 2 && (
+            {filterOptions.length > 0 && history.length > 0 && (
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -312,8 +316,12 @@ export default function HistoryScreen() {
         ListEmptyComponent={
           <RNView style={styles.empty}>
             <Ionicons name="time-outline" size={40} color={colors.textTertiary} />
-            <Text style={[styles.emptyTitle, { color: colors.text }]}>No workouts yet</Text>
-            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>Finished workouts show up here, a week at a time, newest week first.</Text>
+            <Text style={[styles.emptyTitle, { color: colors.text }]}>
+              {activeLabel ? `No ${activeLabel} workouts yet` : 'No workouts yet'}
+            </Text>
+            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+              {activeLabel ? 'Finish this workout and it shows up here.' : 'Finished workouts show up here, a week at a time, newest week first.'}
+            </Text>
           </RNView>
         }
       />

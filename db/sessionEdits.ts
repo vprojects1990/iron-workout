@@ -1,6 +1,6 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '@/db';
-import { setLogs } from '@/db/schema';
+import { setLogs, workoutSessions } from '@/db/schema';
 import type { SessionDiff } from '@/utils/sessionEdit';
 
 type Transactor = Pick<typeof db, 'transaction'>;
@@ -75,4 +75,14 @@ export function applySetUpdate(
     // No matching row would otherwise look like success while the screen shows the new values
     if (result?.changes === 0) throw new Error('applySetUpdate: set not found');
   });
+}
+
+/** Save the exercises swapped in a workout in progress (an empty map clears the column). */
+export function applyExerciseSwaps(
+  sessionId: string,
+  swaps: Record<string, string>,
+  database: Pick<typeof db, 'update'> = db
+): void {
+  const value = Object.keys(swaps).length > 0 ? JSON.stringify(swaps) : null;
+  database.update(workoutSessions).set({ exerciseSwaps: value }).where(eq(workoutSessions.id, sessionId)).run();
 }

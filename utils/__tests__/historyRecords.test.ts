@@ -1,4 +1,4 @@
-import { countPRsBySession, prSetFlags, workoutFilterOptions, workoutKey } from '../historyRecords';
+import { countPRsBySession, prSetFlags, splitFilterOptions, workoutKey } from '../historyRecords';
 
 const at = (day: number) => new Date(2026, 10, day, 18);
 const log = (sessionId: string, exerciseId: string, weight: number, reps: number) => ({ sessionId, exerciseId, weight, reps });
@@ -83,8 +83,17 @@ describe('workout filter', () => {
     expect(workoutKey('Quick Pump')).toBe('quick pump');
   });
 
-  it('offers each workout once, A to Z with Upper before Upper B', () => {
-    const history = ['Monday - Upper', 'Tuesday - Lower', 'Thursday - Upper B', 'Friday - Lower B', 'Monday - upper'].map(templateName => ({ templateName }));
-    expect(workoutFilterOptions(history).map(o => o.label)).toEqual(['Lower', 'Lower B', 'Upper', 'Upper B']);
+  it('offers the split workouts once each, in split order, without weekdays', () => {
+    const templates = ['Monday - Upper A', 'Tuesday - Upper B', 'Thursday - Lower A', 'Friday - Lower B', 'upper a', '  '].map(name => ({ name }));
+    expect(splitFilterOptions(templates)).toEqual([
+      { key: 'upper a', label: 'Upper A' },
+      { key: 'upper b', label: 'Upper B' },
+      { key: 'lower a', label: 'Lower A' },
+      { key: 'lower b', label: 'Lower B' },
+    ]);
+  });
+
+  it('offers nothing without splits', () => {
+    expect(splitFilterOptions([])).toEqual([]);
   });
 });

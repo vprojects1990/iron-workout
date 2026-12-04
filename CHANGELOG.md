@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.21.0] - 2026-12-04
+
+### Added
+- Workout: **Replace Exercise** in an exercise's "…" menu. Pick a different exercise and it takes the same place in today's workout, with the same number of sets. Your split isn't changed (use Edit Workout for that), and the swap is kept if the app is closed
+  - The picker opens on the same body part, which you can change
+  - Available until the first set of that exercise is logged
+
+### Changed
+- History: the filters are now All plus the workouts in your splits (for example Upper A, Upper B, Lower A, Lower B), in split order. Workouts with other names, such as imported ones, show under All
+
 ## [1.20.0] - 2026-12-04
 
 ### Added
