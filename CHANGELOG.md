@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.20.0] - 2026-12-04
+
+### Added
+- Settings: **Import from Strong.** Choose the CSV from Strong's Export Data, check the summary, and your Strong workouts appear in History and Insights, and in each exercise's history and records. Nothing already in the app is changed, and importing the same file again adds nothing
+  - Strong exercises match the built-in ones where they're the same lift; the rest are added as your own exercises
+  - Rest times come across with each set
+  - Warm-up sets, sets with over 50 reps (typos) and workouts on days already logged in Iron Workout are skipped
+  - A workout whose timer was left running for hours keeps its sets, but its time isn't counted
+
 ## [1.19.0] - 2026-12-03
 
 ### Added

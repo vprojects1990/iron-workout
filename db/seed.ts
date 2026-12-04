@@ -2,7 +2,7 @@ import { db } from './index';
 import { exercises, workoutTemplates, templateExercises, workoutSplits } from './schema';
 import { eq } from 'drizzle-orm';
 
-const EXERCISE_DATA = [
+export const EXERCISE_DATA = [
   // Chest - Barbell
   { id: 'bench-press-barbell', name: 'Bench Press', primaryMuscle: 'chest', secondaryMuscles: '["triceps","shoulders"]', equipment: 'barbell', isCustom: false },
   { id: 'incline-bench-press-barbell', name: 'Incline Bench Press', primaryMuscle: 'chest', secondaryMuscles: '["triceps","shoulders"]', equipment: 'barbell', isCustom: false },

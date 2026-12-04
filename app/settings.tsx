@@ -2,6 +2,7 @@ import { StyleSheet, ScrollView, Pressable, ActivityIndicator, Alert, View as RN
 import { useState } from 'react';
 import { exportData } from '@/utils/exportData';
 import { pickBackup, restoreBackup, BackupError } from '@/utils/importData';
+import { pickStrongImport, applyStrongImport, StrongImportError } from '@/utils/strongImport';
 import { useActiveWorkoutContext } from '@/contexts/ActiveWorkoutContext';
 import { Text, View, useColors } from '@/components/Themed';
 import { useSettings, WeightUnit } from '@/hooks/useSettings';
@@ -51,6 +52,75 @@ export default function SettingsScreen() {
   const [exporting, setExporting] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const busy = exporting || restoring || picking || importing;
+
+  const handleStrongImport = async () => {
+    if (hasActiveWorkout) {
+      Alert.alert('Workout in progress', 'Finish or discard your current workout before importing.');
+      return;
+    }
+    if (busy) return;
+    let plan;
+    try {
+      setPicking(true);
+      plan = await pickStrongImport();
+    } catch (e) {
+      logError('strong-read', e);
+      Alert.alert(
+        'Couldn’t read file',
+        e instanceof StrongImportError ? e.message : 'That file couldn’t be opened. Choose the CSV from Strong’s Export Data.'
+      );
+      return;
+    } finally {
+      setPicking(false);
+    }
+    if (!plan) return;
+
+    const { summary } = plan;
+    const plural = (n: number, word: string) => `${n.toLocaleString()} ${n === 1 ? word : `${word}s`}`;
+    const month = (d: Date | null) => (d ? d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '');
+    if (summary.workouts === 0) {
+      Alert.alert('Nothing to import', `All ${plural(summary.alreadyInApp, 'workout')} in this file are already in Iron Workout.`);
+      return;
+    }
+    const skippedSets = summary.skipped.warmups + summary.skipped.typoReps + summary.skipped.badRows;
+    const notes = [
+      summary.newExercises.length > 0
+        ? `${plural(summary.newExercises.length, 'new exercise')} will be added: ${summary.newExercises.slice(0, 8).join(', ')}${summary.newExercises.length > 8 ? ` and ${summary.newExercises.length - 8} more` : ''}.`
+        : null,
+      summary.alreadyInApp > 0 ? `${plural(summary.alreadyInApp, 'workout')} on days already in Iron Workout will be skipped.` : null,
+      skippedSets > 0
+        ? `${plural(skippedSets, 'row')} skipped (${summary.skipped.warmups} warm-ups, ${summary.skipped.typoReps} with over 50 reps, ${summary.skipped.badRows} empty or unreadable).`
+        : null,
+    ].filter(Boolean).join('\n\n');
+
+    Alert.alert(
+      'Import from Strong?',
+      `${plural(summary.workouts, 'workout')} and ${plural(summary.sets, 'set')}, ${month(summary.firstDate)} to ${month(summary.lastDate)}. Nothing already in the app is changed.${notes ? `\n\n${notes}` : ''}`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Import',
+          onPress: async () => {
+            setImporting(true);
+            // Let the spinner render before the synchronous import blocks the JS thread
+            await new Promise(resolve => setTimeout(resolve, 50));
+            try {
+              applyStrongImport(plan);
+            } catch (e) {
+              logError('strong-import', e);
+              setImporting(false);
+              Alert.alert('Import failed', 'Nothing was changed. Please try again.');
+              return;
+            }
+            setImporting(false);
+            Alert.alert('Import complete', `${plural(summary.workouts, 'workout')} from Strong are now in History and Insights.`);
+          },
+        },
+      ]
+    );
+  };
 
   const handleRestore = async () => {
     if (hasActiveWorkout) {
@@ -232,7 +302,7 @@ export default function SettingsScreen() {
           <Card variant="filled" style={styles.card} padding="none">
             <Pressable
               onPress={handleExport}
-              disabled={exporting || restoring || picking}
+              disabled={busy}
               style={({ pressed }) => [styles.actionRow, pressed && { backgroundColor: colors.fillPrimary }]}
               accessibilityRole="button"
               accessibilityHint="Saves all your data to a JSON file you can share"
@@ -248,7 +318,7 @@ export default function SettingsScreen() {
             <RNView style={[styles.rowSeparator, { backgroundColor: colors.separator }]} />
             <Pressable
               onPress={() => void handleRestore()}
-              disabled={exporting || restoring || picking}
+              disabled={busy}
               style={({ pressed }) => [styles.actionRow, pressed && { backgroundColor: colors.fillPrimary }]}
               accessibilityRole="button"
               accessibilityHint="Replaces all data with an Iron Workout export"
@@ -261,9 +331,25 @@ export default function SettingsScreen() {
                 <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
               )}
             </Pressable>
+            <RNView style={[styles.rowSeparator, { backgroundColor: colors.separator }]} />
+            <Pressable
+              onPress={() => void handleStrongImport()}
+              disabled={busy}
+              style={({ pressed }) => [styles.actionRow, pressed && { backgroundColor: colors.fillPrimary }]}
+              accessibilityRole="button"
+              accessibilityHint="Adds your workout history from a Strong CSV export"
+            >
+              <Ionicons name="document-text-outline" size={20} color={colors.textSecondary} />
+              <Text style={[styles.actionText, { color: colors.text }]}>Import from Strong</Text>
+              {importing ? (
+                <ActivityIndicator size="small" color={colors.textSecondary} />
+              ) : (
+                <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+              )}
+            </Pressable>
           </Card>
           <Text style={[styles.footnote, { color: colors.textSecondary }]}>
-            Backups include workouts, templates, meals and settings. Meal photos stay on this phone.
+            Backups include workouts, templates, meals and settings. Meal photos stay on this phone. Strong imports add workouts and never change what’s already here.
           </Text>
         </View>
 

@@ -53,7 +53,7 @@ export function SessionCard({
         }}
         accessibilityRole="button"
         accessibilityState={{ expanded }}
-        accessibilityLabel={`${item.templateName}${item.prCount > 0 ? `, ${item.prCount} ${item.prCount === 1 ? 'personal record' : 'personal records'}` : ''}, ${formatSessionDate(item.completedAt)}, ${formatDuration(item.durationSeconds)}, ${item.exerciseCount} exercises, ${item.totalSets} sets`}
+        accessibilityLabel={`${item.templateName}${item.prCount > 0 ? `, ${item.prCount} ${item.prCount === 1 ? 'personal record' : 'personal records'}` : ''}, ${formatSessionDate(item.completedAt)}, ${item.durationSeconds > 0 ? `${formatDuration(item.durationSeconds)}, ` : ''}${item.exerciseCount} exercises, ${item.totalSets} sets`}
       >
         <RNView style={styles.cardTitleBlock}>
           <RNView style={styles.cardTitleRow}>
@@ -61,7 +61,7 @@ export function SessionCard({
             {item.prCount > 0 && <PRTag count={item.prCount} />}
           </RNView>
           <Text style={[styles.cardMeta, { color: colors.textSecondary }]}>
-            {formatSessionDate(item.completedAt)} · {formatDuration(item.durationSeconds)} · {item.exerciseCount} exercises · {item.totalSets} sets
+            {formatSessionDate(item.completedAt)} · {item.durationSeconds > 0 ? `${formatDuration(item.durationSeconds)} · ` : ''}{item.exerciseCount} exercises · {item.totalSets} sets
           </Text>
         </RNView>
         <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textTertiary} />
