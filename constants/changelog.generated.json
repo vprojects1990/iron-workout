@@ -1,5 +1,35 @@
 [
   {
+    "version": "1.19.0",
+    "date": "2026-12-03",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Insights has charts. Pick 4 weeks, 12 weeks or All at the top, and every chart follows. Each card leads with its headline number, and the bars are coral with the value inside:",
+            "sub": [
+              "Consistency: workouts per week, with a bar for each week since your first workout, a dashed plan line and your streak of weeks on plan",
+              "Workout time: the average, with a bar for each workout day and a dashed average line",
+              "Volume: average sets and exercises per workout, side by side for each workout day, with the average weight lifted",
+              "Progression by body part: how many lifts are progressing (more reps, or more weight), holding or stalled, overall and for each body part. You can filter it by workout day, and tapping a body part lists its lifts",
+              "Rest (planned): the average, with a bar for each workout day"
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "Insights: \"Needs attention\" is now \"Lifts to act on\", under the charts. The All / Workout / Session filter and the muscle-by-muscle list are gone; tap a body part in Progression to see its lifts",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.18.0",
     "date": "2026-12-03",
     "groups": [
