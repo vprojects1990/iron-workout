@@ -4,6 +4,8 @@ import { setLogs, workoutSessions, templateExercises } from '@/db/schema';
 import { eq, desc, isNotNull, and, inArray } from 'drizzle-orm';
 import { fetchExercisesByIds } from '@/db/queries';
 
+const SAME_WEIGHT_KG = 0.1;
+
 export type ProgressStatus = 'progressing' | 'maintaining' | 'stalled';
 
 export type SourceWorkout = {
@@ -186,7 +188,8 @@ export function computeExerciseProgress(
   // Count sessions at current weight
   let sessionsAtWeight = 0;
   for (const session of sessions) {
-    if (session.weight === lastSession.weight) {
+    // Weights within 0.1 kg are the same plate load (lb entries round differently across apps)
+    if (Math.abs(session.weight - lastSession.weight) < SAME_WEIGHT_KG) {
       sessionsAtWeight++;
     } else {
       break;
@@ -198,7 +201,7 @@ export function computeExerciseProgress(
     prevSession?.reps || [],
     targets.targetRepMax ?? 12,
     sessionsAtWeight,
-    prevSession !== undefined && lastSession.weight > prevSession.weight
+    prevSession !== undefined && lastSession.weight > prevSession.weight + SAME_WEIGHT_KG
   );
 
   return {
