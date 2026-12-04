@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.22.0] - 2026-12-04
+
+### Added
+- Exercise history: **drag along the chart** to read any session. Above the chart you see that session's value, date, workout and sets, with a PR tag on a record. It starts on the latest session; a light tick marks each session as you drag, and swiping up or down the page still scrolls. With VoiceOver, swipe up or down on the chart to step through sessions
+- History: **choose the dates to show.** Tap the calendar next to the title for Last 4 weeks, Last 3 months, This year, Last year, or a custom From and To. The range shows under the title (tap ✕ to clear it) and works together with the workout filters
+
 ## [1.21.0] - 2026-12-04
 
 ### Added
