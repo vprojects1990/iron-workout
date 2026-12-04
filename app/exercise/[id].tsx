@@ -1,14 +1,15 @@
-import { useMemo, useState } from 'react';
-import { StyleSheet, ScrollView, View as RNView, ActivityIndicator } from 'react-native';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { StyleSheet, ScrollView, View as RNView, ActivityIndicator, AccessibilityInfo } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { Text, useColors } from '@/components/Themed';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { PRTag } from '@/components/ui/PRTag';
-import { LineChart } from '@/components/charts/LineChart';
+import { LineChart, type SelectSource } from '@/components/charts/LineChart';
 import { useExerciseHistory } from '@/hooks/useExerciseHistory';
 import { useSettings, convertWeight, type WeightUnit } from '@/hooks/useSettings';
 import { formatSets } from '@/utils/exerciseHistory';
 import { roundHalf } from '@/utils/records';
+import { haptics } from '@/utils/haptics';
 import { Typography, TextStyles, FontFamilies } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
 
@@ -40,12 +41,93 @@ export default function ExerciseHistoryScreen() {
           value: roundHalf(convertWeight(value, unit)),
           label: shortDate(s.completedAt),
           highlight: s.isPR,
+          session: s,
         })),
     [sessions, metric, unit]
   );
 
-  const bestE1rm = sessions.reduce((m, s) => Math.max(m, s.bestE1rm ?? 0), 0);
-  const heaviest = sessions.reduce((m, s) => Math.max(m, s.heaviest), 0);
+  // The session the readout shows: picked on the chart, else the latest. Kept by session id, so
+  // reloading the same data keeps the pick; changing metric starts over.
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const found = selectedId === null ? -1 : points.findIndex(p => p.session.sessionId === selectedId);
+  const shownIndex = found >= 0 ? found : points.length - 1;
+  const shown = points[shownIndex];
+  const describe = (p: (typeof points)[number]) =>
+    `${fmt(p.value)} ${unit}${p.highlight ? ', personal record' : ''}, ${longDate(p.session.completedAt)}, ${p.session.templateName}`;
+  const pointsRef = useRef(points);
+  const describeRef = useRef(describe);
+  useLayoutEffect(() => {
+    pointsRef.current = points;
+    describeRef.current = describe;
+  });
+  // Dense charts move a point every pixel: at most one tick per 50 ms, so a drag feels like detents, not a buzz
+  const lastTick = useRef(0);
+  const handleSelect = useCallback((i: number, source: SelectSource) => {
+    const p = pointsRef.current[i];
+    if (!p) return;
+    setSelectedId(p.session.sessionId);
+    if (source === 'accessibility') {
+      // VoiceOver may read the old value before this re-renders, so say the new one
+      AccessibilityInfo.announceForAccessibility(describeRef.current(p));
+      return;
+    }
+    const now = Date.now();
+    if (now - lastTick.current >= 50) {
+      lastTick.current = now;
+      haptics.selection();
+    }
+  }, []);
+  const shownSets = shown ? formatSets(shown.session.sets, toDisplay) : '';
+  const shownDescription = shown ? describe(shown) : undefined;
+
+  const bestE1rm = useMemo(() => sessions.reduce((m, s) => Math.max(m, s.bestE1rm ?? 0), 0), [sessions]);
+  const heaviest = useMemo(() => sessions.reduce((m, s) => Math.max(m, s.heaviest), 0), [sessions]);
+  // Stats and the session list don't depend on the chart selection: built once per data change,
+  // so scrubbing re-renders only the readout and the chart
+  const details = useMemo(
+    () => (
+      <>
+        <RNView style={[styles.group, { backgroundColor: colors.card, borderColor: colors.separator }]}>
+          {[
+            { label: 'Best estimated 1RM', value: bestE1rm > 0 ? `${fmt(roundHalf(toDisplay(bestE1rm)))} ${unit}` : 'None' },
+            { label: 'Heaviest set', value: heaviest > 0 ? `${fmt(toDisplay(heaviest))} ${unit}` : 'None' },
+            { label: 'Sessions', value: `${sessions.length}` },
+          ].map((row, i) => (
+            <RNView key={row.label}>
+              {i > 0 ? <RNView style={[styles.separator, { backgroundColor: colors.separator }]} /> : null}
+              <RNView style={styles.statRow} accessible accessibilityLabel={`${row.label}, ${row.value}`}>
+                <Text style={[styles.statLabel, { color: colors.text }]}>{row.label}</Text>
+                <Text style={[styles.statValue, { color: colors.text }]}>{row.value}</Text>
+              </RNView>
+            </RNView>
+          ))}
+        </RNView>
+
+        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]} accessibilityRole="header">
+          Sessions
+        </Text>
+        <RNView style={[styles.group, { backgroundColor: colors.card, borderColor: colors.separator }]}>
+          {[...sessions].reverse().map((s, i) => (
+            <RNView key={s.sessionId}>
+              {i > 0 ? <RNView style={[styles.separator, { backgroundColor: colors.separator }]} /> : null}
+              <RNView style={styles.sessionRow}>
+                <RNView style={styles.sessionTop}>
+                  <Text style={[styles.sessionDate, { color: colors.text }]}>{longDate(s.completedAt)}</Text>
+                  {s.isPR ? <PRTag /> : null}
+                </RNView>
+                <Text style={[styles.sessionMeta, { color: colors.textSecondary }]}>{s.templateName}</Text>
+                <Text style={[styles.sets, { color: colors.text }]}>{formatSets(s.sets, toDisplay)}</Text>
+              </RNView>
+            </RNView>
+          ))}
+        </RNView>
+      </>
+    ),
+    // toDisplay depends only on unit
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sessions, unit, colors, bestE1rm, heaviest]
+  );
+
   const metricName = metric === 'e1rm' ? 'Estimated 1RM' : 'Heaviest set';
   const summary =
     points.length > 1
@@ -92,13 +174,40 @@ export default function ExerciseHistoryScreen() {
                 { label: 'Heaviest', value: 'heaviest' },
               ]}
               selectedValue={metric}
-              onValueChange={setMetric}
+              onValueChange={m => {
+                setSelectedId(null);
+                setMetric(m);
+              }}
             />
 
             <RNView style={[styles.card, { backgroundColor: colors.card, borderColor: colors.separator }]}>
-              <Text style={[styles.unit, { color: colors.textSecondary }]}>{unit}</Text>
+              {shown && points.length > 1 ? (
+                <RNView style={styles.readout} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+                  <RNView style={styles.readoutTop}>
+                    <Text style={[styles.readoutValue, { color: colors.text }]}>
+                      {fmt(shown.value)} <Text style={[styles.readoutUnit, { color: colors.textSecondary }]}>{unit}</Text>
+                    </Text>
+                    {shown.highlight ? <PRTag /> : null}
+                  </RNView>
+                  <Text style={[styles.readoutMeta, { color: colors.textSecondary }]} numberOfLines={1}>
+                    {longDate(shown.session.completedAt)} · {shown.session.templateName}
+                  </Text>
+                  <Text style={[styles.readoutMeta, { color: colors.text }]} numberOfLines={2}>
+                    {shownSets}
+                  </Text>
+                </RNView>
+              ) : (
+                <Text style={[styles.unit, { color: colors.textSecondary }]}>{unit}</Text>
+              )}
               {points.length > 1 ? (
-                <LineChart points={points} formatValue={fmt} accessibilityLabel={summary} />
+                <LineChart
+                  points={points}
+                  formatValue={fmt}
+                  accessibilityLabel={summary}
+                  selectedIndex={shownIndex}
+                  onSelect={handleSelect}
+                  selectedDescription={shownDescription}
+                />
               ) : (
                 <Text style={[styles.message, { color: colors.textSecondary }]}>
                   {points.length === 1
@@ -116,40 +225,7 @@ export default function ExerciseHistoryScreen() {
               ) : null}
             </RNView>
 
-            <RNView style={[styles.group, { backgroundColor: colors.card, borderColor: colors.separator }]}>
-              {[
-                { label: 'Best estimated 1RM', value: bestE1rm > 0 ? `${fmt(roundHalf(toDisplay(bestE1rm)))} ${unit}` : 'None' },
-                { label: 'Heaviest set', value: heaviest > 0 ? `${fmt(toDisplay(heaviest))} ${unit}` : 'None' },
-                { label: 'Sessions', value: `${sessions.length}` },
-              ].map((row, i) => (
-                <RNView key={row.label}>
-                  {i > 0 ? <RNView style={[styles.separator, { backgroundColor: colors.separator }]} /> : null}
-                  <RNView style={styles.statRow} accessible accessibilityLabel={`${row.label}, ${row.value}`}>
-                    <Text style={[styles.statLabel, { color: colors.text }]}>{row.label}</Text>
-                    <Text style={[styles.statValue, { color: colors.text }]}>{row.value}</Text>
-                  </RNView>
-                </RNView>
-              ))}
-            </RNView>
-
-            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]} accessibilityRole="header">
-              Sessions
-            </Text>
-            <RNView style={[styles.group, { backgroundColor: colors.card, borderColor: colors.separator }]}>
-              {[...sessions].reverse().map((s, i) => (
-                <RNView key={s.sessionId}>
-                  {i > 0 ? <RNView style={[styles.separator, { backgroundColor: colors.separator }]} /> : null}
-                  <RNView style={styles.sessionRow}>
-                    <RNView style={styles.sessionTop}>
-                      <Text style={[styles.sessionDate, { color: colors.text }]}>{longDate(s.completedAt)}</Text>
-                      {s.isPR ? <PRTag /> : null}
-                    </RNView>
-                    <Text style={[styles.sessionMeta, { color: colors.textSecondary }]}>{s.templateName}</Text>
-                    <Text style={[styles.sets, { color: colors.text }]}>{formatSets(s.sets, toDisplay)}</Text>
-                  </RNView>
-                </RNView>
-              ))}
-            </RNView>
+            {details}
           </>
         )}
       </ScrollView>
@@ -187,6 +263,25 @@ const styles = StyleSheet.create({
   },
   unit: {
     ...Typography.caption1,
+  },
+  readout: {
+    gap: 2,
+    marginBottom: Spacing.xs,
+  },
+  readoutTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  readoutValue: {
+    ...Typography.title2,
+    fontVariant: ['tabular-nums'],
+  },
+  readoutUnit: {
+    ...Typography.subhead,
+  },
+  readoutMeta: {
+    ...Typography.footnote,
   },
   legend: {
     flexDirection: 'row',

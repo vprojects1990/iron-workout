@@ -20,6 +20,9 @@ import { EQUIPMENT_LABELS } from '@/constants/Labels';
 import { formatDuration } from '@/utils/dates';
 import { groupSessionsByWeek, formatSessionDate } from '@/components/history/groupSessionsByWeek';
 import { logError } from '@/utils/errorLog';
+import { DateRangeSheet } from '@/components/history/DateRangeSheet';
+import { rangeBounds, inRange, rangeLabel, rangePhrase, type DateRange } from '@/utils/historyRange';
+import { useAppState } from '@/hooks/useAppState';
 
 /** A weight in the display unit, without stray decimals (lbs are stored to 3 decimals of kg). */
 function shownWeight(kg: number, unit: WeightUnit): number {
@@ -155,16 +158,35 @@ export default function HistoryScreen() {
   const { splits, refetch: refetchSplits } = useWorkoutSplits();
   const filterOptions = useMemo(() => splitFilterOptions(splits.flatMap(s => s.templates)), [splits]);
   const [filter, setFilter] = useState<string | null>(null);
+  // Date range (null is All time); combines with the workout filter
+  const [range, setRange] = useState<DateRange | null>(null);
+  const [showRangeSheet, setShowRangeSheet] = useState(false);
   const filterKnown = filter !== null && filterOptions.some(o => o.key === filter);
   const activeFilter = filterKnown ? filter : null;
   const activeLabel = filterOptions.find(o => o.key === activeFilter)?.label ?? null;
   // A split workout that was renamed or deleted drops its filter
   useEffect(() => {
     if (filter !== null && (!filterKnown || (!loading && history.length === 0))) setFilter(null);
-  }, [filter, filterKnown, loading, history.length]);
-  const shown = useMemo(
-    () => (activeFilter === null ? history : history.filter(h => workoutKey(h.templateName) === activeFilter)),
-    [history, activeFilter]
+    if (range !== null && !loading && history.length === 0) setRange(null);
+  }, [filter, filterKnown, loading, history.length, range]);
+  const earliest = useMemo(
+    () => history.reduce<Date | null>((m, h) => (m === null || h.completedAt < m ? h.completedAt : m), null),
+    [history]
+  );
+  // Presets follow the calendar: recompute when the day changes (on focus or when the app returns)
+  const [dayKey, setDayKey] = useState(() => new Date().toDateString());
+  const refreshDay = useCallback(() => setDayKey(new Date().toDateString()), []);
+  useAppState(refreshDay);
+  const shown = useMemo(() => {
+    const bounds = range ? rangeBounds(range, new Date()) : null;
+    return history.filter(
+      h =>
+        (activeFilter === null || workoutKey(h.templateName) === activeFilter) &&
+        (bounds === null || inRange(h.completedAt, bounds))
+    );
+    // dayKey: a new day moves preset bounds
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [history, activeFilter, range, dayKey]
   );
   // The most recent session starts open; others open on tap (several can be open).
   // Explicit choices are stored per session, so they survive the newest session changing.
@@ -190,8 +212,9 @@ export default function HistoryScreen() {
       refetch();
       void refetchSettings();
       void refetchSplits();
+      refreshDay();
       setRefreshKey(k => k + 1);
-    }, [refetch, refetchSettings, refetchSplits])
+    }, [refetch, refetchSettings, refetchSplits, refreshDay])
   );
 
   const handleDelete = useCallback(
@@ -253,7 +276,47 @@ export default function HistoryScreen() {
         contentContainerStyle={{ ...styles.listContent, paddingTop: insets.top + Spacing.sm }}
         ListHeaderComponent={
           <>
-            <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">History</Text>
+            <RNView style={styles.titleRow}>
+              <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">History</Text>
+              {history.length > 0 ? (
+                <Pressable
+                  onPress={() => setShowRangeSheet(true)}
+                  hitSlop={8}
+                  style={({ pressed }) => [styles.rangeButton, pressed && { opacity: 0.5 }]}
+                  accessibilityRole="button"
+                  accessibilityLabel={range ? `Dates: ${rangeLabel(range, new Date())}` : 'Dates: all time'}
+                  accessibilityHint="Choose which dates to show"
+                >
+                  <Ionicons name={range ? 'calendar' : 'calendar-outline'} size={24} color={colors.tint} />
+                </Pressable>
+              ) : null}
+            </RNView>
+            {range ? (
+              <RNView style={styles.rangeRow}>
+                <Pressable
+                  onPress={() => setShowRangeSheet(true)}
+                  style={({ pressed }) => [styles.rangePill, { backgroundColor: colors.tint + '1F' }, pressed && { opacity: 0.6 }]}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Showing ${rangeLabel(range, new Date())}`}
+                  accessibilityHint="Change the dates"
+                >
+                  <Ionicons name="calendar-outline" size={14} color={colors.tint} />
+                  <Text style={[styles.rangePillText, { color: colors.tint }]}>{rangeLabel(range, new Date())}</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    haptics.selection();
+                    setRange(null);
+                  }}
+                  hitSlop={10}
+                  style={styles.rangeClear}
+                  accessibilityRole="button"
+                  accessibilityLabel="Show all dates"
+                >
+                  <Ionicons name="close-circle" size={20} color={colors.textTertiary} />
+                </Pressable>
+              </RNView>
+            ) : null}
             {filterOptions.length > 0 && history.length > 0 && (
               <ScrollView
                 horizontal
@@ -317,13 +380,27 @@ export default function HistoryScreen() {
           <RNView style={styles.empty}>
             <Ionicons name="time-outline" size={40} color={colors.textTertiary} />
             <Text style={[styles.emptyTitle, { color: colors.text }]}>
-              {activeLabel ? `No ${activeLabel} workouts yet` : 'No workouts yet'}
+              {range && history.length > 0
+                ? `No ${activeLabel ? `${activeLabel} ` : ''}workouts in ${rangePhrase(range, new Date())}`
+                : activeLabel ? `No ${activeLabel} workouts yet` : 'No workouts yet'}
             </Text>
             <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-              {activeLabel ? 'Finish this workout and it shows up here.' : 'Finished workouts show up here, a week at a time, newest week first.'}
+              {range && history.length > 0
+                ? 'Try a wider range, or tap the calendar to change it.'
+                : activeLabel ? 'Finish this workout and it shows up here.' : 'Finished workouts show up here, a week at a time, newest week first.'}
             </Text>
           </RNView>
         }
+      />
+      <DateRangeSheet
+        visible={showRangeSheet}
+        range={range}
+        earliest={earliest}
+        onClose={() => setShowRangeSheet(false)}
+        onApply={r => {
+          setRange(r);
+          setShowRangeSheet(false);
+        }}
       />
     </View>
   );
@@ -334,6 +411,19 @@ const styles = StyleSheet.create({
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: Spacing.xl },
   listContent: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xxxl },
   title: { ...TextStyles.screenTitle, marginBottom: Spacing.sm },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  rangeButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing.sm },
+  rangeRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs, marginBottom: Spacing.sm },
+  rangePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+    paddingHorizontal: Spacing.md,
+    minHeight: 32,
+    borderRadius: Radius.full,
+  },
+  rangePillText: { ...Typography.subhead, fontWeight: '600' },
+  rangeClear: { minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' },
   weekHeader: {
     flexDirection: 'row',
     alignItems: 'baseline',
