@@ -8,7 +8,7 @@ import { useActiveWorkoutContext } from '@/contexts/ActiveWorkoutContext';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Button, SwipeableRow } from '@/components/ui';
-import { TodayCard, TodayState, WeekStrip, deriveTodayState, NextUpSection } from '@/components/dashboard';
+import { TodayCard, TodayState, WeekStrip, deriveTodayState, liftsMatchHero, EmptyWorkoutRow } from '@/components/dashboard';
 import { useNextSessionProgress } from '@/hooks/useNextSessionProgress';
 import { useSettings } from '@/hooks/useSettings';
 import { stripDayPrefix } from '@/utils/nextWorkout';
@@ -16,7 +16,7 @@ import { pickNextUpRows } from '@/utils/nextUpProgress';
 import { Typography, TextStyles } from '@/constants/Typography';
 import { Spacing, Radius, Layout } from '@/constants/Spacing';
 import { haptics } from '@/utils/haptics';
-import { formatLastPerformed } from '@/utils/dates';
+import { formatLastPerformed, getGreeting } from '@/utils/dates';
 import { logError } from '@/utils/errorLog';
 
 const DAY_ABBREVIATIONS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -166,13 +166,13 @@ export default function WorkoutScreen() {
   );
   const {
     progress: nextUpProgress,
-    exerciseCount: nextUpExerciseCount,
     loaded: nextUpLoaded,
     refetch: refetchNextUp,
   } = useNextSessionProgress(nextUp?.templateId ?? null);
   const nextUpRows = useMemo(
     // Anything but "lbs" is kg, so a bad stored value can't turn weights into NaN
-    () => pickNextUpRows(nextUpProgress, settings.weightUnit === 'lbs' ? 'lbs' : 'kg'),
+    // Three at most, so the hero's Start button stays high on the screen
+    () => pickNextUpRows(nextUpProgress, settings.weightUnit === 'lbs' ? 'lbs' : 'kg', 3),
     [nextUpProgress, settings.weightUnit]
   );
 
@@ -269,13 +269,27 @@ export default function WorkoutScreen() {
       break;
   }
 
+  const heroLifts =
+    nextUpLoaded && nextUpRows.length > 0 && liftsMatchHero(derived, nextUp?.templateId ?? null)
+      ? { rows: nextUpRows, onSeeInsights: () => router.push('/insights') }
+      : null;
+
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.sm }]}
     >
       <RNView style={styles.header}>
-        <Text style={[styles.title, { color: colors.text }]}>Workout</Text>
+        {/* Recomputed on every render, and the tab re-renders each time it comes into focus */}
+        <Text
+          style={[styles.title, { color: colors.text }]}
+          accessibilityRole="header"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+        >
+          {getGreeting(new Date())}
+        </Text>
         <Pressable
           onPress={() => {
             haptics.tap();
@@ -289,14 +303,39 @@ export default function WorkoutScreen() {
         </Pressable>
       </RNView>
 
-      {today && <TodayCard state={today} />}
-
       {allTemplates.length > 0 && (
         <WeekStrip
           workoutCount={dashboardData.thisWeek.workoutCount}
           plannedPerWeek={plannedPerWeek}
           workoutDays={dashboardData.thisWeek.workoutDays}
         />
+      )}
+
+      {today && <TodayCard state={today} lifts={heroLifts} />}
+
+      <EmptyWorkoutRow />
+
+      {allTemplates.length > 0 && (
+        <RNView style={styles.libraryHeader}>
+          <Text style={[styles.libraryTitle, { color: colors.text }]} accessibilityRole="header">
+            {splits.length > 0 ? 'Your Splits' : 'Your Workouts'}
+          </Text>
+          <Pressable
+            onPress={() => {
+              haptics.tap();
+              router.push('/workout/create-split');
+            }}
+            style={({ pressed }) => [styles.newSplit, pressed && { backgroundColor: colors.fillPrimary }]}
+            accessibilityRole="button"
+            accessibilityLabel="New Split"
+            accessibilityHint="Plans a new weekly rotation"
+          >
+            <Ionicons name="add" size={20} color={colors.tint} />
+            <Text maxFontSizeMultiplier={Layout.maxLabelFontScale} style={[styles.editText, { color: colors.tint }]}>
+              New Split
+            </Text>
+          </Pressable>
+        </RNView>
       )}
 
       {splits.map(split => (
@@ -321,46 +360,6 @@ export default function WorkoutScreen() {
           onEdit={() => router.push('/workout/edit-split?standalone=1')}
         />
       )}
-
-      {nextUp && nextUpLoaded && nextUpExerciseCount > 0 && (
-        <NextUpSection
-          name={nextUp.name}
-          when={nextUp.when}
-          rows={nextUpRows}
-          onSeeInsights={() => router.push('/insights')}
-        />
-      )}
-
-      <RNView style={[styles.actionsBar, { backgroundColor: colors.card, borderColor: colors.separator }]}>
-        {[
-          { label: 'Empty Workout', a11y: 'Start an empty workout', icon: 'add-circle-outline' as const, route: '/workout/empty' as const },
-          { label: 'New Split', a11y: 'Create a new split', icon: 'albums-outline' as const, route: '/workout/create-split' as const },
-        ].map((item, i) => (
-          <Pressable
-            key={item.label}
-            onPress={() => {
-              haptics.tap();
-              router.push(item.route);
-            }}
-            style={({ pressed }) => [
-              styles.actionHalf,
-              i === 1 && { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.separator },
-              pressed && { backgroundColor: colors.fillPrimary },
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel={item.a11y}
-          >
-            <Ionicons name={item.icon} size={20} color={colors.tint} />
-            <Text
-              maxFontSizeMultiplier={Layout.maxLabelFontScale}
-              style={[styles.actionLabel, { color: colors.text }]}
-              numberOfLines={1}
-            >
-              {item.label}
-            </Text>
-          </Pressable>
-        ))}
-      </RNView>
     </ScrollView>
   );
 }
@@ -404,6 +403,24 @@ const styles = StyleSheet.create({
     borderRadius: Radius.medium,
   },
   editText: { ...Typography.body, fontWeight: '600' },
+  // The library starts here: "Your Splits" with New Split beside it, like Edit Split on each group
+  libraryHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: Spacing.xs,
+    marginBottom: -Spacing.md,
+  },
+  libraryTitle: { ...Typography.title3, paddingLeft: Spacing.xs },
+  newSplit: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xxs,
+    minHeight: 44,
+    paddingLeft: Spacing.sm,
+    paddingRight: Spacing.xs,
+    borderRadius: Radius.medium,
+  },
   group: { gap: Spacing.xs },
   groupHeader: {
     flexDirection: 'row',
@@ -445,20 +462,4 @@ const styles = StyleSheet.create({
     bottom: 0,
     height: StyleSheet.hairlineWidth,
   },
-  actionsBar: {
-    flexDirection: 'row',
-    borderRadius: Radius.large,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
-  },
-  actionHalf: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.sm,
-    minHeight: 52,
-    paddingHorizontal: Spacing.md,
-  },
-  actionLabel: { ...Typography.body, fontWeight: '600' },
 });

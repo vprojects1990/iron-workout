@@ -47,7 +47,7 @@ The app entry point is `app/_layout.tsx`, which sets up:
 
 | Screen | File | Purpose |
 |--------|------|---------|
-| Workout | `workout.tsx` | Dashboard with splits, templates, suggested workout |
+| Workout | `workout.tsx` | Greeting, week strip, Today hero (with lifts to push), empty-workout row, Your Splits library |
 | History | `history.tsx` | List of completed workout sessions (FlashList) |
 | Nutrition | `nutrition.tsx` | Meal logging, macro tracking, weekly adherence |
 | Insights | `insights.tsx` | Progress analytics and statistics |
@@ -80,11 +80,12 @@ The app entry point is `app/_layout.tsx`, which sets up:
 
 | Component | Purpose |
 |-----------|---------|
-| `WeekCalendar.tsx` | Horizontal week view with workout day indicators |
-| `StreakDisplay.tsx` | Current workout streak with fire icon |
-| `StreakMilestone.tsx` | Celebration for streak milestones |
-| `SuggestedWorkoutCard.tsx` | Recommended workout based on schedule/recency |
-| `QuickStatsCard.tsx` | Weekly workout count summary |
+| `TodayCard.tsx` | Hero card: resume, start, done or setup, with optional "Lifts to push" above its button |
+| `NextUpRows.tsx` | Lift rows (status, tone colour, opens the lift's history) used inside TodayCard |
+| `EmptyWorkoutRow.tsx` | "Start an empty workout" row under the hero |
+| `WeekStrip.tsx` | "2 of 4 this week" with the week calendar |
+| `WeekCalendar.tsx` | Mon–Sun dots with workout day indicators |
+| `deriveTodayState.ts` | Picks the hero state; `liftsMatchHero` decides whether Next up lifts belong in it |
 
 ### Workout Components (`components/workout/`)
 
@@ -170,7 +171,7 @@ EQUIPMENT_LABELS: Record<string, string>
 // machine → 'Machine', bodyweight → 'Bodyweight'
 ```
 
-Consumed by: `ExerciseCard`, `ExercisePickerModal`, `SuggestedWorkoutCard`, and tab screens.
+Consumed by: `ExerciseCard`, `ExercisePickerModal`, `TodayCard`, and tab screens.
 
 ### Colors (`constants/Colors.ts`)
 

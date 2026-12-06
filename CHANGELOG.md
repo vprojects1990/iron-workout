@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.24.0] - 2026-12-06
+
+### Changed
+- **Workout home has a clearer order.** A greeting for the time of day (Good morning, afternoon or evening) replaces the Workout title, with this week's progress under it. Today's workout card now shows up to 3 lifts to push right above Start Workout. Start an empty workout sits just below, and your splits follow under a Your Splits heading with New Split beside it
+
 ## [1.23.0] - 2026-12-06
 
 ### Added

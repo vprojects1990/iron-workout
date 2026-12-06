@@ -1,4 +1,4 @@
-import { calendarDaysBetween, formatLastPerformed } from '@/utils/dates';
+import { calendarDaysBetween, formatLastPerformed, getGreeting } from '@/utils/dates';
 
 describe('calendarDaysBetween', () => {
   it('counts calendar days, not 24-hour periods', () => {
@@ -23,5 +23,22 @@ describe('formatLastPerformed', () => {
 
   it('says Never with no date', () => {
     expect(formatLastPerformed(null)).toBe('Never');
+  });
+});
+
+describe('getGreeting', () => {
+  const at = (h: number, m = 0) => new Date(2026, 11, 6, h, m);
+  it('says morning from 5:00 to 11:59', () => {
+    expect(getGreeting(at(5))).toBe('Good morning');
+    expect(getGreeting(at(11, 59))).toBe('Good morning');
+  });
+  it('says afternoon from 12:00 to 16:59', () => {
+    expect(getGreeting(at(12))).toBe('Good afternoon');
+    expect(getGreeting(at(16, 59))).toBe('Good afternoon');
+  });
+  it('says evening from 17:00 through the small hours', () => {
+    expect(getGreeting(at(17))).toBe('Good evening');
+    expect(getGreeting(at(0))).toBe('Good evening');
+    expect(getGreeting(at(4, 59))).toBe('Good evening');
   });
 });

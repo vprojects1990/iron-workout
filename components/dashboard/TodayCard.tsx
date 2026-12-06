@@ -1,10 +1,13 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Text, useColors } from '@/components/Themed';
 import { Button } from '@/components/ui';
 import { Typography } from '@/constants/Typography';
-import { Spacing, Radius } from '@/constants/Spacing';
+import { Spacing, Radius, Layout } from '@/constants/Spacing';
+import { haptics } from '@/utils/haptics';
 import type { NextWorkoutNote } from '@/utils/nextWorkout';
+import type { NextUpRow } from '@/utils/nextUpProgress';
+import { NextUpRows } from './NextUpRows';
 
 export type TodayState =
   | { kind: 'resume'; name: string; detail: string; onPress: () => void }
@@ -12,9 +15,49 @@ export type TodayState =
   | { kind: 'done'; next: NextWorkoutNote | null }
   | { kind: 'setup'; onPress: () => void };
 
-/** The one primary action on the Workout tab: resume, start today's workout, or set up. */
-export function TodayCard({ state }: { state: TodayState }) {
+/** How each lift in the session the card is about is moving: what to push before you start. */
+export interface TodayLifts {
+  rows: readonly NextUpRow[];
+  onSeeInsights: () => void;
+}
+
+/**
+ * The one primary action on the Workout tab: resume, start today's workout, or set up. Once a
+ * lift has enough history, the session's lifts to push sit above its Start button, so what to
+ * push and where to start it read as one thing.
+ */
+export function TodayCard({ state, lifts }: { state: TodayState; lifts?: TodayLifts | null }) {
   const colors = useColors();
+  const hasLifts = !!lifts && lifts.rows.length > 0 && state.kind !== 'setup';
+
+  const liftsSection = hasLifts ? (
+    <View style={[styles.lifts, state.kind === 'done' && styles.liftsLast]} testID="today-lifts">
+      <View style={[styles.divider, { backgroundColor: colors.separator }]} />
+      <View style={styles.liftsHeader}>
+        <Text
+          maxFontSizeMultiplier={Layout.maxLabelFontScale}
+          style={[styles.liftsLabel, { color: colors.textSecondary }]}
+          accessibilityRole="header"
+        >
+          Lifts to push
+        </Text>
+        <Pressable
+          onPress={() => {
+            haptics.tap();
+            lifts.onSeeInsights();
+          }}
+          style={({ pressed }) => [styles.link, pressed && { backgroundColor: colors.fillPrimary }]}
+          accessibilityRole="button"
+          accessibilityLabel="See Insights"
+        >
+          <Text maxFontSizeMultiplier={Layout.maxLabelFontScale} style={[styles.linkText, { color: colors.tint }]}>
+            See Insights
+          </Text>
+        </Pressable>
+      </View>
+      <NextUpRows rows={lifts.rows} />
+    </View>
+  ) : null;
 
   const shell = (children: React.ReactNode) => (
     <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.separator }]}>{children}</View>
@@ -29,12 +72,13 @@ export function TodayCard({ state }: { state: TodayState }) {
             {state.name}
           </Text>
           <Text style={[styles.detail, { color: colors.textSecondary }]}>{state.detail}</Text>
+          {liftsSection}
           <Button
             title={state.kind === 'resume' ? 'Resume Workout' : 'Start Workout'}
             onPress={state.onPress}
             variant="primary"
             fullWidth
-            style={styles.button}
+            style={hasLifts ? styles.buttonAfterLifts : styles.button}
           />
         </>
       );
@@ -54,6 +98,7 @@ export function TodayCard({ state }: { state: TodayState }) {
               Your next workout will show here on its day.
             </Text>
           )}
+          {liftsSection}
         </>
       );
     case 'setup':
@@ -74,6 +119,8 @@ const styles = StyleSheet.create({
     borderRadius: Radius.large,
     borderWidth: StyleSheet.hairlineWidth,
     padding: Spacing.lg,
+    // Lift rows run edge to edge, so their pressed fill keeps the card's corners
+    overflow: 'hidden',
   },
   title: {
     ...Typography.title2,
@@ -91,6 +138,28 @@ const styles = StyleSheet.create({
     borderRadius: Radius.medium,
     marginTop: Spacing.lg,
   },
+  // The last lift row already has its own bottom padding
+  buttonAfterLifts: { borderRadius: Radius.medium, marginTop: Spacing.sm },
+  // With no button under them, the rows run to the card's bottom edge too
+  liftsLast: { marginBottom: -Spacing.lg },
+  // Bleeds to the card's edges, like a grouped list inside it
+  lifts: { marginHorizontal: -Spacing.lg, marginTop: Spacing.md },
+  divider: { height: StyleSheet.hairlineWidth },
+  liftsHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingLeft: Spacing.lg,
+    paddingRight: Spacing.xs,
+  },
+  liftsLabel: { ...Typography.footnote, fontWeight: '600' },
+  link: {
+    minHeight: 44,
+    paddingHorizontal: Spacing.md,
+    justifyContent: 'center',
+    borderRadius: Radius.medium,
+  },
+  linkText: { ...Typography.subhead, fontWeight: '600' },
 });
 
 export default TodayCard;

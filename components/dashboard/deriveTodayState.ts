@@ -51,3 +51,22 @@ export function deriveTodayState({ active, templates, workedOutToday, suggestion
   const first = templates[0];
   return { kind: 'start', template: first, detail: `${first.exerciseCount} exercises` };
 }
+
+/**
+ * Whether the Next up lifts belong to the session the hero card is about, so they can sit above
+ * its button: the workout in progress (never an empty one), today's start, or the named next
+ * workout once today is logged. Anything else would put one workout's lifts under another's name.
+ */
+export function liftsMatchHero(hero: TodayKind, nextUpTemplateId: string | null): boolean {
+  if (nextUpTemplateId === null) return false;
+  switch (hero.kind) {
+    case 'resume':
+      return hero.templateId === nextUpTemplateId;
+    case 'start':
+      return hero.template.id === nextUpTemplateId;
+    case 'done':
+      return hero.next !== null;
+    default:
+      return false;
+  }
+}
