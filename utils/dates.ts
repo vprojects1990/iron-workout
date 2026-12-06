@@ -71,3 +71,14 @@ export function calendarDaysBetween(from: Date, to: Date): number {
   const b = new Date(to.getFullYear(), to.getMonth(), to.getDate());
   return Math.round((b.getTime() - a.getTime()) / (1000 * 60 * 60 * 24));
 }
+
+/**
+ * The Workout tab's greeting for the phone's local time: morning from 5:00, afternoon from
+ * 12:00, evening from 17:00 until 4:59 (a late-night session is still "evening").
+ */
+export function getGreeting(date: Date): 'Good morning' | 'Good afternoon' | 'Good evening' {
+  const hour = date.getHours();
+  if (hour >= 5 && hour < 12) return 'Good morning';
+  if (hour >= 12 && hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}

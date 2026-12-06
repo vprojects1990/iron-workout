@@ -90,6 +90,20 @@ describe('pickNextUpRows', () => {
     expect(rows.map(r => r.exerciseId)).toEqual(['once-maxed']);
   });
 
+  it('takes a smaller cap, keeping the lifts to act on first', () => {
+    const rows = pickNextUpRows(
+      [
+        p({ exerciseId: 'hold1' }),
+        p({ exerciseId: 'prog', status: 'progressing' }),
+        p({ exerciseId: 'stall', status: 'stalled', sessionsAtCurrentWeight: 3 }),
+        p({ exerciseId: 'add', status: 'progressing', readyToIncrease: true }),
+      ],
+      'kg',
+      3
+    );
+    expect(rows.map(r => r.exerciseId)).toEqual(['add', 'stall', 'prog']);
+  });
+
   it('is empty when nothing has enough history', () => {
     expect(pickNextUpRows([p({ exerciseId: 'once', sourceWorkouts: [session(1)] })], 'kg')).toEqual([]);
   });

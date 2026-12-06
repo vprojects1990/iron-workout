@@ -13,7 +13,7 @@ jest.mock('@/components/Themed', () => {
   return { Text, View, useColors: () => new Proxy({}, { get: () => '#000000' }) };
 });
 jest.mock('@/components/ui', () => ({ Button: () => null, SwipeableRow: ({ children }: any) => children }));
-jest.mock('@/components/dashboard', () => ({ TodayCard: () => null, WeekStrip: () => null, deriveTodayState: jest.fn() }));
+jest.mock('@/components/dashboard', () => ({ TodayCard: () => null, WeekStrip: () => null, EmptyWorkoutRow: () => null, deriveTodayState: jest.fn(), liftsMatchHero: jest.fn() }));
 jest.mock('@/utils/haptics', () => ({ haptics: { tap: jest.fn(), selection: jest.fn(), press: jest.fn() } }));
 jest.mock('@/utils/errorLog', () => ({ logError: jest.fn() }));
 

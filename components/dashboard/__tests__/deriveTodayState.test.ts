@@ -1,4 +1,4 @@
-import { deriveTodayState, formatElapsed } from '../deriveTodayState';
+import { deriveTodayState, formatElapsed, liftsMatchHero } from '../deriveTodayState';
 import type { TemplateWithDetails } from '@/hooks/useWorkoutTemplates';
 
 const t = (id: string, name: string): TemplateWithDetails =>
@@ -57,5 +57,28 @@ describe('formatElapsed', () => {
     expect(formatElapsed(new Date(2026, 10, 28, 11, 55), now)).toBe('5 min');
     expect(formatElapsed(new Date(2026, 10, 28, 9, 30), now)).toBe('2 h 30 min');
     expect(formatElapsed(new Date(2026, 10, 26, 12, 0), now)).toBe('2 d');
+  });
+});
+
+describe('liftsMatchHero', () => {
+  it('matches the workout in progress, but never an empty one', () => {
+    expect(liftsMatchHero({ kind: 'resume', name: 'Upper A', templateId: 'ua', detail: '' }, 'ua')).toBe(true);
+    expect(liftsMatchHero({ kind: 'resume', name: 'Upper A', templateId: 'ua', detail: '' }, 'la')).toBe(false);
+    expect(liftsMatchHero({ kind: 'resume', name: 'Workout', templateId: null, detail: '' }, 'la')).toBe(false);
+  });
+
+  it('matches the workout about to start', () => {
+    expect(liftsMatchHero({ kind: 'start', template: upperA, detail: '' }, 'ua')).toBe(true);
+    expect(liftsMatchHero({ kind: 'start', template: upperA, detail: '' }, 'la')).toBe(false);
+  });
+
+  it('once today is logged, only when the card names the next workout', () => {
+    expect(liftsMatchHero({ kind: 'done', next: { next: 'Next: Lower A, Friday', rest: null } }, 'la')).toBe(true);
+    expect(liftsMatchHero({ kind: 'done', next: null }, 'la')).toBe(false);
+  });
+
+  it('never on setup, or without a next-up workout', () => {
+    expect(liftsMatchHero({ kind: 'setup' }, 'ua')).toBe(false);
+    expect(liftsMatchHero({ kind: 'start', template: upperA, detail: '' }, null)).toBe(false);
   });
 });

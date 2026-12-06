@@ -253,6 +253,7 @@ Quiet and solid, with feedback carried by motion and haptics, not colour shifts.
 - **Internal Padding:** 16 pt (8 small, 20 large).
 - **Press:** tappable cards spring to 0.97 with a light haptic.
 - **Lists inside a card:** rows (such as History's exercises) are separated by inset 1 pt Separator hairlines that start at the text's leading edge, with 12 pt above and below. Never nest cards inside a card.
+- **Hero card (Workout home):** the Today card is the screen's one filled-button surface. When the session has lifts with enough history, a hairline and a "Lifts to push" row (Footnote semibold label, tint See Insights link) sit above the button, followed by up to 3 edge-to-edge lift rows. Below the hero: one card-surface "Start an empty workout" row (hairline border, tint icon, no tint fill), then the library under a Title 3 "Your Splits" heading ("Your Workouts" when there are only standalone workouts) with a tint "+ New Split" text button. The screen title is a time-of-day greeting.
 
 ### Inputs / Fields
 - **Style:** Surface background, 1 pt Separator border, 8 pt corners, 44 pt tall, 12 pt padding, Body type.
