@@ -9,3 +9,4 @@ export { SheetHeader, type SheetAction } from './SheetHeader';
 export { Chip } from './Chip';
 export { Stepper } from './Stepper';
 export { PRTag } from './PRTag';
+export { Skeleton, Bone, CardBones } from './Skeleton';

@@ -1,4 +1,4 @@
-import { calendarDaysBetween, formatLastPerformed, getGreeting } from '@/utils/dates';
+import { calendarDaysBetween, formatLastPerformed, getGreeting, monthsBefore } from '@/utils/dates';
 
 describe('calendarDaysBetween', () => {
   it('counts calendar days, not 24-hour periods', () => {
@@ -40,5 +40,17 @@ describe('getGreeting', () => {
     expect(getGreeting(at(17))).toBe('Good evening');
     expect(getGreeting(at(0))).toBe('Good evening');
     expect(getGreeting(at(4, 59))).toBe('Good evening');
+  });
+});
+
+describe('monthsBefore', () => {
+  it('goes back whole calendar months, across a year boundary', () => {
+    expect(monthsBefore(new Date(2026, 11, 6, 14, 0), 12)).toEqual(new Date(2025, 11, 6, 14, 0));
+    expect(monthsBefore(new Date(2026, 1, 15), 3)).toEqual(new Date(2025, 10, 15));
+  });
+
+  it('rolls a month-end day over, the way Date does', () => {
+    expect(monthsBefore(new Date(2026, 2, 31), 1)).toEqual(new Date(2026, 2, 3));
+    expect(monthsBefore(new Date(2028, 1, 29), 12)).toEqual(new Date(2027, 2, 1));
   });
 });

@@ -9,8 +9,8 @@ export type InsightsData = {
   sessions: InsightSession[];
   sets: InsightSet[];
   exercises: Map<string, InsightExercise>;
-  /** Scheduled weekdays and their split, for the consistency plan line. */
-  templates: { id: string; splitId: string | null; dayOfWeek: number | null }[];
+  /** Scheduled weekdays and their split (the consistency plan line), and names (the workout filter pills). */
+  templates: { id: string; name: string; splitId: string | null; dayOfWeek: number | null }[];
   /** Top of each lift's rep range by workout: `${templateId}|${exerciseId}`. */
   repMax: Map<string, number | null>;
 };
@@ -72,7 +72,7 @@ export function useInsights() {
       }
 
       const templates = await db
-        .select({ id: workoutTemplates.id, splitId: workoutTemplates.splitId, dayOfWeek: workoutTemplates.dayOfWeek })
+        .select({ id: workoutTemplates.id, name: workoutTemplates.name, splitId: workoutTemplates.splitId, dayOfWeek: workoutTemplates.dayOfWeek })
         .from(workoutTemplates);
 
       const exerciseMap = new Map<string, InsightExercise>();

@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.25.0] - 2026-12-06
+
+### Changed
+- **Screens load into their shape.** The first load of Workout, History, Insights, Nutrition, a lift's history and a workout in progress shows grey placeholders shaped like what's coming, instead of a spinner
+- **Empty screens point you somewhere.** History and Insights offer Start a Workout, Nutrition offers Log a Meal, and a food search with no results suggests what to try
+- **Clearer forms.** The meal form labels every field, and a missing name or calories shows under that field. A missing workout name, or a rule on a new exercise's name, shows under the field instead of in a pop-up
+- **Every button reacts to a press**, including the meal and food rows, day pickers, set numbers, the Log tick and the add button
+- **Fat is teal.** The fat ring and labels change from purple to a teal that reads in both modes
+- **Insights' workout pills match your split.** Progression by body part only offers pills for the workouts in your configured split (Upper A, Upper B, Lower A, Lower B). Sessions under an old or imported name still count under All
+- **Lift charts are cleaner.** The chart covers the past 12 months and only personal records get a red dot; the odd white dot that marked your latest session is gone. Drag along the chart to read any session. The session list below still has every session
+- **Reduce Motion is respected everywhere.** Buttons dim instead of springing, the logged-set tick fades instead of zooming, and loading placeholders stay still
+
+### Fixed
+- **Back works on a lift opened from Insights.** Picking a lift in a body part's list now opens it once the list has closed, so the back button responds instead of needing a swipe
+
 ## [1.24.0] - 2026-12-06
 
 ### Changed

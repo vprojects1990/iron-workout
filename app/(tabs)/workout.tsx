@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useMemo } from 'react';
-import { StyleSheet, ScrollView, Pressable, ActivityIndicator, Alert, View as RNView } from 'react-native';
+import { StyleSheet, ScrollView, Pressable, Alert, View as RNView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, View, useColors } from '@/components/Themed';
 import { useWorkoutSplits, useWorkoutMutations, TemplateWithDetails } from '@/hooks/useWorkoutTemplates';
@@ -7,7 +7,7 @@ import { useWorkoutDashboard } from '@/hooks/useWorkoutDashboard';
 import { useActiveWorkoutContext } from '@/contexts/ActiveWorkoutContext';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Button, SwipeableRow } from '@/components/ui';
+import { Button, SwipeableRow, Skeleton, Bone, CardBones } from '@/components/ui';
 import { TodayCard, TodayState, WeekStrip, deriveTodayState, liftsMatchHero, EmptyWorkoutRow } from '@/components/dashboard';
 import { useNextSessionProgress } from '@/hooks/useNextSessionProgress';
 import { useSettings } from '@/hooks/useSettings';
@@ -82,7 +82,7 @@ export function TemplateGroup({
     <View style={styles.group}>
       <RNView style={styles.groupHeader}>
         <Pressable
-          style={styles.groupTitle}
+          style={({ pressed }) => [styles.groupTitle, pressed && { opacity: 0.7 }]}
           onPress={() => {
             haptics.selection();
             setExpanded(e => !e);
@@ -114,7 +114,7 @@ export function TemplateGroup({
             haptics.selection();
             setExpanded(e => !e);
           }}
-          style={styles.iconButton}
+          style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.5 }]}
           accessibilityRole="button"
           accessibilityLabel={expanded ? `Collapse ${title}` : `Expand ${title}`}
         >
@@ -202,8 +202,15 @@ export default function WorkoutScreen() {
 
   if (!hasLoadedRef.current) {
     return (
-      <View style={[styles.centered, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" color={colors.textSecondary} />
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        {/* Shaped like the screen: greeting, week, hero, empty-workout row, splits */}
+        <Skeleton style={[styles.content, { paddingTop: insets.top + Spacing.sm }]}>
+          <Bone width="62%" height={34} radius={Radius.small} />
+          <Bone height={22} />
+          <CardBones header rows={3} />
+          <Bone height={56} radius={Radius.large} />
+          <CardBones rows={3} />
+        </Skeleton>
       </View>
     );
   }
@@ -295,7 +302,7 @@ export default function WorkoutScreen() {
             haptics.tap();
             router.push('/settings');
           }}
-          style={styles.iconButton}
+          style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.5 }]}
           accessibilityRole="button"
           accessibilityLabel="Settings"
         >

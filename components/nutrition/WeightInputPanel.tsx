@@ -27,7 +27,7 @@ export function WeightInputPanel({ food, onUse, onBack }: WeightInputPanelProps)
 
   return (
     <View style={styles.container}>
-      <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to results">
+      <Pressable style={({ pressed }) => [pressed && { opacity: 0.5 }]} onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to results">
         <Text style={[styles.backText, { color: colors.tint }]}>Back to results</Text>
       </Pressable>
 
@@ -53,15 +53,16 @@ export function WeightInputPanel({ food, onUse, onBack }: WeightInputPanelProps)
         <MacroPreviewRow label="Calories" value={`${macros.calories}`} color={colors.text} />
         <MacroPreviewRow label="Protein" value={`${macros.protein}g`} color={colors.systemBlue} />
         <MacroPreviewRow label="Carbs" value={`${macros.carbs}g`} color={colors.systemOrange} />
-        <MacroPreviewRow label="Fat" value={`${macros.fat}g`} color={colors.systemPurple} />
+        <MacroPreviewRow label="Fat" value={`${macros.fat}g`} color={colors.macroFat} />
       </View>
 
       <Pressable
         onPress={handleUse}
         disabled={weight <= 0}
-        style={[
+        style={({ pressed }) => [
           styles.useButton,
           { backgroundColor: weight > 0 ? colors.buttonPrimary : colors.buttonDisabled },
+          pressed && { opacity: 0.7 },
         ]}
         accessibilityRole="button"
       >
@@ -133,6 +134,7 @@ const styles = StyleSheet.create({
   },
   previewValue: {
     ...Typography.headline,
+    fontVariant: ['tabular-nums'],
   },
   useButton: {
     alignItems: 'center',

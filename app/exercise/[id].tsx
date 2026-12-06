@@ -1,13 +1,14 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, ScrollView, View as RNView, ActivityIndicator, AccessibilityInfo } from 'react-native';
+import { StyleSheet, ScrollView, View as RNView, AccessibilityInfo } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { Text, useColors } from '@/components/Themed';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { PRTag } from '@/components/ui/PRTag';
+import { Skeleton, Bone, CardBones } from '@/components/ui/Skeleton';
 import { LineChart, type SelectSource } from '@/components/charts/LineChart';
 import { useExerciseHistory } from '@/hooks/useExerciseHistory';
 import { useSettings, convertWeight, type WeightUnit } from '@/hooks/useSettings';
-import { formatSets } from '@/utils/exerciseHistory';
+import { formatSets, chartWindow } from '@/utils/exerciseHistory';
 import { roundHalf } from '@/utils/records';
 import { haptics } from '@/utils/haptics';
 import { Typography, TextStyles, FontFamilies } from '@/constants/Typography';
@@ -15,6 +16,8 @@ import { Spacing, Radius } from '@/constants/Spacing';
 
 type Metric = 'e1rm' | 'heaviest';
 
+/** The chart shows this many months back; the session list keeps everything. */
+const CHART_MONTHS = 12;
 const fmt = (n: number) => (Number.isInteger(n) ? `${n}` : n.toFixed(1));
 const shortDate = (d: Date) => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 const longDate = (d: Date) => d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
@@ -31,20 +34,29 @@ export default function ExerciseHistoryScreen() {
 
   const toDisplay = (kg: number) => convertWeight(kg, unit);
 
-  // Sessions that can be charted for the chosen metric (bodyweight-only sessions have no value)
-  const points = useMemo(
+  // Sessions that can be charted for the chosen metric (bodyweight-only sessions have no value),
+  // from the past CHART_MONTHS months only, so the trend stays readable. PRs are still judged on
+  // all time, and the session list below keeps every session. The window is worked out again
+  // whenever the history reloads (each time the screen comes into focus).
+  const charted = useMemo(
     () =>
       sessions
         .map(s => ({ s, value: metric === 'e1rm' ? s.bestE1rm : s.heaviest > 0 ? s.heaviest : null }))
-        .filter((p): p is { s: (typeof sessions)[number]; value: number } => p.value != null)
-        .map(({ s, value }) => ({
-          value: roundHalf(convertWeight(value, unit)),
-          label: shortDate(s.completedAt),
-          highlight: s.isPR,
-          session: s,
-        })),
-    [sessions, metric, unit]
+        .filter((p): p is { s: (typeof sessions)[number]; value: number } => p.value != null),
+    [sessions, metric]
   );
+  const { points, hasOlder } = useMemo(() => {
+    const { inWindow, hasOlder: older } = chartWindow(charted, new Date(), CHART_MONTHS);
+    return {
+      hasOlder: older,
+      points: inWindow.map(({ s, value }) => ({
+        value: roundHalf(convertWeight(value, unit)),
+        label: shortDate(s.completedAt),
+        highlight: s.isPR,
+        session: s,
+      })),
+    };
+  }, [charted, unit]);
 
   // The session the readout shows: picked on the chart, else the latest. Kept by session id, so
   // reloading the same data keeps the pick; changing metric starts over.
@@ -131,7 +143,7 @@ export default function ExerciseHistoryScreen() {
   const metricName = metric === 'e1rm' ? 'Estimated 1RM' : 'Heaviest set';
   const summary =
     points.length > 1
-      ? `${metricName}, ${fmt(points[0].value)} to ${fmt(points[points.length - 1].value)} ${unit} over ${points.length} sessions, best ${fmt(
+      ? `${metricName}, past ${CHART_MONTHS} months, ${fmt(points[0].value)} to ${fmt(points[points.length - 1].value)} ${unit} over ${points.length} sessions, best in that time ${fmt(
           Math.max(...points.map(p => p.value))
         )}`
       : metricName;
@@ -154,7 +166,12 @@ export default function ExerciseHistoryScreen() {
         contentInsetAdjustmentBehavior="automatic"
       >
         {loading ? (
-          <ActivityIndicator style={styles.loading} color={colors.textSecondary} />
+          // Shaped like the metric picker, chart, stats and sessions
+          <Skeleton>
+            <Bone height={32} radius={Radius.medium} />
+            <Bone height={220} radius={Radius.large} />
+            <CardBones rows={3} />
+          </Skeleton>
         ) : error ? (
           <Text style={[styles.message, { color: colors.textSecondary }]}>Couldn’t load this exercise’s history.</Text>
         ) : !exercise ? (
@@ -210,17 +227,28 @@ export default function ExerciseHistoryScreen() {
                 />
               ) : (
                 <Text style={[styles.message, { color: colors.textSecondary }]}>
-                  {points.length === 1
+                  {points.length === 0 && hasOlder
+                    ? `No sessions in the past ${CHART_MONTHS} months. Older ones are listed below.`
+                    : points.length === 1 && hasOlder
+                    ? `Only one session in the past ${CHART_MONTHS} months. Older ones are listed below.`
+                    : points.length === 1
                     ? 'Log another session to see a trend.'
                     : metric === 'e1rm'
                       ? 'No sets of 12 reps or fewer with weight yet.'
                       : 'No weighted sets yet.'}
                 </Text>
               )}
-              {points.some(p => p.highlight) ? (
-                <RNView style={styles.legend}>
-                  <RNView style={[styles.legendDot, { backgroundColor: colors.prBadge }]} />
-                  <Text style={[styles.legendText, { color: colors.textSecondary }]}>Personal record</Text>
+              {points.length > 1 ? (
+                <RNView style={styles.legend} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                  {points.some(p => p.highlight) ? (
+                    <>
+                      <RNView style={[styles.legendDot, { backgroundColor: colors.prBadge }]} />
+                      <Text style={[styles.legendText, { color: colors.textSecondary }]}>Personal record</Text>
+                    </>
+                  ) : null}
+                  <Text style={[styles.legendText, styles.legendRange, { color: colors.textTertiary }]}>
+                    Past {CHART_MONTHS} months
+                  </Text>
                 </RNView>
               ) : null}
             </RNView>
@@ -238,9 +266,6 @@ const styles = StyleSheet.create({
     padding: Spacing.lg,
     paddingBottom: Spacing.xxxl,
     gap: Spacing.lg,
-  },
-  loading: {
-    marginTop: Spacing.section,
   },
   empty: {
     alignItems: 'center',
@@ -285,6 +310,9 @@ const styles = StyleSheet.create({
   },
   legend: {
     flexDirection: 'row',
+    // Wraps at large text sizes instead of running past the card edge
+    flexWrap: 'wrap',
+    rowGap: Spacing.xxs,
     alignItems: 'center',
     gap: Spacing.xs,
     marginTop: Spacing.xs,
@@ -293,6 +321,10 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
+  },
+  // Pushed to the right end of the legend row
+  legendRange: {
+    marginLeft: 'auto',
   },
   legendText: {
     ...Typography.caption1,

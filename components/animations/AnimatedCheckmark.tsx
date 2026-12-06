@@ -28,7 +28,7 @@ export function AnimatedCheckmark({
   delay = 0,
 }: AnimatedCheckmarkProps) {
   const colors = useColors();
-  const checkColor = color || '#FFFFFF';
+  const checkColor = color || colors.textOnFill;
   const bgColor = backgroundColor || colors.success;
 
   const scale = useSharedValue(0);

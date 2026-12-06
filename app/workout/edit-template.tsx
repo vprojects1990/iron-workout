@@ -125,7 +125,7 @@ export default function EditTemplateScreen() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.back();
     } catch (error) {
-      Alert.alert('Error', 'Failed to save changes. Please try again.');
+      Alert.alert('Couldn’t save your changes', 'Please try again.');
       logError('save-template', error);
     } finally {
       setSaving(false);
@@ -199,7 +199,7 @@ export default function EditTemplateScreen() {
                 <View style={styles.exerciseActions}>
                   <Pressable
                     onPress={() => handleMoveUp(index)}
-                    style={[styles.actionButton, index === 0 && styles.actionDisabled]}
+                    style={({ pressed }) => [styles.actionButton, index === 0 && styles.actionDisabled, pressed && { opacity: 0.5 }]}
                     disabled={index === 0}
                     accessibilityRole="button"
                     accessibilityLabel={`Move ${exercise.name} up`}
@@ -212,7 +212,7 @@ export default function EditTemplateScreen() {
                   </Pressable>
                   <Pressable
                     onPress={() => handleMoveDown(index)}
-                    style={[styles.actionButton, index === editedExercises.length - 1 && styles.actionDisabled]}
+                    style={({ pressed }) => [styles.actionButton, index === editedExercises.length - 1 && styles.actionDisabled, pressed && { opacity: 0.5 }]}
                     disabled={index === editedExercises.length - 1}
                     accessibilityRole="button"
                     accessibilityLabel={`Move ${exercise.name} down`}
@@ -225,7 +225,7 @@ export default function EditTemplateScreen() {
                   </Pressable>
                   <Pressable
                     onPress={() => handleRemoveExercise(index)}
-                    style={styles.actionButton}
+                    style={({ pressed }) => [styles.actionButton, pressed && { opacity: 0.5 }]}
                     accessibilityRole="button"
                     accessibilityLabel={`Remove ${exercise.name}`}
                   >
@@ -238,7 +238,7 @@ export default function EditTemplateScreen() {
         )}
 
         <Pressable
-          style={[styles.addButton, { backgroundColor: colors.primary + '15' }]}
+          style={({ pressed }) => [styles.addButton, { backgroundColor: colors.primary + '15' }, pressed && { opacity: 0.7 }]}
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             setShowPicker(true);

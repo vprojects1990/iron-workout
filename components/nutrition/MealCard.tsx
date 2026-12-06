@@ -18,7 +18,7 @@ export function MealCard({ meal, onPress }: MealCardProps) {
     <Pressable
       testID="meal-card"
       onPress={onPress}
-      style={[styles.container, { backgroundColor: colors.card }]}
+      style={({ pressed }) => [styles.container, { backgroundColor: colors.card }, pressed && { backgroundColor: colors.fillPrimary }]}
     >
       {meal.photoFilename && (
         <Image
@@ -35,7 +35,7 @@ export function MealCard({ meal, onPress }: MealCardProps) {
           <Text style={[styles.macroPill, { color: colors.text }]}>{meal.calories} kcal</Text>
           <Text style={[styles.macroPill, { color: colors.systemBlue }]}>{Math.round(meal.protein)}g P</Text>
           <Text style={[styles.macroPill, { color: colors.systemOrange }]}>{Math.round(meal.carbs)}g C</Text>
-          <Text style={[styles.macroPill, { color: colors.systemPurple }]}>{Math.round(meal.fat)}g F</Text>
+          <Text style={[styles.macroPill, { color: colors.macroFat }]}>{Math.round(meal.fat)}g F</Text>
         </View>
       </View>
     </Pressable>
@@ -69,5 +69,6 @@ const styles = StyleSheet.create({
   macroPill: {
     ...Typography.caption1,
     fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   },
 });

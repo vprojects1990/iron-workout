@@ -82,3 +82,10 @@ export function getGreeting(date: Date): 'Good morning' | 'Good afternoon' | 'Go
   if (hour >= 12 && hour < 17) return 'Good afternoon';
   return 'Good evening';
 }
+
+/** The same moment `months` calendar months earlier (31 Mar less 1 month → 3 Mar, as Date does). */
+export function monthsBefore(date: Date, months: number): Date {
+  const d = new Date(date);
+  d.setMonth(d.getMonth() - months);
+  return d;
+}

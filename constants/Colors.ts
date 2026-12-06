@@ -17,6 +17,15 @@ const BrandColors = {
 const Fills = {
   primary: '#C0283F', // white text 5.8:1
   destructive: '#CC2B2B', // white text 5.3:1
+  // White text and icons on the two fills above only (5.3:1 or better), the same in both modes
+  onFill: '#FFFFFF',
+  // Navy ink for text on light fills where white fails: Done Mint, amber, teal (about 9:1 on mint)
+  onLightFill: '#1A1A2E',
+};
+
+// Macro data colours that aren't system colours. Fat is teal, never purple, and passes 4.5:1 as text
+const MacroColors = {
+  fat: { light: '#0A7C8C', dark: '#40C8E0' },
 };
 
 // iOS System Colors (kept for compatibility)
@@ -27,9 +36,7 @@ const SystemColors = {
   orange: { light: '#FF9500', dark: '#FF9F0A' },
   yellow: { light: '#FFCC00', dark: '#FFD60A' },
   teal: { light: '#5AC8FA', dark: '#64D2FF' },
-  purple: { light: '#AF52DE', dark: '#BF5AF2' },
   pink: { light: '#FF2D55', dark: '#FF375F' },
-  indigo: { light: '#5856D6', dark: '#5E5CE6' },
 };
 
 // Grayscale colors - refined for the new palette
@@ -79,9 +86,7 @@ const Colors = {
     systemOrange: SystemColors.orange.light,
     systemYellow: SystemColors.yellow.light,
     systemTeal: SystemColors.teal.light,
-    systemPurple: SystemColors.purple.light,
     systemPink: SystemColors.pink.light,
-    systemIndigo: SystemColors.indigo.light,
 
     // Grays
     systemGray: Grays.gray.light,
@@ -103,6 +108,9 @@ const Colors = {
     // Button states
     buttonPrimary: Fills.primary,
     buttonDestructive: Fills.destructive,
+    textOnFill: Fills.onFill,
+    textOnLightFill: Fills.onLightFill,
+    macroFat: MacroColors.fat.light,
     buttonPrimaryText: '#FFFFFF',
     buttonSecondary: '#F2F2F7',
     buttonSecondaryText: '#1A1A2E',
@@ -130,14 +138,6 @@ const Colors = {
     completedSet: BrandColors.success.light,
     pendingSet: '#E5E5EA',
     restTimer: BrandColors.accent.light,
-
-    // Muscle group colors (for visual variety)
-    muscleChest: '#E94560',
-    muscleBack: '#5856D6',
-    muscleLegs: '#06D6A0',
-    muscleShoulders: '#FF9500',
-    muscleArms: '#5AC8FA',
-    muscleCore: '#AF52DE',
   },
   dark: {
     // Base colors
@@ -175,9 +175,7 @@ const Colors = {
     systemOrange: SystemColors.orange.dark,
     systemYellow: SystemColors.yellow.dark,
     systemTeal: SystemColors.teal.dark,
-    systemPurple: SystemColors.purple.dark,
     systemPink: SystemColors.pink.dark,
-    systemIndigo: SystemColors.indigo.dark,
 
     // Grays
     systemGray: Grays.gray.dark,
@@ -199,6 +197,9 @@ const Colors = {
     // Button states
     buttonPrimary: Fills.primary,
     buttonDestructive: Fills.destructive,
+    textOnFill: Fills.onFill,
+    textOnLightFill: Fills.onLightFill,
+    macroFat: MacroColors.fat.dark,
     buttonPrimaryText: '#FFFFFF',
     buttonSecondary: '#252530',
     buttonSecondaryText: '#FFFFFF',
@@ -226,14 +227,6 @@ const Colors = {
     completedSet: BrandColors.success.dark,
     pendingSet: '#38383A',
     restTimer: BrandColors.accent.dark,
-
-    // Muscle group colors (for visual variety)
-    muscleChest: '#E94560',
-    muscleBack: '#5E5CE6',
-    muscleLegs: '#06D6A0',
-    muscleShoulders: '#FF9F0A',
-    muscleArms: '#64D2FF',
-    muscleCore: '#BF5AF2',
   },
 };
 

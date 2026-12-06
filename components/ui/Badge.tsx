@@ -32,7 +32,7 @@ export function Badge({
             backgroundColor: colors.buttonPrimary,
           },
           text: {
-            color: '#FFFFFF',
+            color: colors.textOnFill,
           },
         };
       case 'success':
@@ -41,7 +41,7 @@ export function Badge({
             backgroundColor: colors.success,
           },
           text: {
-            color: '#FFFFFF',
+            color: colors.textOnLightFill,
           },
         };
       case 'warning':
@@ -50,16 +50,17 @@ export function Badge({
             backgroundColor: colors.warning,
           },
           text: {
-            color: '#FFFFFF',
+            color: colors.textOnLightFill,
           },
         };
       case 'error':
         return {
           container: {
-            backgroundColor: colors.error,
+            // The destructive fill keeps white text at 5.3:1 in both modes; the error red doesn't
+            backgroundColor: colors.buttonDestructive,
           },
           text: {
-            color: '#FFFFFF',
+            color: colors.textOnFill,
           },
         };
       case 'info':
@@ -68,7 +69,7 @@ export function Badge({
             backgroundColor: colors.systemTeal,
           },
           text: {
-            color: '#FFFFFF',
+            color: colors.textOnLightFill,
           },
         };
       case 'default':

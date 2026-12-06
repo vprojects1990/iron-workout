@@ -30,7 +30,8 @@ interface ConfettiProps {
   duration?: number;
 }
 
-const DEFAULT_COLORS = ['#E94560', '#06D6A0', '#FFD60A', '#5E5CE6', '#FF9F0A'];
+// Brand celebration colours: Effort Coral, Done Mint, yellow and orange (no purple)
+const DEFAULT_COLORS = ['#E94560', '#06D6A0', '#FFD60A', '#FF9F0A'];
 
 function ConfettiPieceComponent({ piece, duration }: { piece: ConfettiPiece; duration: number }) {
   const translateY = useSharedValue(-50);

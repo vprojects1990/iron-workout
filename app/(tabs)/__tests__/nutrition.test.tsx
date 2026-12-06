@@ -26,7 +26,8 @@ const mockColors = {
   systemBlue: '#007AFF',
   systemGreen: '#34C759',
   systemOrange: '#FF9500',
-  systemPurple: '#AF52DE',
+  macroFat: '#0A7C8C',
+  textOnFill: '#FFFFFF',
   systemGray: '#8E8E93',
   systemGray4: '#D1D1D6',
 };
@@ -69,14 +70,15 @@ jest.mock('@/utils/mealImage', () => ({
   deleteMealPhoto: jest.fn(),
 }));
 
+const mockMealState: { loading: boolean; error: Error | null } = { loading: false, error: null };
 jest.mock('@/hooks/useMealTracking', () => ({
   useMealTracking: () => ({
     meals: [],
     targets: { id: 'default', calories: 2000, protein: 150, carbs: 250, fat: 65, updatedAt: new Date() },
     totals: { calories: 0, protein: 0, carbs: 0, fat: 0 },
     weekSummary: [],
-    loading: false,
-    error: null,
+    loading: mockMealState.loading,
+    error: mockMealState.error,
     addMeal: jest.fn(),
     updateMeal: jest.fn(),
     deleteMeal: jest.fn(),
@@ -96,6 +98,33 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 
 describe('NutritionScreen', () => {
+  afterEach(() => {
+    mockMealState.loading = false;
+    mockMealState.error = null;
+  });
+
+  it('shows placeholders on the first load, then the meals (never "No meals" while loading)', () => {
+    mockMealState.loading = true;
+    const utils = render(<NutritionScreen />);
+    expect(utils.getByLabelText('Loading')).toBeTruthy();
+    expect(utils.queryByText('No meals logged')).toBeNull();
+    mockMealState.loading = false;
+    utils.rerender(<NutritionScreen />);
+    expect(utils.queryByLabelText('Loading')).toBeNull();
+    expect(utils.getByText('No meals logged')).toBeTruthy();
+  });
+
+  it('says the meals couldn’t load, rather than that there are none', () => {
+    mockMealState.error = new Error('db');
+    const utils = render(<NutritionScreen />);
+    expect(utils.getByText('Couldn’t load your meals')).toBeTruthy();
+    expect(utils.queryByText('No meals logged')).toBeNull();
+  });
+
+  it('offers Log a Meal in the empty state for today', () => {
+    expect(render(<NutritionScreen />).getByText('Log a Meal')).toBeTruthy();
+  });
+
   it('renders without crashing', () => {
     const { getByText } = render(<NutritionScreen />);
     expect(getByText('Nutrition')).toBeTruthy();
@@ -124,9 +153,9 @@ describe('NutritionScreen', () => {
   });
 
   it('opens meal form when FAB is pressed', () => {
-    const { getByTestId, getByPlaceholderText } = render(<NutritionScreen />);
+    const { getByTestId, getByLabelText } = render(<NutritionScreen />);
     fireEvent.press(getByTestId('fab-add-meal'));
-    expect(getByPlaceholderText('Meal name')).toBeTruthy();
+    expect(getByLabelText('Meal name')).toBeTruthy();
   });
 
   it('renders settings gear icon', () => {

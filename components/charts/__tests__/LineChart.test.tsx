@@ -24,7 +24,8 @@ jest.mock('react-native-gesture-handler', () => {
 
 jest.mock('@/components/Themed', () => {
   const { Text } = require('react-native');
-  return { Text, useColors: () => new Proxy({}, { get: () => '#000000' }) };
+  // Each colour is its token name, so a test can tell the dots apart
+  return { Text, useColors: () => new Proxy({}, { get: (_: unknown, key: string) => String(key) }) };
 });
 
 const hidden = { includeHiddenElements: true };
@@ -62,6 +63,15 @@ describe('LineChart', () => {
     // Axis labels are hidden from VoiceOver (the summary covers them)
     expect(getByText('3 Nov', hidden)).toBeTruthy();
     expect(getByText('17 Nov', hidden)).toBeTruthy();
+  });
+
+  it('dots personal records only, even with hundreds of sessions', () => {
+    const { Circle } = jest.requireActual('react-native-svg');
+    const many = Array.from({ length: 300 }, (_, i) => ({ value: 60 + (i % 10), label: `${i}`, highlight: i === 150 || i === 280 }));
+    const utils = render(<LineChart points={many} formatValue={n => `${n}`} accessibilityLabel="chart" />);
+    fireEvent(utils.getByTestId('line-chart-plot', hidden), 'layout', { nativeEvent: { layout: { width: 300, height: 160 } } });
+    const fills = utils.UNSAFE_getAllByType(Circle).map((c: { props: { fill: string } }) => c.props.fill);
+    expect(fills).toEqual(['prBadge', 'prBadge']);
   });
 
   it('renders with one point or none without crashing', () => {

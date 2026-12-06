@@ -372,7 +372,7 @@ export default function EditSplitScreen() {
                   {day.id ? (
                     <Pressable
                       onPress={() => openDay(day)}
-                      style={styles.chevron}
+                      style={({ pressed }) => [styles.chevron, pressed && { opacity: 0.5 }]}
                       accessibilityRole="button"
                       accessibilityLabel={`Edit exercises for ${dayLabel(day)}`}
                     >

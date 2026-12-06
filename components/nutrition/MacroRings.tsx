@@ -80,7 +80,7 @@ export function MacroRings({ totals, targets }: MacroRingsProps) {
     { key: 'calories', label: 'Calories', color: colors.text, unit: 'kcal' },
     { key: 'protein', label: 'Protein', color: colors.systemBlue, unit: 'g' },
     { key: 'carbs', label: 'Carbs', color: colors.systemOrange, unit: 'g' },
-    { key: 'fat', label: 'Fat', color: colors.systemPurple, unit: 'g' },
+    { key: 'fat', label: 'Fat', color: colors.macroFat, unit: 'g' },
   ];
 
   return (

@@ -50,7 +50,8 @@ export function chartRange(values: readonly number[]): { min: number; max: numbe
 }
 
 /**
- * A small line chart: a neutral ink line, PR points in the effort colour, three y labels and
+ * A small line chart: a neutral ink line, dots on PR sessions only (in the effort colour), three
+ * y labels and
  * the first and last x labels. Flat (no fill, no shadow), per DESIGN.md. With `onSelect`, a touch
  * or horizontal drag picks the nearest point (vertical swipes still scroll the page).
  */
@@ -73,7 +74,7 @@ export function LineChart({
   const y = (v: number) => PAD_Y + plotH - ((v - min) / (max - min)) * plotH;
   const mid = (min + max) / 2;
 
-  // The line, grid and PR dots only change with the data, not with the selection: a drag over
+  // The line, grid and dots only change with the data, not with the selection: a drag over
   // hundreds of sessions redraws just the guide line and the selected dot
   const staticLayer = useMemo(
     () => {
@@ -87,17 +88,10 @@ export function LineChart({
           {points.length > 1 ? (
             <Path d={path} stroke={colors.textSecondary} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
           ) : null}
+          {/* Only personal records get a dot: the line alone shows the trend */}
           {points.map((p, i) =>
-            p.highlight || i === points.length - 1 ? (
-              <Circle
-                key={i}
-                cx={x(i)}
-                cy={y(p.value)}
-                r={p.highlight ? DOT + 1 : DOT}
-                fill={p.highlight ? colors.prBadge : colors.text}
-                stroke={colors.card}
-                strokeWidth={1.5}
-              />
+            p.highlight ? (
+              <Circle key={i} cx={x(i)} cy={y(p.value)} r={DOT + 1} fill={colors.prBadge} stroke={colors.card} strokeWidth={1.5} />
             ) : null
           )}
         </>

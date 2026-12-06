@@ -79,7 +79,6 @@ iron-workout/
 │   ├── Colors.ts                # Color palette (light/dark)
 │   ├── Typography.ts            # Font styles
 │   ├── Spacing.ts               # Spacing scale
-│   ├── Shadows.ts               # Shadow definitions
 │   └── Labels.ts                # EQUIPMENT_LABELS lookup map
 ├── types/                        # Shared TypeScript types
 │   ├── index.ts                 # Barrel export for all types

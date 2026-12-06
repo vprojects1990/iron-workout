@@ -3,6 +3,8 @@ import {
   useAnimatedStyle,
   withSpring,
   withSequence,
+  withTiming,
+  useReducedMotion,
 } from 'react-native-reanimated';
 
 interface PressScaleOptions {
@@ -35,16 +37,28 @@ export function usePressScale(options: PressScaleOptions = {}) {
   } = options;
 
   const scale = useSharedValue(1);
+  const opacity = useSharedValue(1);
+  // Reduce Motion: no scaling or overshoot, a quick dim instead, so the press still shows
+  const reduceMotion = useReducedMotion();
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
+    opacity: opacity.value,
   }));
 
   const handlePressIn = () => {
+    if (reduceMotion) {
+      opacity.value = withTiming(0.7, { duration: 80 });
+      return;
+    }
     scale.value = withSpring(pressedScale, pressInConfig);
   };
 
   const handlePressOut = () => {
+    if (reduceMotion) {
+      opacity.value = withTiming(1, { duration: 120 });
+      return;
+    }
     if (bounce) {
       scale.value = withSequence(
         withSpring(overshootScale, bounceConfig),

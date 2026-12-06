@@ -8,6 +8,7 @@ import {
   Platform,
   Keyboard,
   Alert,
+  AccessibilityInfo,
   View as RNView,
   ScrollView,
   useWindowDimensions,
@@ -99,6 +100,7 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
   const [muscleFilter, setMuscleFilter] = useState<string | null>(null);
   const [mode, setMode] = useState<'browse' | 'create'>('browse');
   const [name, setName] = useState('');
+  const [nameError, setNameError] = useState<string | null>(null);
   const [primaryMuscle, setPrimaryMuscle] = useState<string | null>(null);
   const [equipment, setEquipment] = useState<string | null>(null);
   const nameRef = useRef<TextInput>(null);
@@ -117,6 +119,7 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
     setMuscleFilter(null);
     setMode('browse');
     setName('');
+    setNameError(null);
     setPrimaryMuscle(null);
     setEquipment(null);
     creatingRef.current = false;
@@ -296,7 +299,10 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
     } catch (e) {
       creatingRef.current = false;
       if (e instanceof CustomExerciseError) {
-        Alert.alert('Can’t create this exercise', e.message);
+        // A rule on the name: say it under the name field
+        setNameError(e.message);
+        AccessibilityInfo.announceForAccessibility(e.message);
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       } else {
         logError('create-exercise', e);
         Alert.alert('Couldn’t save the exercise', 'Please try again.');
@@ -461,7 +467,11 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
                   primaryMuscle={primaryMuscle}
                   equipment={equipment}
                   notice={notice}
-                  onChangeName={setName}
+                  onChangeName={n => {
+                    setName(n);
+                    setNameError(null);
+                  }}
+                  nameError={nameError}
                   onChangeMuscle={setPrimaryMuscle}
                   onChangeEquipment={setEquipment}
                   onUseExisting={handleUseExisting}

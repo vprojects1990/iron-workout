@@ -45,13 +45,26 @@ describe('MealForm', () => {
 
   beforeEach(() => jest.clearAllMocks());
 
-  it('renders all input fields', () => {
-    const { getByPlaceholderText } = render(<MealForm {...defaultProps} />);
-    expect(getByPlaceholderText('Meal name')).toBeTruthy();
-    expect(getByPlaceholderText('Calories')).toBeTruthy();
-    expect(getByPlaceholderText('Protein (g)')).toBeTruthy();
-    expect(getByPlaceholderText('Carbs (g)')).toBeTruthy();
-    expect(getByPlaceholderText('Fat (g)')).toBeTruthy();
+  it('labels every input above it', () => {
+    const { getByText, getByLabelText } = render(<MealForm {...defaultProps} />);
+    // Shown on screen; hidden from VoiceOver because each input already says it
+    for (const label of ['Meal name', 'Calories', 'Protein', 'Carbs', 'Fat']) expect(getByText(label, { includeHiddenElements: true })).toBeTruthy();
+    expect(getByLabelText('Meal name')).toBeTruthy();
+    expect(getByLabelText('Calories')).toBeTruthy();
+    expect(getByLabelText('Protein in grams')).toBeTruthy();
+    expect(getByLabelText('Carbs in grams')).toBeTruthy();
+    expect(getByLabelText('Fat in grams')).toBeTruthy();
+  });
+
+  it('shows a missing name under the name field, and a missing calories under calories', () => {
+    const utils = render(<MealForm {...defaultProps} />);
+    fireEvent.press(utils.getByText('Save Meal'));
+    expect(utils.getByText('Give the meal a name')).toBeTruthy();
+    expect(mockOnSubmit).not.toHaveBeenCalled();
+    fireEvent.changeText(utils.getByLabelText('Meal name'), 'Oats');
+    expect(utils.queryByText('Give the meal a name')).toBeNull();
+    fireEvent.press(utils.getByText('Save Meal'));
+    expect(utils.getByText('Enter the calories')).toBeTruthy();
   });
 
   it('renders save and cancel buttons', () => {

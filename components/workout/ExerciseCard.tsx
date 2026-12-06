@@ -88,7 +88,7 @@ export function ExerciseCard({
         </View>
         <Pressable
           onPress={onOpenMenu}
-          style={styles.menuButton}
+          style={({ pressed }) => [styles.menuButton, pressed && { opacity: 0.5 }]}
           accessibilityRole="button"
           accessibilityLabel={`${exercise.name} options`}
         >
@@ -159,7 +159,7 @@ export function ExerciseCard({
       <View style={styles.footer}>
         <Pressable
           onPress={onAddSet}
-          style={styles.footerButton}
+          style={({ pressed }) => [styles.footerButton, pressed && { opacity: 0.5 }]}
           accessibilityRole="button"
           accessibilityLabel={`Add set to ${exercise.name}`}
         >
@@ -172,7 +172,7 @@ export function ExerciseCard({
               haptics.selection();
               onRemoveSet(lastSet.setNumber);
             }}
-            style={styles.footerButton}
+            style={({ pressed }) => [styles.footerButton, pressed && { opacity: 0.5 }]}
             accessibilityRole="button"
             accessibilityLabel={`Remove set ${lastSet.setNumber} from ${exercise.name}`}
           >

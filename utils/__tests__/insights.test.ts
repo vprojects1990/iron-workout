@@ -4,6 +4,7 @@ import {
   formatRest,
   formatTonnage,
   groupByWorkoutDay,
+  splitDayOptions,
   inRange,
   MAX_WEEKS,
   MAX_WORKOUT_DAYS,
@@ -58,6 +59,45 @@ describe('ranges', () => {
     const corrupt = session('bad', 'Upper', new Date(NaN));
     expect(rangeStart('all', NOW, [corrupt, session('a', 'Upper', day(5, 3))])).toEqual(new Date(2026, 5, 1));
     expect(rangeStart('all', NOW, [])).toEqual(new Date(2026, 10, 30));
+  });
+});
+
+describe('splitDayOptions', () => {
+  it('gives pills only to the workouts in the configured split, not old or imported names', () => {
+    const templates = [
+      { name: 'Monday - Upper A', splitId: 's1' },
+      { name: 'Tuesday - Lower A', splitId: 's1' },
+      { name: 'Thursday - Upper B', splitId: 's1' },
+      { name: 'Friday - Lower B', splitId: 's1' },
+      { name: 'Quick Arms', splitId: null },
+    ];
+    const options = splitDayOptions(
+      [
+        session('1', 'Monday - Upper A', day(10, 23)),
+        session('2', 'Tuesday - Lower A', day(10, 24)),
+        session('3', 'Thursday - Upper B', day(10, 26)),
+        session('4', 'Monday - Upper', day(10, 16)),
+        session('5', 'Afternoon Workout', day(10, 18)),
+        session('6', 'Quick Arms', day(10, 19)),
+      ],
+      templates
+    );
+    expect(options.map(o => o.label)).toEqual(['Upper A', 'Lower A', 'Upper B']);
+  });
+
+  it('labels a pill with the template’s spelling', () => {
+    const options = splitDayOptions(
+      [session('1', 'monday - upper a', day(10, 23))],
+      [{ name: 'Monday - Upper A', splitId: 's1' }]
+    );
+    expect(options).toEqual([{ key: 'upper a', label: 'Upper A' }]);
+  });
+
+  it('gives no pills without a split, or for a split day not logged in the range', () => {
+    expect(splitDayOptions([session('1', 'Quick Arms', day(10, 23))], [{ name: 'Quick Arms', splitId: null }])).toEqual([]);
+    expect(splitDayOptions([], [{ name: 'Monday - Upper A', splitId: 's1' }])).toEqual([]);
+    // A blank split day name has no key, so it never collects unnamed sessions into a pill
+    expect(splitDayOptions([session('1', '   ', day(10, 23))], [{ name: '   ', splitId: 's1' }])).toEqual([]);
   });
 });
 

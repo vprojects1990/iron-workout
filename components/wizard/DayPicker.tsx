@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Pressable, TextInput, Modal, Alert } from 'react-native';
+import { StyleSheet, Pressable, TextInput, Modal, AccessibilityInfo } from 'react-native';
 import { View, Text, useColors } from '@/components/Themed';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -8,6 +8,7 @@ import { Typography } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
 import { FULL_DAYS } from '@/constants/Labels';
 
+const NAME_ERROR = 'Enter a workout name, like Upper or Push';
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export type WorkoutDay = {
@@ -29,6 +30,7 @@ export function DayPicker({ workoutDays, onAddDay, onRemoveDay }: DayPickerProps
   const [showSuffixModal, setShowSuffixModal] = useState(false);
   const [selectedDayIndex, setSelectedDayIndex] = useState<number | null>(null);
   const [suffix, setSuffix] = useState('');
+  const [nameError, setNameError] = useState(false);
 
   const handleDayPress = (dayIndex: number) => {
     const existingDay = workoutDays.find(d => d.dayOfWeek === dayIndex);
@@ -38,6 +40,7 @@ export function DayPicker({ workoutDays, onAddDay, onRemoveDay }: DayPickerProps
     Haptics.selectionAsync();
     setSelectedDayIndex(dayIndex);
     setSuffix('');
+    setNameError(false);
     setShowSuffixModal(true);
   };
 
@@ -46,7 +49,10 @@ export function DayPicker({ workoutDays, onAddDay, onRemoveDay }: DayPickerProps
 
     const trimmedSuffix = suffix.trim();
     if (!trimmedSuffix) {
-      Alert.alert('Required', 'Please enter a workout name (e.g., "Upper", "Push")');
+      // Said under the field, where the eye already is
+      setNameError(true);
+      AccessibilityInfo.announceForAccessibility(NAME_ERROR);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       return;
     }
 
@@ -80,16 +86,19 @@ export function DayPicker({ workoutDays, onAddDay, onRemoveDay }: DayPickerProps
           return (
             <Pressable
               key={day}
-              style={[
+              style={({ pressed }) => [
                 styles.dayButton,
                 { backgroundColor: isSelected ? colors.buttonPrimary : colors.backgroundSecondary },
+                pressed && { opacity: 0.7 },
               ]}
+              accessibilityRole="button"
+              accessibilityState={{ selected: isSelected }}
               onPress={() => handleDayPress(index)}
             >
               <Text
                 style={[
                   styles.dayText,
-                  { color: isSelected ? '#fff' : colors.text },
+                  { color: isSelected ? colors.textOnFill : colors.text },
                 ]}
               >
                 {day}
@@ -114,7 +123,9 @@ export function DayPicker({ workoutDays, onAddDay, onRemoveDay }: DayPickerProps
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                   onRemoveDay(day.id);
                 }}
-                style={styles.removeButton}
+                style={({ pressed }) => [styles.removeButton, pressed && { opacity: 0.5 }]}
+                accessibilityRole="button"
+                accessibilityLabel={`Remove ${day.displayName}`}
               >
                 <Ionicons name="close-circle" size={22} color={colors.error} />
               </Pressable>
@@ -134,14 +145,28 @@ export function DayPicker({ workoutDays, onAddDay, onRemoveDay }: DayPickerProps
               Enter workout name
             </Text>
             <TextInput
-              style={[styles.suffixInput, { backgroundColor: colors.inputBackground, color: colors.text }]}
+              style={[
+                styles.suffixInput,
+                { backgroundColor: colors.inputBackground, color: colors.text },
+                nameError && { borderWidth: 1, borderColor: colors.error },
+              ]}
               value={suffix}
-              onChangeText={setSuffix}
+              onChangeText={t => {
+                setSuffix(t);
+                setNameError(false);
+              }}
+              accessibilityLabel="Workout name"
+              accessibilityHint={nameError ? NAME_ERROR : undefined}
               placeholder="e.g., Upper, Push, Legs"
               placeholderTextColor={colors.textTertiary}
               autoFocus
               onSubmitEditing={handleConfirmSuffix}
             />
+            {nameError && (
+              <Text style={[styles.fieldError, { color: colors.error }]} accessibilityLiveRegion="polite">
+                {NAME_ERROR}
+              </Text>
+            )}
             <View style={styles.modalButtons}>
               <Button
                 title="Cancel"
@@ -170,6 +195,10 @@ export function DayPicker({ workoutDays, onAddDay, onRemoveDay }: DayPickerProps
 }
 
 const styles = StyleSheet.create({
+  fieldError: {
+    ...Typography.footnote,
+    marginTop: Spacing.xs,
+  },
   container: {
     backgroundColor: 'transparent',
   },

@@ -76,13 +76,13 @@ export function MacroTargetsForm({ currentTargets, onSave, onCancel }: MacroTarg
       <View style={styles.actions}>
         <Pressable
           onPress={onCancel}
-          style={[styles.button, { backgroundColor: colors.buttonSecondary }]}
+          style={({ pressed }) => [styles.button, { backgroundColor: colors.buttonSecondary }, pressed && { opacity: 0.7 }]}
         >
           <Text style={[styles.buttonText, { color: colors.buttonSecondaryText }]}>Cancel</Text>
         </Pressable>
         <Pressable
           onPress={handleSave}
-          style={[styles.button, { backgroundColor: colors.buttonPrimary }]}
+          style={({ pressed }) => [styles.button, { backgroundColor: colors.buttonPrimary }, pressed && { opacity: 0.7 }]}
         >
           <Text style={[styles.buttonText, { color: colors.buttonPrimaryText }]}>Save Targets</Text>
         </Pressable>

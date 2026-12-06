@@ -168,7 +168,7 @@ describe('Create failures', () => {
     fireEvent.press(utils.getByRole('radio', { name: 'Cable' }));
   };
 
-  it('shows the validation message from the database re-check, without logging it', () => {
+  it('shows the validation message from the database re-check under the name, without logging it', () => {
     const { CustomExerciseError } = jest.requireMock('@/hooks/useWorkoutTemplates');
     const { logError } = jest.requireMock('@/utils/errorLog');
     mockCreate.mockImplementation(() => {
@@ -179,7 +179,8 @@ describe('Create failures', () => {
     fillValid(utils);
     fireEvent.press(utils.getByRole('button', { name: 'Create' }));
 
-    expect(alert).toHaveBeenCalledWith('Can’t create this exercise', 'You already have Cable Y Raise (Cable)');
+    expect(utils.getByText('You already have Cable Y Raise (Cable)')).toBeTruthy();
+    expect(alert).not.toHaveBeenCalled();
     expect(logError).not.toHaveBeenCalled();
     expect(utils.onSelect).not.toHaveBeenCalled();
   });
