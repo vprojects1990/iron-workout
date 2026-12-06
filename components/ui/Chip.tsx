@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet } from 'react-native';
-import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated';
+import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing, useReducedMotion } from 'react-native-reanimated';
 import { Text, useColors } from '@/components/Themed';
 import { Typography } from '@/constants/Typography';
 import { Spacing, Radius, Layout } from '@/constants/Spacing';
@@ -23,16 +23,21 @@ const PRESS = { duration: 90, easing: Easing.out(Easing.quad) };
 export function Chip({ label, selected, onPress, accessibilityHint }: ChipProps) {
   const colors = useColors();
   const scale = useSharedValue(1);
-  const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  const opacity = useSharedValue(1);
+  // Reduce Motion: dim on press instead of shrinking
+  const reduceMotion = useReducedMotion();
+  const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }], opacity: opacity.value }));
 
   return (
     <AnimatedPressable
       onPress={onPress}
       onPressIn={() => {
-        scale.value = withTiming(0.97, PRESS);
+        if (reduceMotion) opacity.value = withTiming(0.7, PRESS);
+        else scale.value = withTiming(0.97, PRESS);
       }}
       onPressOut={() => {
-        scale.value = withTiming(1, PRESS);
+        if (reduceMotion) opacity.value = withTiming(1, PRESS);
+        else scale.value = withTiming(1, PRESS);
       }}
       style={[
         styles.chip,

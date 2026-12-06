@@ -9,7 +9,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSettings, convertWeight, WeightUnit } from '@/hooks/useSettings';
 import { Ionicons } from '@expo/vector-icons';
-import { Button, SwipeableRow } from '@/components/ui';
+import { Button, SwipeableRow, Skeleton, Bone, CardBones } from '@/components/ui';
 import { Chip } from '@/components/ui/Chip';
 import { splitFilterOptions, workoutKey } from '@/utils/historyRecords';
 import { useWorkoutSplits } from '@/hooks/useWorkoutTemplates';
@@ -52,7 +52,7 @@ export function SessionCard({
   return (
     <RNView style={[styles.card, { backgroundColor: colors.card, borderColor: colors.separator }]}>
       <Pressable
-        style={styles.cardHeader}
+        style={({ pressed }) => [styles.cardHeader, pressed && { backgroundColor: colors.fillPrimary }]}
         onPress={() => {
           haptics.selection();
           onToggle();
@@ -157,6 +157,7 @@ export function SessionCard({
 
 export default function HistoryScreen() {
   const colors = useColors();
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const { history, loading, error, refetch } = useWorkoutHistory();
   const { deleteWorkoutSession } = useHistoryMutations();
@@ -261,8 +262,15 @@ export default function HistoryScreen() {
 
   if (!hasLoadedRef.current) {
     return (
-      <View style={[styles.centered, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" color={colors.textSecondary} />
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        {/* Shaped like the screen: title, filters, a week of sessions */}
+        <Skeleton style={[styles.skeleton, { paddingTop: insets.top + Spacing.sm }]}>
+          <Bone width="45%" height={34} radius={Radius.small} />
+          <Bone height={32} radius={Radius.medium} />
+          <CardBones rows={1} />
+          <CardBones rows={1} />
+          <CardBones rows={1} />
+        </Skeleton>
       </View>
     );
   }
@@ -319,7 +327,7 @@ export default function HistoryScreen() {
                     setRange(null);
                   }}
                   hitSlop={10}
-                  style={styles.rangeClear}
+                  style={({ pressed }) => [styles.rangeClear, pressed && { opacity: 0.5 }]}
                   accessibilityRole="button"
                   accessibilityLabel="Show all dates"
                 >
@@ -399,6 +407,15 @@ export default function HistoryScreen() {
                 ? 'Try a wider range, or tap the calendar to change it.'
                 : activeLabel ? 'Finish this workout and it shows up here.' : 'Finished workouts show up here, a week at a time, newest week first.'}
             </Text>
+            {/* Only when there's truly nothing yet: a narrowed view has its own way out */}
+            {!activeLabel && !(range && history.length > 0) && (
+              <Button
+                title="Start a Workout"
+                variant="secondary"
+                onPress={() => router.navigate('/(tabs)/workout')}
+                style={styles.emptyAction}
+              />
+            )}
           </RNView>
         }
       />
@@ -420,6 +437,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: Spacing.xl },
   listContent: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xxxl },
+  skeleton: { paddingHorizontal: Spacing.lg },
   title: { ...TextStyles.screenTitle, marginBottom: Spacing.sm },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   rangeButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing.sm },
@@ -479,4 +497,5 @@ const styles = StyleSheet.create({
   empty: { alignItems: 'center', paddingVertical: Spacing.section, gap: Spacing.sm },
   emptyTitle: { ...Typography.headline },
   emptyText: { ...Typography.subhead, textAlign: 'center' },
+  emptyAction: { marginTop: Spacing.md },
 });

@@ -24,13 +24,15 @@ interface CreateExerciseFormProps {
   onChangeMuscle: (muscle: string) => void;
   onChangeEquipment: (equipment: string) => void;
   onUseExisting: (exercise: ExerciseLike) => void;
+  /** Why the last create was refused (a rule on the name), shown under the name field. */
+  nameError?: string | null;
 }
 
 const MAX_LISTED = 3;
 
 /** The NAME / MUSCLE / EQUIPMENT form shown when creating your own exercise. */
 export const CreateExerciseForm = forwardRef<TextInput, CreateExerciseFormProps>(function CreateExerciseForm(
-  { name, primaryMuscle, equipment, notice, onChangeName, onChangeMuscle, onChangeEquipment, onUseExisting },
+  { name, primaryMuscle, equipment, notice, onChangeName, onChangeMuscle, onChangeEquipment, onUseExisting, nameError },
   nameRef
 ) {
   const colors = useColors();
@@ -79,6 +81,7 @@ export const CreateExerciseForm = forwardRef<TextInput, CreateExerciseFormProps>
           maxLength={MAX_EXERCISE_NAME}
           containerStyle={styles.inputContainer}
           accessibilityLabel="Exercise name"
+          error={nameError ?? undefined}
         />
         {notice?.kind === 'duplicate'
           ? useItLink(notice.match, `You already have ${notice.match.name} (${equipmentLabel(notice.match.equipment)}).`)

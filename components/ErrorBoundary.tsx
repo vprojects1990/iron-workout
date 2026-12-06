@@ -136,7 +136,7 @@ function ErrorFallback({
           ]}
           onPress={onRetry}
         >
-          <Ionicons name="refresh" size={20} color="#FFFFFF" />
+          <Ionicons name="refresh" size={20} color={Colors.light.textOnFill} />
           <Text style={styles.retryButtonText}>Try Again</Text>
         </Pressable>
       </View>
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
   },
   retryButtonText: {
     ...Typography.body,
-    color: '#FFFFFF',
+    color: Colors.light.textOnFill, // white on a fill, the same in both modes
     fontWeight: '600',
   },
 });

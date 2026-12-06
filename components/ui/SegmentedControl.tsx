@@ -50,12 +50,13 @@ export function SegmentedControl<T extends string>({
           <Pressable
             key={option.value}
             onPress={() => handleSelect(option.value)}
-            style={[
+            style={({ pressed }) => [
               styles.option,
               isSelected && [
                 styles.selectedOption,
                 { backgroundColor: colors.card },
               ],
+              pressed && { opacity: 0.7 },
             ]}
           >
             <Text
@@ -89,7 +90,8 @@ const styles = StyleSheet.create({
     borderRadius: Radius.small,
   },
   selectedOption: {
-    shadowColor: '#000',
+    // The iOS segmented thumb lift, tinted with the navy ink rather than pure black
+    shadowColor: '#1A1A2E',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
     shadowRadius: 2,

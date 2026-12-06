@@ -12,7 +12,7 @@ jest.mock('@/components/Themed', () => ({
     accent: '#E94560',
     systemBlue: '#007AFF',
     systemOrange: '#FF9500',
-    systemPurple: '#AF52DE',
+    macroFat: '#0A7C8C',
     separator: '#E5E5EA',
     fillTertiary: '#F2F2F7',
   }),
@@ -66,5 +66,10 @@ describe('MealCard', () => {
   it('does not render photo when photoFilename is null', () => {
     const { queryByTestId } = render(<MealCard meal={baseMeal} onPress={mockOnPress} />);
     expect(queryByTestId('meal-photo')).toBeNull();
+  });
+
+  it('shows fat in the teal macro colour, never purple', () => {
+    const { getByText } = render(<MealCard meal={baseMeal} onPress={mockOnPress} />);
+    expect(getByText(`${Math.round(baseMeal.fat)}g F`)).toHaveStyle({ color: '#0A7C8C' });
   });
 });

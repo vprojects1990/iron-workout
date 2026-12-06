@@ -14,6 +14,8 @@ import type { MealFormData } from '@/components/nutrition/MealForm';
 import { MacroTargetsForm } from '@/components/nutrition/MacroTargetsForm';
 import { NutritionEmptyState } from '@/components/nutrition/NutritionEmptyState';
 import { SwipeableRow } from '@/components/ui/SwipeableRow';
+import { Skeleton, CardBones } from '@/components/ui/Skeleton';
+import { Button } from '@/components/ui/Button';
 import { Typography } from '@/constants/Typography';
 import { Spacing, Radius, Layout } from '@/constants/Spacing';
 import { haptics } from '@/utils/haptics';
@@ -35,12 +37,16 @@ export default function NutritionScreen() {
     totals,
     weekSummary,
     loading,
+    error,
     addMeal,
     updateMeal,
     deleteMeal,
     updateTargets,
     refetch,
   } = useMealTracking(dateKey, weekOffset);
+  // Only the first load shows placeholders; changing day keeps the last meals until the new ones land
+  const hasLoadedRef = useRef(false);
+  if (!loading) hasLoadedRef.current = true;
 
   // Modal state
   const [mealFormVisible, setMealFormVisible] = useState(false);
@@ -123,8 +129,18 @@ export default function NutritionScreen() {
       >
         <MacroRings totals={totals} targets={defaultTargets} />
 
-        {meals.length === 0 ? (
-          <NutritionEmptyState />
+        {!hasLoadedRef.current ? (
+          <Skeleton>
+            <CardBones rows={2} />
+          </Skeleton>
+        ) : error && meals.length === 0 ? (
+          // Not "No meals logged": the meals may be there, they just didn't load
+          <RNView style={styles.loadError}>
+            <Text style={[styles.loadErrorTitle, { color: colors.text }]}>Couldn’t load your meals</Text>
+            <Button title="Try Again" variant="secondary" onPress={() => void refetch()} />
+          </RNView>
+        ) : meals.length === 0 ? (
+          <NutritionEmptyState onAdd={canLog ? handleAddMeal : undefined} />
         ) : (
           <RNView style={styles.mealList}>
             {meals.map((meal) => (
@@ -180,9 +196,9 @@ export default function NutritionScreen() {
           onPress={handleAddMeal}
           accessibilityLabel="Add meal"
           accessibilityRole="button"
-          style={[styles.fab, { backgroundColor: colors.buttonPrimary, bottom: Spacing.lg }]}
+          style={({ pressed }) => [styles.fab, { backgroundColor: colors.buttonPrimary, bottom: Spacing.lg }, pressed && { opacity: 0.7 }]}
         >
-          <Ionicons name="add" size={28} color="#FFF" />
+          <Ionicons name="add" size={28} color={colors.textOnFill} />
         </Pressable>
       )}
 
@@ -219,6 +235,8 @@ export default function NutritionScreen() {
 }
 
 const styles = StyleSheet.create({
+  loadError: { alignItems: 'center', paddingVertical: Spacing.section, gap: Spacing.md },
+  loadErrorTitle: { ...Typography.headline },
   container: {
     flex: 1,
   },
@@ -270,6 +288,7 @@ const styles = StyleSheet.create({
   },
   weeklyCals: {
     ...Typography.subhead,
+    fontVariant: ['tabular-nums'],
     flex: 1,
     textAlign: 'right',
     marginRight: Spacing.md,
@@ -288,11 +307,7 @@ const styles = StyleSheet.create({
     borderRadius: Layout.fabSize / 2,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.18,
-    shadowRadius: 8,
-    elevation: 8,
+    // Flat like every other surface (DESIGN.md): the solid tint fill is what makes it stand out
   },
   modalContainer: {
     flex: 1,

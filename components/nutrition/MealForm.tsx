@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, Image, Pressable, StyleSheet, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { View, Text, TextInput, Image, Pressable, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, AccessibilityInfo } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/components/Themed';
 import { Typography } from '@/constants/Typography';
@@ -34,21 +34,27 @@ export function MealForm({ onSubmit, onCancel, initialValues, loading }: MealFor
   const [fat, setFat] = useState(initialValues?.fat?.toString() ?? '');
   const [photoFilename, setPhotoFilename] = useState<string | null>(initialValues?.photoFilename ?? null);
   const [newlySavedPhotos, setNewlySavedPhotos] = useState<string[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  // Shown under the field it's about, not at the top of the form
+  const [error, setError] = useState<{ field: 'name' | 'calories'; message: string } | null>(null);
   const [foodSearchVisible, setFoodSearchVisible] = useState(false);
+
+  // VoiceOver doesn't read live regions, so say the error out loud as well as showing it
+  const fail = (field: 'name' | 'calories', message: string) => {
+    setError({ field, message });
+    AccessibilityInfo.announceForAccessibility(message);
+    haptics.tap();
+  };
 
   const handleSubmit = () => {
     const trimmedName = name.trim();
     if (!trimmedName) {
-      setError('Meal name is required');
-      haptics.tap();
+      fail('name', 'Give the meal a name');
       return;
     }
     const clamp = (v: string, max: number) => Math.min(max, Math.max(0, Number(v) || 0));
     const cal = clamp(calories, 25000);
     if (cal === 0) {
-      setError('Calories are required');
-      haptics.tap();
+      fail('calories', 'Enter the calories');
       return;
     }
     const prot = clamp(protein, 2000);
@@ -103,6 +109,27 @@ export function MealForm({ onSubmit, onCancel, initialValues, loading }: MealFor
     styles.input,
     { backgroundColor: colors.inputBackground, color: colors.text, borderColor: colors.separator },
   ];
+  const errorBorder = { borderColor: colors.error };
+
+  // A label above each input, and its error (if any) under it
+  const field = (label: string, input: React.ReactNode, key?: 'name' | 'calories', flex = false) => (
+    <View style={[styles.field, flex && styles.macroInput]}>
+      {/* The input carries the same words as its accessibility label, so VoiceOver reads them once */}
+      <Text
+        style={[styles.label, { color: colors.textSecondary }]}
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+      >
+        {label}
+      </Text>
+      {input}
+      {key && error?.field === key ? (
+        <Text style={[styles.error, { color: colors.error }]} accessibilityLiveRegion="polite">
+          {error.message}
+        </Text>
+      ) : null}
+    </View>
+  );
 
   return (
     <KeyboardAvoidingView
@@ -116,72 +143,111 @@ export function MealForm({ onSubmit, onCancel, initialValues, loading }: MealFor
 
         <Pressable
           onPress={() => setFoodSearchVisible(true)}
-          style={[styles.searchButton, { borderColor: colors.tint }]}
+          style={({ pressed }) => [styles.searchButton, { borderColor: colors.tint }, pressed && { backgroundColor: colors.fillPrimary }]}
+          accessibilityRole="button"
         >
           <Ionicons name="search" size={18} color={colors.tint} />
           <Text style={[styles.searchButtonText, { color: colors.tint }]}>Search Food</Text>
         </Pressable>
 
-        {error && <Text style={[styles.error, { color: colors.error }]}>{error}</Text>}
-
-        <TextInput
-          style={inputStyle}
-          placeholder="Meal name"
-          placeholderTextColor={colors.inputPlaceholder}
-          value={name}
-          onChangeText={(t) => { setName(t); setError(null); }}
-          maxLength={100}
-          autoFocus
-        />
+        {field(
+          'Meal name',
+          <TextInput
+            style={[inputStyle, error?.field === 'name' && errorBorder]}
+            placeholder="e.g. Chicken and rice"
+            placeholderTextColor={colors.inputPlaceholder}
+            value={name}
+            onChangeText={(t) => { setName(t); setError(null); }}
+            maxLength={100}
+            autoFocus
+            accessibilityLabel="Meal name"
+            accessibilityHint={error?.field === 'name' ? error.message : undefined}
+          />,
+          'name'
+        )}
 
         <View style={styles.macroRow}>
-          <TextInput
-            style={[inputStyle, styles.macroInput]}
-            placeholder="Calories"
-            placeholderTextColor={colors.inputPlaceholder}
-            value={calories}
-            onChangeText={setCalories}
-            keyboardType="numeric"
-          />
-          <TextInput
-            style={[inputStyle, styles.macroInput]}
-            placeholder="Protein (g)"
-            placeholderTextColor={colors.inputPlaceholder}
-            value={protein}
-            onChangeText={setProtein}
-            keyboardType="numeric"
-          />
+          {field(
+            'Calories',
+            <TextInput
+              style={[inputStyle, error?.field === 'calories' && errorBorder]}
+              placeholder="kcal"
+              placeholderTextColor={colors.inputPlaceholder}
+              value={calories}
+              onChangeText={(t) => { setCalories(t); if (error?.field === 'calories') setError(null); }}
+              keyboardType="numeric"
+              accessibilityLabel="Calories"
+              accessibilityHint={error?.field === 'calories' ? error.message : undefined}
+            />,
+            'calories',
+            true
+          )}
+          {field(
+            'Protein',
+            <TextInput
+              style={inputStyle}
+              placeholder="g"
+              placeholderTextColor={colors.inputPlaceholder}
+              value={protein}
+              onChangeText={setProtein}
+              keyboardType="numeric"
+              accessibilityLabel="Protein in grams"
+            />,
+            undefined,
+            true
+          )}
         </View>
 
         <View style={styles.macroRow}>
-          <TextInput
-            style={[inputStyle, styles.macroInput]}
-            placeholder="Carbs (g)"
-            placeholderTextColor={colors.inputPlaceholder}
-            value={carbs}
-            onChangeText={setCarbs}
-            keyboardType="numeric"
-          />
-          <TextInput
-            style={[inputStyle, styles.macroInput]}
-            placeholder="Fat (g)"
-            placeholderTextColor={colors.inputPlaceholder}
-            value={fat}
-            onChangeText={setFat}
-            keyboardType="numeric"
-          />
+          {field(
+            'Carbs',
+            <TextInput
+              style={inputStyle}
+              placeholder="g"
+              placeholderTextColor={colors.inputPlaceholder}
+              value={carbs}
+              onChangeText={setCarbs}
+              keyboardType="numeric"
+              accessibilityLabel="Carbs in grams"
+            />,
+            undefined,
+            true
+          )}
+          {field(
+            'Fat',
+            <TextInput
+              style={inputStyle}
+              placeholder="g"
+              placeholderTextColor={colors.inputPlaceholder}
+              value={fat}
+              onChangeText={setFat}
+              keyboardType="numeric"
+              accessibilityLabel="Fat in grams"
+            />,
+            undefined,
+            true
+          )}
         </View>
 
         {/* Photo section */}
         {photoFilename ? (
           <View style={styles.photoPreview}>
             <Image source={{ uri: getMealPhotoUri(photoFilename) }} style={styles.previewImage} />
-            <Pressable onPress={() => setPhotoFilename(null)} style={styles.removePhoto} accessibilityLabel="Remove photo" accessibilityRole="button">
+            <Pressable
+              onPress={() => setPhotoFilename(null)}
+              style={({ pressed }) => [styles.removePhoto, pressed && { opacity: 0.5 }]}
+              accessibilityLabel="Remove photo"
+              accessibilityRole="button"
+            >
               <Ionicons name="close-circle" size={24} color={colors.error} />
             </Pressable>
           </View>
         ) : (
-          <Pressable onPress={handlePickPhoto} style={[styles.photoButton, { borderColor: colors.separator }]}>
+          <Pressable
+            onPress={handlePickPhoto}
+            style={({ pressed }) => [styles.photoButton, { borderColor: colors.separator }, pressed && { backgroundColor: colors.fillPrimary }]}
+            accessibilityRole="button"
+          >
             <Ionicons name="camera-outline" size={20} color={colors.systemGray} />
             <Text style={[styles.photoButtonText, { color: colors.systemGray }]}>Add Photo</Text>
           </Pressable>
@@ -191,14 +257,16 @@ export function MealForm({ onSubmit, onCancel, initialValues, loading }: MealFor
         <View style={styles.actions}>
           <Pressable
             onPress={handleCancel}
-            style={[styles.button, { backgroundColor: colors.buttonSecondary }]}
+            style={({ pressed }) => [styles.button, { backgroundColor: colors.buttonSecondary }, pressed && { opacity: 0.7 }]}
+            accessibilityRole="button"
           >
             <Text style={[styles.buttonText, { color: colors.buttonSecondaryText }]}>Cancel</Text>
           </Pressable>
           <Pressable
             onPress={handleSubmit}
             disabled={loading}
-            style={[styles.button, styles.primaryButton, { backgroundColor: colors.buttonPrimary }]}
+            style={({ pressed }) => [styles.button, styles.primaryButton, { backgroundColor: colors.buttonPrimary }, pressed && { opacity: 0.85 }]}
+            accessibilityRole="button"
           >
             <Text style={[styles.buttonText, { color: colors.buttonPrimaryText }]}>Save Meal</Text>
           </Pressable>
@@ -238,9 +306,17 @@ const styles = StyleSheet.create({
     ...Typography.subhead,
     fontWeight: '600',
   },
+  // Label above, input, error below (the form pattern in DESIGN.md)
+  field: {
+    gap: Spacing.xs,
+    marginBottom: Spacing.md,
+  },
+  label: {
+    ...Typography.footnote,
+    fontWeight: '600',
+  },
   error: {
     ...Typography.footnote,
-    marginBottom: Spacing.sm,
   },
   input: {
     ...Typography.body,
@@ -248,7 +324,6 @@ const styles = StyleSheet.create({
     borderRadius: Radius.medium,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.md,
-    marginBottom: Spacing.md,
     minHeight: Layout.inputHeight,
   },
   macroRow: {

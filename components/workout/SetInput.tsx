@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { WeightUnit, convertWeight } from '@/hooks/useSettings';
 import type { SetData } from '@/types';
 import { haptics } from '@/utils/haptics';
-import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn, ZoomIn, useReducedMotion } from 'react-native-reanimated';
 import { effortLabel } from '@/constants/Training';
 import { EffortChips } from './EffortChips';
 
@@ -86,6 +86,7 @@ export function SetInput({
   onSetEffort,
 }: SetInputProps) {
   const colors = useColors();
+  const reduceMotion = useReducedMotion();
   const shownLabel = label ?? String(set.setNumber);
   const warmup = !!set.isWarmup;
   // Spoken name: "Set 2" or "Warm-up set"
@@ -142,7 +143,8 @@ export function SetInput({
       delayLongPress={350}
       // The column is 28 pt wide: reach 44 pt without moving the layout
       hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
-      style={styles.numberCell}
+      // Dims only when the cell does something (a tap or the warm-up long press)
+      style={({ pressed }) => [styles.numberCell, pressed && (onPress || onToggleWarmup) && { opacity: 0.5 }]}
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={spokenSet}
       accessibilityHint={onToggleWarmup ? (warmup ? 'Long press to make it a working set' : 'Long press to mark as a warm-up') : undefined}
@@ -222,10 +224,10 @@ export function SetInput({
           </View>
           <View style={styles.actionCol}>
             <Animated.View
-              entering={ZoomIn.springify().damping(12)}
+              entering={reduceMotion ? FadeIn.duration(150) : ZoomIn.springify().damping(12)}
               style={[styles.doneBadge, { backgroundColor: warmup ? colors.textTertiary : colors.success }]}
             >
-              <Ionicons name="checkmark" size={16} color="#FFFFFF" />
+              <Ionicons name="checkmark" size={16} color={colors.textOnFill} />
             </Animated.View>
           </View>
         </Pressable>
@@ -276,7 +278,7 @@ export function SetInput({
       </View>
       <Pressable
         onPress={handleComplete}
-        style={styles.actionCol}
+        style={({ pressed }) => [styles.actionCol, pressed && { opacity: 0.7 }]}
         accessibilityRole="button"
         accessibilityLabel={editing ? `Save ${spokenSet.toLowerCase()}` : `Log ${spokenSet.toLowerCase()}`}
         accessibilityHint={!editing && previousInUnit ? (suggested ? 'Empty fields use the suggested values' : 'Empty fields use last time’s values') : undefined}
@@ -285,7 +287,7 @@ export function SetInput({
         {({ pressed }) =>
           editing ? (
             <View style={[styles.logButton, { backgroundColor: colors.success, borderColor: colors.success, opacity: pressed ? 0.6 : 1 }]}>
-              <Ionicons name="checkmark" size={18} color="#FFFFFF" />
+              <Ionicons name="checkmark" size={18} color={colors.textOnFill} />
             </View>
           ) : (
             <View style={[styles.logButton, { backgroundColor: colors.fillTertiary, borderColor: colors.separatorOpaque, opacity: pressed ? 0.6 : 1 }]}>

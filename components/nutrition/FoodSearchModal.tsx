@@ -48,7 +48,7 @@ export function FoodSearchModal({ visible, onClose, onSelect }: FoodSearchModalP
         {/* Header */}
         <View style={[styles.header, { borderBottomColor: colors.separator }]}>
           <Text style={[styles.title, { color: colors.text }]}>Search Food</Text>
-          <Pressable onPress={handleClose} accessibilityRole="button" accessibilityLabel="Close">
+          <Pressable style={({ pressed }) => [pressed && { opacity: 0.5 }]} onPress={handleClose} accessibilityRole="button" accessibilityLabel="Close">
             <Ionicons name="close-circle" size={28} color={colors.systemGray} />
           </Pressable>
         </View>
@@ -87,7 +87,10 @@ export function FoodSearchModal({ visible, onClose, onSelect }: FoodSearchModalP
 
             {!loading && !error && results.length === 0 && query.trim().length >= 2 && (
               <View style={styles.center}>
-                <Text style={[styles.emptyText, { color: colors.textTertiary }]}>No results found</Text>
+                <Text style={[styles.emptyText, { color: colors.textSecondary }]}>No results found</Text>
+                <Text style={[styles.emptyHint, { color: colors.textTertiary }]}>
+                  Try a shorter name, or close search and enter the meal yourself.
+                </Text>
               </View>
             )}
 
@@ -147,6 +150,11 @@ const styles = StyleSheet.create({
   errorText: {
     ...Typography.subhead,
     textAlign: 'center',
+  },
+  emptyHint: {
+    ...Typography.footnote,
+    textAlign: 'center',
+    marginTop: Spacing.xs,
   },
   emptyText: {
     ...Typography.subhead,

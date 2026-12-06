@@ -507,7 +507,7 @@
       "**Don't** port web UI: Bootstrap-style cards, web-shaped buttons, hover affordances, or custom navigation in place of iOS patterns.",
       "**Don't** build dense spreadsheet tables of tiny numbers. Each logged value gets room and hierarchy.",
       "**Don't** use pure black text, or use colour as decoration.",
-      "**Don't** use the unused muscle-group colours (`muscleChest` and the rest in `Colors.ts`) as general accents. They are a palette for muscle tags only."
+      "**Don't** use purple or indigo anywhere. The old muscle-group palette was removed in 1.25.0."
     ]
   }
 }

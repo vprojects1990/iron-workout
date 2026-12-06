@@ -16,7 +16,7 @@ export function FoodResultRow({ food, onSelect }: FoodResultRowProps) {
   return (
     <Pressable
       onPress={() => onSelect(food)}
-      style={[styles.row, { backgroundColor: colors.card, borderColor: colors.separator }]}
+      style={({ pressed }) => [styles.row, { backgroundColor: colors.card, borderColor: colors.separator }, pressed && { backgroundColor: colors.fillPrimary }]}
       accessibilityRole="button"
       accessibilityLabel={`${food.description}, ${Math.round(food.caloriesPer100g)} calories per 100 grams`}
     >

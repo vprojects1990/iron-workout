@@ -1,4 +1,4 @@
-import { buildExerciseHistory, formatSets, type HistoryRow } from '../exerciseHistory';
+import { buildExerciseHistory, formatSets, type HistoryRow, chartWindow } from '../exerciseHistory';
 
 const day = (d: number) => new Date(Date.UTC(2026, 10, d, 18));
 const row = (sessionId: string, d: number, setNumber: number, weight: number, reps: number): HistoryRow => ({
@@ -47,5 +47,24 @@ describe('formatSets', () => {
   it('lists sets in the display unit', () => {
     expect(formatSets([{ weight: 80, reps: 8 }, { weight: 77.5, reps: 10 }], kg => kg)).toBe('80 × 8, 77.5 × 10');
     expect(formatSets([{ weight: 0, reps: 12 }], kg => kg)).toBe('12 reps');
+  });
+});
+
+describe('chartWindow', () => {
+  const now = new Date(2026, 11, 6, 12, 0);
+  const item = (y: number, mo: number, d: number, isPR = false) => ({ s: { completedAt: new Date(y, mo, d, 12, 0), isPR } });
+
+  it('keeps the past 12 months, including a session exactly at the cutoff', () => {
+    const items = [item(2025, 5, 1), item(2025, 11, 6), item(2026, 6, 1)];
+    const { inWindow, hasOlder } = chartWindow(items, now, 12);
+    expect(inWindow.map(i => i.s.completedAt.getFullYear())).toEqual([2025, 2026]);
+    expect(hasOlder).toBe(true);
+  });
+
+  it('says when everything is older, and keeps all-time PR flags on what it keeps', () => {
+    expect(chartWindow([item(2024, 0, 1)], now, 12)).toEqual({ inWindow: [], hasOlder: true });
+    const recentPR = item(2026, 10, 1, true);
+    expect(chartWindow([item(2023, 0, 1), recentPR], now, 12).inWindow[0]?.s.isPR).toBe(true);
+    expect(chartWindow([recentPR], now, 12).hasOlder).toBe(false);
   });
 });

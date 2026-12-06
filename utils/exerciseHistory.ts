@@ -1,3 +1,4 @@
+import { monthsBefore } from './dates';
 import { bestsOf, beats, e1rm, type Bests } from '@/utils/records';
 
 /** One logged set with its session, as read from the database (weights in kg). */
@@ -71,4 +72,19 @@ export function formatSets(sets: readonly { weight: number; reps: number }[], to
       return w > 0 ? `${Number.isInteger(w) ? w : w.toFixed(1)} × ${s.reps}` : `${s.reps} reps`;
     })
     .join(', ');
+}
+
+/**
+ * The chart's window: the items completed in the `months` before `now` (inclusive of the cutoff),
+ * plus whether older ones were left out. Each item keeps whatever it carries (an all-time PR flag
+ * stays set even when the session it beat is outside the window).
+ */
+export function chartWindow<T extends { s: { completedAt: Date } }>(
+  items: readonly T[],
+  now: Date,
+  months: number
+): { inWindow: T[]; hasOlder: boolean } {
+  const since = monthsBefore(now, months);
+  const inWindow = items.filter(i => i.s.completedAt >= since);
+  return { inWindow, hasOlder: inWindow.length < items.length };
 }

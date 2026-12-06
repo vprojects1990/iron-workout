@@ -46,7 +46,7 @@ export function DaySelector({
   return (
     <View style={styles.container}>
       <View style={styles.weekNav}>
-        <Pressable testID="week-prev" onPress={() => { haptics.tap(); onWeekChange(weekOffset - 1); }} accessibilityLabel="Previous week" accessibilityRole="button" style={styles.navButton}>
+        <Pressable testID="week-prev" onPress={() => { haptics.tap(); onWeekChange(weekOffset - 1); }} accessibilityLabel="Previous week" accessibilityRole="button" style={({ pressed }) => [styles.navButton, pressed && { opacity: 0.5 }]}>
           <Ionicons name="chevron-back" size={20} color={colors.text} />
         </Pressable>
 
@@ -67,27 +67,28 @@ export function DaySelector({
                 disabled={future}
                 accessibilityLabel={`${getDayLabel(date)} ${date.getDate()}`}
                 accessibilityRole="button"
-                style={[
+                style={({ pressed }) => [
                   styles.dayButton,
                   isSelected && { backgroundColor: colors.buttonPrimary },
                   future && styles.dayDisabled,
+                  pressed && { opacity: 0.7 },
                 ]}
               >
                 <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[
                   styles.dayLabel,
-                  { color: isSelected ? '#FFF' : future ? colors.textTertiary : colors.textSecondary },
+                  { color: isSelected ? colors.textOnFill : future ? colors.textTertiary : colors.textSecondary },
                 ]}>
                   {getDayLabel(date)}
                 </Text>
                 <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[
                   styles.dayNumber,
-                  { color: isSelected ? '#FFF' : future ? colors.textTertiary : colors.text },
+                  { color: isSelected ? colors.textOnFill : future ? colors.textTertiary : colors.text },
                   today && !isSelected && { color: colors.tint },
                 ]}>
                   {date.getDate()}
                 </Text>
                 {dotColor !== 'transparent' && (
-                  <View style={[styles.statusDot, { backgroundColor: isSelected ? '#FFFFFF' : dotColor }]} />
+                  <View style={[styles.statusDot, { backgroundColor: isSelected ? colors.textOnFill : dotColor }]} />
                 )}
               </Pressable>
             );
@@ -100,7 +101,7 @@ export function DaySelector({
           disabled={!nextWeekHasLoggableDay}
           accessibilityLabel="Next week"
           accessibilityRole="button"
-          style={styles.navButton}
+          style={({ pressed }) => [styles.navButton, pressed && { opacity: 0.5 }]}
         >
           <Ionicons
             name="chevron-forward"
@@ -150,6 +151,7 @@ const styles = StyleSheet.create({
   },
   dayNumber: {
     ...Typography.headline,
+    fontVariant: ['tabular-nums'],
   },
   statusDot: {
     width: 6,

@@ -17,7 +17,7 @@ jest.mock('@/components/Themed', () => ({
     accent: '#E94560',
     systemBlue: '#007AFF',
     systemOrange: '#FF9500',
-    systemPurple: '#AF52DE',
+    macroFat: '#0A7C8C',
     text: '#000',
     textSecondary: '#666',
     textTertiary: '#999',

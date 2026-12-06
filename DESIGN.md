@@ -23,6 +23,8 @@ colors:
   surface-dark: "#1A1A24"
   surface-elevated-dark: "#252530"
   border-dark: "#38383A"
+  macro-fat: "#0A7C8C"
+  macro-fat-dark: "#40C8E0"
 typography:
   display:
     fontFamily: "DM Sans, -apple-system, system-ui, sans-serif"
@@ -188,6 +190,12 @@ Mint and amber are fills and icons. As text on light surfaces they fail contrast
 - **Separator** (`separator`) / **Border, dark** (`border-dark`): hairlines and input outlines.
 - **Text Secondary / Tertiary / Quaternary** (`text-secondary`, `text-tertiary`, `text-quaternary`): supporting text, from labels down to placeholders. In dark mode these are white at 92%, 60% and 30% opacity (`Colors.ts`).
 
+### Chart points
+A lift's progress chart draws the line only, with a dot just on **personal record** sessions (larger, Effort Coral). Ordinary sessions get no dot: on a light line they read as noise. Dragging along the chart shows a guide line and a dot on the session being read (coral if it's a PR, ink otherwise). The legend names "Personal record" and the window ("Past 12 months").
+
+### Macro colours (Nutrition)
+Protein is `systemBlue` and carbs `systemOrange`. Fat is **Macro Fat** (`macro-fat` / `macro-fat-dark`), a teal that passes 4.5:1 as text in both modes, on the ring and the meal labels alike. Protein's `systemBlue` and carbs' `systemOrange` still fall short of 4.5:1 as small text on white (known drift). No purple anywhere in the product: it read as a generic accent, not as data.
+
 The iOS system palette (`systemBlue`, `systemGreen` and the rest) is still defined in `constants/Colors.ts` for compatibility. Treat it as legacy, not as brand.
 
 ### Named Rules
@@ -227,7 +235,7 @@ Everything sits on a 4 pt grid (2, 4, 8, 12, 16, 20, 24, 32, plus 40 between sec
 
 The intended model is **flat with hairlines**: depth comes from tonal steps (canvas, then surface, then elevated surface) and 1 pt separators, not from shadows. The one place translucency is earned is behind the rest timer, where a system blur (dark tint) dims the workout underneath while you rest.
 
-Buttons and cards are flat: cards carry a hairline border in `separator`. The only shadow in the product is the soft one under Nutrition's floating add button (black, 18%, 3 pt offset, 8 pt blur), because it floats over scrolling content. `constants/Shadows.ts` remains for that kind of overlay.
+Buttons and cards are flat: cards carry a hairline border in `separator`. Nutrition's floating add button is flat too: its solid tint fill already separates it from the content scrolling under it. The only shadow left is the iOS-style lift under the selected segment of a segmented control (navy ink, 10%, 1 pt offset, visible in light mode; dark mode relies on the tonal step), never pure black. Text on fills: white on the tint and destructive fills only; navy ink (`textOnLightFill`) on mint, amber and teal.
 
 ### Named Rules
 **The Flat-By-Default Rule.** Surfaces are flat at rest. Use a tonal step or a hairline before you reach for a shadow. A shadow is earned only by something that floats over scrolling content.
@@ -242,7 +250,8 @@ Corners are gently rounded and consistent: 8 pt for inputs, small buttons and se
 Quiet and solid, with feedback carried by motion and haptics, not colour shifts.
 - **Shape:** gently rounded (12 pt). Small buttons use 8 pt.
 - **Primary:** Tint fill (`#C0283F` in both modes) with a white SemiBold 17 label, 50 pt tall with 20 pt side padding. No shadow.
-- **Press:** scales to 0.95, overshoots to 1.02 and settles (a spring), with a medium haptic. Destructive buttons fire a warning haptic.
+- **Press:** scales to 0.95, overshoots to 1.02 and settles (a spring), with a medium haptic. Destructive buttons fire a warning haptic. With Reduce Motion on, the button dims to 70% instead of scaling.
+- **Every tappable shows its press.** Rows and cards fill with `fill` (`fillPrimary`); icon buttons and links dim to 50%; filled controls dim to 70% or scale. Nothing tappable is silent.
 - **Secondary:** Fill background with a tint label. **Ghost:** transparent with a tint label. **Outline:** a 1 pt tint border. **Destructive:** destructive fill with a white label.
 - **Disabled:** separator-grey fill with a tertiary-grey label.
 
@@ -258,8 +267,13 @@ Quiet and solid, with feedback carried by motion and haptics, not colour shifts.
 ### Inputs / Fields
 - **Style:** Surface background, 1 pt Separator border, 8 pt corners, 44 pt tall, 12 pt padding, Body type.
 - **Focus:** the border animates to 1.5 pt over 150 ms.
-- **Error:** the border turns to the error colour, with a Footnote error message below.
+- **Label:** every input has a Footnote SemiBold label above it in secondary text. A placeholder is only an example ("e.g. Chicken and rice") or a unit, never the label.
+- **Error:** the border turns to the error colour, with a Footnote error message below the field it's about. Validation never uses an alert when there's a field to point at. Alerts are for save failures, destructive confirmations and the split wizard's whole-split checks (empty days, which the amber day tabs also mark), each with a specific title ("Couldn't save the split"), never "Error".
 - In dark mode the input background is a translucent grey fill rather than a solid surface.
+
+### Loading and empty states
+- **Loading:** a screen's first load shows a skeleton shaped like its content (`components/ui/Skeleton.tsx`: `fill` blocks, card outlines with row bones), not a spinner. One gentle opacity pulse for the whole group, still under Reduce Motion, and VoiceOver hears a single "Loading". Small spinners stay for in-place waits (a button's busy state, a row expanding).
+- **Empty:** an Ionicon, a headline and one line of guidance, plus one secondary button when there's a clear next step ("Start a Workout", "Log a Meal"). A filtered or narrowed view gets guidance only.
 
 ### Navigation
 The standard expo-router bottom tab bar with four tabs: Workout, History, Nutrition, Insights. Selected icons use Effort Coral and unselected ones are 8E8E93 grey. Icons are FontAwesome today. Settings opens as a sheet from Workout.
@@ -301,7 +315,7 @@ The splash screen and the Android adaptive icon background are Ink Navy, to matc
 - **Don't** port web UI: Bootstrap-style cards, web-shaped buttons, hover affordances, or custom navigation in place of iOS patterns.
 - **Don't** build dense spreadsheet tables of tiny numbers. Each logged value gets room and hierarchy.
 - **Don't** use pure black text, or use colour as decoration.
-- **Don't** use the unused muscle-group colours (`muscleChest` and the rest in `Colors.ts`) as general accents. They are a palette for muscle tags only.
+- **Don't** use purple or indigo anywhere. The old muscle-group palette was removed in 1.25.0.
 
 ### Known drift
 - **Icons are Ionicons, not SF Symbols.** The whole app now uses one family (Ionicons via the Expo vector-icons package, outline when idle and filled when selected), but iOS convention is SF Symbols.

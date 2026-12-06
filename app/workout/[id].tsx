@@ -17,7 +17,7 @@ import { findNextWorkout, formatNextWorkout } from '@/utils/nextWorkout';
 import { eq } from 'drizzle-orm';
 import * as Haptics from 'expo-haptics';
 import { Audio } from 'expo-av';
-import { Button, SegmentedControl } from '@/components/ui';
+import { Button, SegmentedControl, Skeleton, Bone, CardBones } from '@/components/ui';
 import { Typography, TextStyles } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
 import { logError } from '@/utils/errorLog';
@@ -520,8 +520,13 @@ export default function ActiveWorkoutScreen() {
 
   if (!initialized || contextLoading) {
     return (
-      <View style={[styles.centered, { backgroundColor: colors.background }]}>
-        <Text style={{ color: colors.textSecondary }}>Loading…</Text>
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        {/* Shaped like the session: header, then exercise cards with their set rows */}
+        <Skeleton style={[styles.skeleton, { paddingTop: insets.top + Spacing.sm }]}>
+          <Bone width="55%" height={28} radius={Radius.small} />
+          <CardBones header rows={3} />
+          <CardBones header rows={3} />
+        </Skeleton>
       </View>
     );
   }
@@ -569,7 +574,7 @@ export default function ActiveWorkoutScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={[styles.header, { borderBottomColor: colors.separator }]}>
-        <Pressable onPress={handleClose} style={styles.headerSide} accessibilityRole="button" accessibilityLabel="Leave workout">
+        <Pressable onPress={handleClose} style={({ pressed }) => [styles.headerSide, pressed && { opacity: 0.5 }]} accessibilityRole="button" accessibilityLabel="Leave workout">
           <Text style={[styles.headerAction, { color: colors.tint }]}>Close</Text>
         </Pressable>
         <View style={styles.headerCenter} accessible accessibilityLabel={`${activeWorkout.templateName}, ${formatTime(elapsedSeconds)} elapsed`}>
@@ -735,6 +740,7 @@ export default function ActiveWorkoutScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   flex: { flex: 1 },
+  skeleton: { paddingHorizontal: Spacing.lg },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   header: {
     flexDirection: 'row',

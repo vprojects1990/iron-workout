@@ -75,6 +75,7 @@ The app entry point is `app/_layout.tsx`, which sets up:
 | `ListItem.tsx` | Touchable list row with chevron |
 | `SegmentedControl.tsx` | Tab-like selection control |
 | `SwipeableRow.tsx` | Swipe-to-delete row wrapper |
+| `Skeleton.tsx` | First-load placeholders: `Skeleton` (one pulse, Reduce Motion aware), `Bone`, `CardBones` |
 
 ### Dashboard Components (`components/dashboard/`)
 

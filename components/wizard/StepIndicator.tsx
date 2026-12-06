@@ -3,6 +3,7 @@ import { View, Text, useColors } from '@/components/Themed';
 import { Ionicons } from '@expo/vector-icons';
 import { Typography } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
+import Colors from '@/constants/Colors';
 
 type StepIndicatorProps = {
   currentStep: 1 | 2 | 3;
@@ -85,7 +86,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   stepNumberActive: {
-    color: '#fff',
+    color: Colors.light.textOnFill, // white on a fill, the same in both modes
   },
   label: {
     ...Typography.caption1,

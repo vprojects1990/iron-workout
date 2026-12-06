@@ -109,6 +109,29 @@ export function groupByWorkoutDay(sessions: readonly InsightSession[]): DayGroup
     .map(({ key, label, sessions: list }) => ({ key, label, sessions: list }));
 }
 
+/**
+ * The workout filter pills: only the workouts in your configured splits (Upper A, Upper B, …),
+ * in the same order as the bars, and only those logged in the range. An old or imported name
+ * ("Upper", "Afternoon Workout") still counts under All but gets no pill of its own. Which workouts
+ * get a pill is History's rule; the order is the bars' (by weekday).
+ */
+export function splitDayOptions(
+  sessions: readonly InsightSession[],
+  templates: readonly { name: string; splitId: string | null }[]
+): { key: string; label: string }[] {
+  // Key → the template's own spelling, so the pill reads "Upper A" even if a session was saved as "upper a".
+  const configured = new Map<string, string>();
+  for (const t of templates) {
+    const key = workoutKey(t.name);
+    if (t.splitId !== null && key && !configured.has(key)) configured.set(key, stripDayPrefix(t.name).trim());
+  }
+  // The pills deliberately follow the bars: the same workouts (groupByWorkoutDay's cap included), same order
+  return groupByWorkoutDay(sessions).flatMap(g => {
+    const label = configured.get(g.key);
+    return label ? [{ key: g.key, label }] : [];
+  });
+}
+
 const avg = (values: readonly number[]) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : null);
 
 export type DayValue = { key: string; label: string; value: number; count: number };

@@ -159,7 +159,8 @@ export default function CreateSplitScreen() {
   // Save the full split
   const handleSave = async () => {
     if (!canSave) {
-      Alert.alert('Error', 'Each workout day must have at least one exercise');
+      // The day tabs already mark days without exercises in amber
+      Alert.alert('Add exercises to every day', 'The days marked in amber have no exercises yet.');
       return;
     }
 
@@ -182,7 +183,7 @@ export default function CreateSplitScreen() {
 
       router.back();
     } catch (error) {
-      Alert.alert('Error', 'Failed to save split. Please try again.');
+      Alert.alert('Couldn’t save the split', 'Please try again.');
       logError('save-split', error);
     } finally {
       setSaving(false);
@@ -297,22 +298,23 @@ export default function CreateSplitScreen() {
               return (
                 <Pressable
                   key={day.id}
-                  style={[
+                  style={({ pressed }) => [
                     styles.dayTab,
-                    { backgroundColor: isSelected ? colors.buttonPrimary : colors.backgroundSecondary }
+                    { backgroundColor: isSelected ? colors.buttonPrimary : colors.backgroundSecondary },
+                    pressed && { opacity: 0.7 },
                   ]}
                   onPress={() => {
                     Haptics.selectionAsync();
                     setSelectedDayId(day.id);
                   }}
                 >
-                  <Text style={[styles.dayTabText, { color: isSelected ? '#fff' : colors.text }]}>
+                  <Text style={[styles.dayTabText, { color: isSelected ? colors.textOnFill : colors.text }]}>
                     {day.displayName}
                   </Text>
                   <Text
                     style={[
                       styles.dayTabCount,
-                      { color: isSelected ? 'rgba(255,255,255,0.8)' : (hasExercises ? colors.textTertiary : colors.warningText) }
+                      isSelected ? { color: colors.textOnFill, opacity: 0.85 } : { color: hasExercises ? colors.textTertiary : colors.warningText },
                     ]}
                   >
                     {exerciseCount} {exerciseCount === 1 ? 'exercise' : 'exercises'}
@@ -345,7 +347,7 @@ export default function CreateSplitScreen() {
                     </Pressable>
                     <Pressable
                       onPress={() => removeExercise(exercise.id)}
-                      style={styles.removeButton}
+                      style={({ pressed }) => [styles.removeButton, pressed && { opacity: 0.5 }]}
                       accessibilityRole="button"
                       accessibilityLabel={`Remove ${exercise.name}`}
                     >
@@ -356,7 +358,7 @@ export default function CreateSplitScreen() {
               ))}
 
               <Pressable
-                style={[styles.addExerciseButton, { backgroundColor: colors.primary + '15' }]}
+                style={({ pressed }) => [styles.addExerciseButton, { backgroundColor: colors.primary + '15' }, pressed && { opacity: 0.7 }]}
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                   setShowExercisePicker(true);

@@ -1,5 +1,5 @@
 import { useState, useCallback, useMemo, useRef } from 'react';
-import { StyleSheet, ScrollView, ActivityIndicator, Pressable, Modal, View as RNView } from 'react-native';
+import { StyleSheet, ScrollView, Pressable, Modal, Platform, View as RNView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, View, useColors } from '@/components/Themed';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -9,7 +9,7 @@ import { useSettings, convertWeight, type WeightUnit } from '@/hooks/useSettings
 import { useInsights } from '@/hooks/useInsights';
 import { describeProgress } from '@/components/insights/describeProgress';
 import { ExerciseRow } from '@/components/insights/ExerciseRow';
-import { Button, SegmentedControl, SheetHeader } from '@/components/ui';
+import { Button, SegmentedControl, SheetHeader, Skeleton, Bone, CardBones } from '@/components/ui';
 import { Chip } from '@/components/ui/Chip';
 import {
   ChartCard,
@@ -23,7 +23,7 @@ import {
   consistency,
   formatRest,
   formatTonnage,
-  groupByWorkoutDay,
+  splitDayOptions,
   inRange,
   MAX_WORKOUT_SECONDS,
   plannedPerWeek,
@@ -70,6 +70,14 @@ export default function InsightsScreen() {
   const [range, setRange] = useState<InsightRange>('12w');
   const [dayFilter, setDayFilter] = useState<string | null>(null);
   const [openPart, setOpenPart] = useState<BodyPartProgress | null>(null);
+  // A lift picked in the body-part sheet opens once the sheet has finished closing: pushing a
+  // screen while an iOS page sheet is still dismissing leaves its header back button dead
+  const pendingLift = useRef<string | null>(null);
+  const openPendingLift = () => {
+    const id = pendingLift.current;
+    pendingLift.current = null;
+    if (id) router.push({ pathname: '/exercise/[id]', params: { id } });
+  };
   const [showAllAttention, setShowAllAttention] = useState(false);
 
   const { data, loading, error, refetch } = useInsights();
@@ -100,8 +108,8 @@ export default function InsightsScreen() {
       rest: rest(sessions, sets),
       // Every workout, so the streak isn't cut off by the range; the plan is the latest workout's split
       consistency: consistency(data.sessions, start, now, plannedPerWeek(data.templates, data.sessions[0]?.templateId ?? null)),
-      // Same order as the bars: by the weekday each workout is done on
-      dayOptions: groupByWorkoutDay(sessions).map(g => ({ key: g.key, label: g.label })),
+      // Your split's workouts only, in the same order as the bars
+      dayOptions: splitDayOptions(sessions, data.templates),
     };
   }, [data, range]);
 
@@ -135,7 +143,14 @@ export default function InsightsScreen() {
 
   const body = () => {
     if (!hasLoadedRef.current) {
-      return <ActivityIndicator style={styles.loading} color={colors.textSecondary} />;
+      // Shaped like the charts and the lift list that follow
+      return (
+        <Skeleton>
+          <Bone height={200} radius={Radius.large} />
+          <Bone height={200} radius={Radius.large} />
+          <CardBones header rows={3} />
+        </Skeleton>
+      );
     }
     if (error) {
       return (
@@ -153,6 +168,12 @@ export default function InsightsScreen() {
           <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
             Log a few workouts and your charts show up here.
           </Text>
+          <Button
+            title="Start a Workout"
+            variant="secondary"
+            onPress={() => router.navigate('/(tabs)/workout')}
+            style={styles.emptyAction}
+          />
         </RNView>
       );
     }
@@ -309,6 +330,7 @@ export default function InsightsScreen() {
                     stalled={part.stalled}
                     onPress={() => {
                       haptics.tap();
+                      pendingLift.current = null;
                       setOpenPart(part);
                     }}
                   />
@@ -392,6 +414,7 @@ export default function InsightsScreen() {
         animationType="slide"
         presentationStyle="pageSheet"
         onRequestClose={() => setOpenPart(null)}
+        onDismiss={openPendingLift}
       >
         <View style={[styles.sheet, { backgroundColor: colors.groupedBackground }]}>
           <SheetHeader title={openPart?.label ?? ''} right={{ label: 'Done', emphasis: true, onPress: () => setOpenPart(null) }} />
@@ -404,8 +427,10 @@ export default function InsightsScreen() {
                   <Pressable
                     key={l.exerciseId}
                     onPress={() => {
+                      pendingLift.current = l.exerciseId;
                       setOpenPart(null);
-                      router.push({ pathname: '/exercise/[id]', params: { id: l.exerciseId } });
+                      // onDismiss is iOS only; elsewhere there's no sheet transition to wait for
+                      if (Platform.OS !== 'ios') openPendingLift();
                     }}
                     style={({ pressed }) => [styles.liftRow, pressed && { backgroundColor: colors.fillPrimary }]}
                     accessibilityRole="button"
@@ -439,7 +464,6 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xxxl, gap: Spacing.lg },
   body: { gap: Spacing.lg },
   title: { ...TextStyles.screenTitle },
-  loading: { marginTop: Spacing.section },
   card: { borderRadius: Radius.large, borderWidth: StyleSheet.hairlineWidth, padding: Spacing.lg, gap: Spacing.xs },
   chipScroll: { marginHorizontal: -Spacing.lg },
   chips: { paddingHorizontal: Spacing.lg, gap: Spacing.sm },
@@ -456,6 +480,7 @@ const styles = StyleSheet.create({
   empty: { alignItems: 'center', paddingVertical: Spacing.section, gap: Spacing.sm },
   emptyTitle: { ...Typography.headline },
   emptyText: { ...Typography.subhead, textAlign: 'center' },
+  emptyAction: { marginTop: Spacing.md },
   sheet: { flex: 1 },
   sheetContent: { padding: Spacing.lg },
   liftRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, minHeight: 60, paddingLeft: Spacing.lg, paddingRight: Spacing.md },

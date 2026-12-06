@@ -79,7 +79,7 @@ export function Button({
             backgroundColor: disabled ? colors.buttonDisabled : colors.buttonPrimary,
           },
           text: {
-            color: '#FFFFFF',
+            color: colors.textOnFill,
           },
         };
       case 'secondary':
@@ -97,7 +97,7 @@ export function Button({
             backgroundColor: disabled ? colors.buttonDisabled : colors.buttonDestructive,
           },
           text: {
-            color: '#FFFFFF',
+            color: colors.textOnFill,
           },
         };
       case 'ghost':

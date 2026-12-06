@@ -16,14 +16,16 @@ const mockData = {
     { sessionId: 'b', exerciseId: 'row', setNumber: 1, weight: 70, reps: 8, restSeconds: 120 },
   ],
   exercises: new Map([['row', { id: 'row', name: 'Barbell Row', primaryMuscle: 'back' }]]),
-  templates: [{ dayOfWeek: 0 }],
+  templates: [{ id: 't1', name: 'Monday - Upper', splitId: 's1', dayOfWeek: 0 }],
 };
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }), useFocusEffect: jest.fn() }));
+const mockNavigate = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, navigate: mockNavigate }), useFocusEffect: jest.fn() }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }));
 jest.mock('react-native-gifted-charts', () => ({ BarChart: () => null }));
+let mockOverride: typeof mockData | null = null;
 jest.mock('@/hooks/useInsights', () => ({
-  useInsights: () => ({ data: mockData, loading: false, error: null, refetch: jest.fn() }),
+  useInsights: () => ({ data: mockOverride ?? mockData, loading: false, error: null, refetch: jest.fn() }),
 }));
 jest.mock('@/hooks/useProgressiveOverload', () => ({ useProgressiveOverload: () => ({ exerciseProgress: [], refetch: jest.fn() }) }));
 jest.mock('@/hooks/useSettings', () => ({
@@ -37,7 +39,9 @@ jest.mock('@/components/Themed', () => {
 jest.mock('@/components/ui', () => {
   const { Pressable, Text } = require('react-native');
   return {
-    Button: () => null,
+    Button: ({ title, onPress }: { title: string; onPress: () => void }) => (
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={title} />
+    ),
     SheetHeader: ({ title }: { title: string }) => <Text>{title}</Text>,
     SegmentedControl: ({ options, onValueChange }: any) =>
       options.map((o: any) => (
@@ -45,10 +49,43 @@ jest.mock('@/components/ui', () => {
       )),
   };
 });
-jest.mock('@/components/ui/Chip', () => ({ Chip: () => null }));
+jest.mock('@/components/ui/Chip', () => {
+  const { Text } = require('react-native');
+  return { Chip: ({ label }: { label: string }) => <Text>{label}</Text> };
+});
 jest.mock('@/utils/haptics', () => ({ haptics: { selection: jest.fn(), tap: jest.fn() } }));
 
 describe('Insights', () => {
+  afterEach(() => {
+    mockOverride = null;
+  });
+
+  it('with nothing logged, offers to start a workout', () => {
+    mockOverride = { ...mockData, sessions: [], sets: [] };
+    const utils = render(<InsightsScreen />);
+    fireEvent.press(utils.getByRole('button', { name: 'Start a Workout' }));
+    expect(mockNavigate).toHaveBeenCalledWith('/(tabs)/workout');
+  });
+
+  it('only offers workout pills for the configured split', () => {
+    mockOverride = {
+      ...mockData,
+      sessions: [
+        { id: 'a', templateName: 'Monday - Upper A', startedAt: daysAgo(6), completedAt: daysAgo(6), durationSeconds: 50 * 60 },
+        { id: 'b', templateName: 'Tuesday - Lower A', startedAt: daysAgo(5), completedAt: daysAgo(5), durationSeconds: 50 * 60 },
+        { id: 'c', templateName: 'Monday - Upper', startedAt: daysAgo(13), completedAt: daysAgo(13), durationSeconds: 50 * 60 },
+      ],
+      templates: [
+        { id: 't1', name: 'Monday - Upper A', splitId: 's1', dayOfWeek: 0 },
+        { id: 't2', name: 'Tuesday - Lower A', splitId: 's1', dayOfWeek: 1 },
+      ],
+    };
+    const utils = render(<InsightsScreen />);
+    expect(utils.getByText('Upper A')).toBeTruthy();
+    expect(utils.getByText('Lower A')).toBeTruthy();
+    expect(utils.queryByText('Upper')).toBeNull();
+  });
+
   it('leads each card with its number for the default 12 weeks', () => {
     const utils = render(<InsightsScreen />);
     expect(utils.getByLabelText(/^Workout time: average 53 minutes\./)).toBeTruthy();
@@ -68,5 +105,29 @@ describe('Insights', () => {
     expect(utils.getByText(/progressing/)).toBeTruthy();
     fireEvent.press(utils.getByRole('button', { name: /^Back: 1 progressing/ }));
     expect(utils.getByLabelText('Barbell Row, 70 kg for 8 reps, Progressing')).toBeTruthy();
+  });
+
+  // The Jest preset runs as iOS, where the push waits for the Modal's onDismiss
+  it('opens a lift only after the body-part sheet has closed (iOS)', () => {
+    mockPush.mockClear();
+    const { Modal } = require('react-native');
+    const utils = render(<InsightsScreen />);
+    fireEvent.press(utils.getByRole('button', { name: /^Back: 1 progressing/ }));
+    fireEvent.press(utils.getByLabelText('Barbell Row, 70 kg for 8 reps, Progressing'));
+    // Not while the sheet is still sliding away…
+    expect(mockPush).not.toHaveBeenCalled();
+    // …but as soon as it has gone
+    utils.UNSAFE_getByType(Modal).props.onDismiss();
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/exercise/[id]', params: { id: 'row' } });
+  });
+
+  it('closing the sheet without picking a lift opens nothing', () => {
+    const { Modal } = require('react-native');
+    mockPush.mockClear();
+    const utils = render(<InsightsScreen />);
+    fireEvent.press(utils.getByRole('button', { name: /^Back: 1 progressing/ }));
+    utils.UNSAFE_getByType(Modal).props.onRequestClose();
+    utils.UNSAFE_getByType(Modal).props.onDismiss();
+    expect(mockPush).not.toHaveBeenCalled();
   });
 });

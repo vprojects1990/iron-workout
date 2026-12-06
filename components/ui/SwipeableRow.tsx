@@ -12,6 +12,7 @@ import * as Haptics from 'expo-haptics';
 import { useColors } from '@/components/Themed';
 import { Spacing, Radius } from '@/constants/Spacing';
 import { Typography } from '@/constants/Typography';
+import Colors from '@/constants/Colors';
 
 // Swiping reveals a Delete button; nothing is removed until it is tapped.
 const ACTION_WIDTH = 88;
@@ -130,12 +131,12 @@ export function SwipeableRow({
       <Animated.View style={[styles.actionContainer, actionStyle]}>
         <Pressable
           onPress={handleDelete}
-          style={[styles.deleteButton, { backgroundColor: colors.buttonDestructive }, variant === 'flat' && styles.flatButton]}
+          style={({ pressed }) => [styles.deleteButton, { backgroundColor: colors.buttonDestructive }, variant === 'flat' && styles.flatButton, pressed && { opacity: 0.7 }]}
           accessibilityRole="button"
           accessibilityLabel={deleteLabel}
           testID="swipe-delete-button"
         >
-          <Ionicons name="trash" size={22} color="#FFFFFF" />
+          <Ionicons name="trash" size={22} color={colors.textOnFill} />
           <Text style={styles.deleteText}>Delete</Text>
         </Pressable>
       </Animated.View>
@@ -167,7 +168,7 @@ const styles = StyleSheet.create({
   },
   deleteText: {
     ...Typography.caption1,
-    color: '#FFFFFF',
+    color: Colors.light.textOnFill, // white on a fill, the same in both modes
     fontWeight: '600',
     marginTop: Spacing.xs,
   },
