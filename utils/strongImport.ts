@@ -97,7 +97,7 @@ export function parseCsv(text: string, maxRows = MAX_ROWS): string[][] {
 // Strong rows
 // ---------------------------------------------------------------------------
 
-export type StrongSet = { exerciseName: string; weight: number; reps: number; restSeconds: number | null };
+export type StrongSet = { exerciseName: string; weight: number; reps: number; restSeconds: number | null; isWarmup?: true };
 
 export type StrongWorkout = {
   name: string;
@@ -107,9 +107,10 @@ export type StrongWorkout = {
   sets: StrongSet[];
 };
 
-export type StrongSkipped = { warmups: number; typoReps: number; badRows: number };
+export type StrongSkipped = { typoReps: number; badRows: number };
 
-export type StrongExport = { workouts: StrongWorkout[]; skipped: StrongSkipped };
+/** `warmups`: Strong's W sets, imported as warm-up sets. */
+export type StrongExport = { workouts: StrongWorkout[]; skipped: StrongSkipped; warmups: number };
 
 /** "53m", "1h", "1h 10m", "122h 6m" -> seconds. Null when it can't be read. */
 export function parseDuration(raw: string): number | null {
@@ -169,7 +170,8 @@ export function parseStrongCsv(text: string): StrongExport {
   const byKey = new Map<string, StrongWorkout>();
   // The latest set of each exercise in each workout, for Rest Timer rows
   const lastSet = new Map<string, StrongSet>();
-  const skipped: StrongSkipped = { warmups: 0, typoReps: 0, badRows: 0 };
+  const skipped: StrongSkipped = { typoReps: 0, badRows: 0 };
+  let warmups = 0;
 
   for (const r of rows.slice(1)) {
     const get = (c: (typeof REQUIRED_COLUMNS)[number]) => r[col[c]] ?? '';
@@ -206,11 +208,9 @@ export function parseStrongCsv(text: string): StrongExport {
       }
       continue;
     }
-    if (order.toUpperCase() === 'W') {
-      skipped.warmups++;
-      continue;
-    }
-    if (!/^\d+$/.test(order)) {
+    // Warm-up sets (W) come across as warm-ups: shown, but left out of PRs and progression
+    const isWarmup = order.toUpperCase() === 'W';
+    if (!isWarmup && !/^\d+$/.test(order)) {
       // Drop sets (D) and failure sets (F) are still real sets; anything else is unknown
       if (order !== 'D' && order !== 'F') {
         skipped.badRows++;
@@ -234,6 +234,10 @@ export function parseStrongCsv(text: string): StrongExport {
       continue;
     }
     const set: StrongSet = { exerciseName, weight: normaliseWeight(weight), reps, restSeconds: null };
+    if (isWarmup) {
+      set.isWarmup = true;
+      warmups++;
+    }
     workout.sets.push(set);
     lastSet.set(`${key}|${exerciseName}`, set);
   }
@@ -241,7 +245,7 @@ export function parseStrongCsv(text: string): StrongExport {
   const workouts = [...byKey.values()]
     .filter(w => w.sets.length > 0)
     .sort((a, b) => a.startedAt.getTime() - b.startedAt.getTime());
-  return { workouts, skipped };
+  return { workouts, skipped, warmups };
 }
 
 // ---------------------------------------------------------------------------
@@ -356,6 +360,8 @@ export type StrongImportPlan = {
     newExercises: string[];
     alreadyInApp: number;
     skipped: StrongSkipped;
+    /** Sets imported as warm-ups. */
+    warmups: number;
   };
 };
 
@@ -427,7 +433,16 @@ export function planStrongImport(
       if (sets.length >= MAX_IMPORT_SETS) {
         throw new StrongImportError('That file has too many sets to import in one go.');
       }
-      sets.push({ id: `strong-${newId()}`, sessionId, exerciseId, setNumber: n, reps: s.reps, weight: s.weight, restSeconds: s.restSeconds });
+      sets.push({
+        id: `strong-${newId()}`,
+        sessionId,
+        exerciseId,
+        setNumber: n,
+        reps: s.reps,
+        weight: s.weight,
+        restSeconds: s.restSeconds,
+        isWarmup: s.isWarmup === true,
+      });
     }
   }
 
@@ -443,6 +458,7 @@ export function planStrongImport(
       newExercises: newExercises.map(e => e.name),
       alreadyInApp,
       skipped: data.skipped,
+      warmups: sets.filter(s => s.isWarmup).length,
     },
   };
 }

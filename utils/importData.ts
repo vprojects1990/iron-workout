@@ -62,6 +62,14 @@ function optInt(row: Row, key: string, table: string, min: number, max: number):
   if (v === null || v === undefined) return null;
   return int(row, key, table, min, max);
 }
+/** An optional true/false (older backups don't have it); stored as 0/1 by some exports. */
+function optBool(row: Row, key: string, table: string): boolean {
+  const v = row[key];
+  if (v === null || v === undefined) return false;
+  if (v === true || v === 1) return true;
+  if (v === false || v === 0) return false;
+  throw invalid(table);
+}
 function date(row: Row, key: string, table: string): Date {
   const v = row[key];
   const d = typeof v === 'string' || typeof v === 'number' ? new Date(v) : null;
@@ -203,6 +211,9 @@ export function parseBackup(json: string, knownExerciseIds: Set<string>, builtIn
       reps: int(r, 'reps', 'set', 0, 999),
       weight: num(r, 'weight', 'set', 0, 1000),
       restSeconds: optInt(r, 'restSeconds', 'set', 0, 3600),
+      // Effort (reps in reserve, 0-3) and warm-up flag, added in 1.23; older backups have neither
+      rir: optInt(r, 'rir', 'set', 0, 3),
+      isWarmup: optBool(r, 'isWarmup', 'set'),
     }))
     .filter(r => keep(exerciseIds.has(r.exerciseId) && sessionIds.has(r.sessionId)));
   assertUniqueIds(setLogRows, 'set');

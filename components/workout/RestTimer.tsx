@@ -5,14 +5,22 @@ import { Text, useColors } from '@/components/Themed';
 import { Typography, TextStyles } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
 import { haptics } from '@/utils/haptics';
+import { EffortChips } from './EffortChips';
 
 interface RestTimerProps {
   seconds: number;
   /** The set this rest follows; the row sits directly under it. */
   afterSetNumber: number;
+  /** How that set is spoken: "set 2" or "warm-up set". */
+  afterSetLabel?: string;
   onAdjust: (deltaSeconds: number) => void;
   onSkip: () => void;
+  /** "How hard?" for the set just logged (left out after a warm-up). */
+  effort?: { value: number | null; onChange: (rir: number | null) => void; setLabel: string };
 }
+
+/** Compact 32 pt buttons keep a 44 pt touch target. */
+const HIT_SLOP = { top: 6, bottom: 6, left: 2, right: 2 };
 
 export function formatRest(seconds: number): string {
   const mins = Math.floor(seconds / 60);
@@ -24,13 +32,14 @@ export function formatRest(seconds: number): string {
  * The rest countdown, shown inline directly under the set just completed so it reads as the
  * rest between that set and the next. Flat row, Space Mono digits in Effort Coral.
  */
-export function RestTimer({ seconds, afterSetNumber, onAdjust, onSkip }: RestTimerProps) {
+export function RestTimer({ seconds, afterSetNumber, afterSetLabel, onAdjust, onSkip, effort }: RestTimerProps) {
+  const spokenSet = afterSetLabel ?? `set ${afterSetNumber}`;
   const colors = useColors();
   const reduceMotion = useReducedMotion();
 
   // VoiceOver ignores live regions: announce once when this rest starts (under a new set)
   useEffect(() => {
-    AccessibilityInfo.announceForAccessibility(`Rest after set ${afterSetNumber}, ${formatRest(seconds)}`);
+    AccessibilityInfo.announceForAccessibility(`Rest after ${spokenSet}, ${formatRest(seconds)}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [afterSetNumber]);
 
@@ -40,6 +49,7 @@ export function RestTimer({ seconds, afterSetNumber, onAdjust, onSkip }: RestTim
         haptics.tap();
         onPress();
       }}
+      hitSlop={HIT_SLOP}
       style={({ pressed }) => [
         styles.control,
         { backgroundColor: pressed ? colors.fillPrimary : colors.card },
@@ -55,14 +65,15 @@ export function RestTimer({ seconds, afterSetNumber, onAdjust, onSkip }: RestTim
     <Animated.View
       entering={reduceMotion ? undefined : FadeIn.duration(150)}
       exiting={reduceMotion ? undefined : FadeOut.duration(120)}
-      style={[styles.row, { backgroundColor: colors.fillTertiary }]}
+      style={[styles.box, { backgroundColor: colors.fillTertiary }]}
       accessibilityLiveRegion="polite"
       testID={`rest-after-set-${afterSetNumber}`}
     >
+      <View style={styles.row}>
       <View
         style={styles.timeBlock}
         accessible
-        accessibilityLabel={`Rest after set ${afterSetNumber}, ${seconds} seconds left`}
+        accessibilityLabel={`Rest after ${spokenSet}, ${seconds} seconds left`}
       >
         <Text style={[styles.label, { color: colors.textSecondary }]}>Rest</Text>
         <Text style={[styles.time, { color: colors.accent }]}>{formatRest(seconds)}</Text>
@@ -72,20 +83,25 @@ export function RestTimer({ seconds, afterSetNumber, onAdjust, onSkip }: RestTim
         {control('+15', 'Add 15 seconds', () => onAdjust(15))}
         {control('Skip', 'Skip rest', onSkip)}
       </View>
+      </View>
+      {effort ? <EffortChips value={effort.value} onChange={effort.onChange} setLabel={effort.setLabel} /> : null}
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  box: {
     borderRadius: Radius.medium,
     paddingVertical: Spacing.xs,
     paddingLeft: Spacing.md,
     paddingRight: Spacing.xs,
-    marginVertical: Spacing.xs,
+    marginVertical: Spacing.xxs,
+    gap: Spacing.xs,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   timeBlock: {
     flexDirection: 'row',
@@ -97,23 +113,23 @@ const styles = StyleSheet.create({
   },
   time: {
     ...TextStyles.numericInput,
-    fontSize: 24,
-    lineHeight: 30,
+    fontSize: 20,
+    lineHeight: 24,
   },
   controls: {
     flexDirection: 'row',
     gap: Spacing.xs,
   },
   control: {
-    minWidth: 52,
-    height: 44,
-    borderRadius: Radius.medium,
+    minWidth: 48,
+    height: 32,
+    borderRadius: Radius.small,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing.sm,
   },
   controlText: {
-    ...Typography.subhead,
+    ...Typography.footnote,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },

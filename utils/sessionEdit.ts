@@ -19,6 +19,8 @@ export type EditRow = {
   /** What the row showed when the screen opened, so an untouched weight keeps its exact kg value. */
   initialWeightText: string;
   originalWeightKg: number | null;
+  /** Shown as "W"; kept as it is when saving (edits change weight, reps and order only). */
+  isWarmup?: boolean;
 };
 
 export type ParsedRow = { id: string | null; exerciseId: string; weight: number; reps: number };

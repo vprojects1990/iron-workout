@@ -1,5 +1,6 @@
 import type { ExerciseProgress } from '@/hooks/useProgressiveOverload';
 import { convertWeight, WeightUnit } from '@/hooks/useSettings';
+import { suggestNextWeight } from '@/utils/progression';
 
 export type ProgressTone = 'progress' | 'neutral' | 'attention';
 
@@ -27,10 +28,13 @@ export function describeProgress(p: ExerciseProgress, unit: WeightUnit): Progres
   const target = p.targetRepMax ?? 12;
 
   if (p.readyToIncrease) {
+    const next = suggestNextWeight(p.currentWeight, p.equipment, unit);
     return {
-      label: 'Add weight',
+      label: next ? 'Add weight' : 'Add reps',
       tone: 'progress',
-      reason: `Hit ${target} reps on every set at ${fmt(p.currentWeight, unit)} ${unit}. Go heavier next time.`,
+      reason: next
+        ? `Hit ${target} reps on every set at ${fmt(p.currentWeight, unit)} ${unit}. Next: ${next.display} ${unit}.`
+        : `Hit ${target} reps on every set. Add reps or some weight next time.`,
       trend,
       needsAttention: true,
     };

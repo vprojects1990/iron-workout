@@ -68,7 +68,7 @@ describe('parseStrongCsv', () => {
     expect(() => parseStrongCsv('id,name\n1,x')).toThrow(StrongImportError);
   });
 
-  it('groups sets into workouts, attaches rest and skips warm-ups, typos and empty sets', () => {
+  it('groups sets into workouts, attaches rest, keeps warm-ups marked, and skips typos and empty sets', () => {
     const data = parseStrongCsv(
       csv(
         '2024-07-16 09:46:01,"Upper ",53m,"Lat Pulldown (Cable)",W,30,10,0,0,',
@@ -80,12 +80,14 @@ describe('parseStrongCsv', () => {
         '2024-07-18 10:00:00,"Lower A",122h 6m,"Leg Press",1,100,8,0,0,'
       )
     );
-    expect(data.skipped).toEqual({ warmups: 1, typoReps: 1, badRows: 1 });
+    expect(data.skipped).toEqual({ typoReps: 1, badRows: 1 });
+    expect(data.warmups).toBe(1);
     expect(data.workouts).toHaveLength(2);
     const [upper, lower] = data.workouts;
     expect(upper!.name).toBe('Upper');
     expect(upper!.durationSeconds).toBe(3180);
     expect(upper!.sets).toEqual([
+      { exerciseName: 'Lat Pulldown (Cable)', weight: 30, reps: 10, restSeconds: null, isWarmup: true },
       { exerciseName: 'Lat Pulldown (Cable)', weight: 60, reps: 8, restSeconds: 180 },
       { exerciseName: 'Rear Delt', weight: 20, reps: 12, restSeconds: null },
     ]);
@@ -273,12 +275,13 @@ real('the real Strong export', () => {
   it('imports every workout and maps every exercise', () => {
     const data = parseStrongCsv(fs.readFileSync(REAL, 'utf8'));
     expect(data.workouts.length).toBe(476);
-    expect(data.skipped.warmups).toBe(7);
+    expect(data.warmups).toBe(7);
     expect(data.skipped.typoReps).toBe(3);
     const plan = planStrongImport(data, [], LIBRARY, ids);
     expect(plan.summary.workouts).toBe(data.workouts.length);
-    // 5,209 set rows, minus 7 warm-ups and 3 typo reps
-    expect(plan.sets.length).toBe(5209 - 7 - 3);
+    // 5,209 set rows, minus 3 typo reps; the 7 warm-ups come across marked as warm-ups
+    expect(plan.sets.length).toBe(5209 - 3);
+    expect(plan.summary.warmups).toBe(7);
     // Every Strong exercise name is in the explicit map
     const unmapped = [...new Set(data.workouts.flatMap(w => w.sets.map(s => s.exerciseName.toLowerCase())))].filter(k => !(k in STRONG_EXERCISE_MAP));
     expect(unmapped).toEqual([]);

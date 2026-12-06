@@ -37,16 +37,16 @@ describe('ChartCard', () => {
 
 describe('progressSummary', () => {
   it('says all up, or lists each count, and flags stalls', () => {
-    expect(progressSummary({ progressed: 2, held: 0, dropped: 0 })).toEqual({ text: '2 of 2 up', tone: 'success' });
-    expect(progressSummary({ progressed: 1, held: 1, dropped: 0 })).toEqual({ text: '1 up · 1 hold', tone: 'neutral' });
-    expect(progressSummary({ progressed: 0, held: 1, dropped: 1 })).toEqual({ text: '1 hold · 1 stalled', tone: 'warning' });
+    expect(progressSummary({ progressed: 2, held: 0, stalled: 0 })).toEqual({ text: '2 of 2 up', tone: 'success' });
+    expect(progressSummary({ progressed: 1, held: 1, stalled: 0 })).toEqual({ text: '1 up · 1 hold', tone: 'neutral' });
+    expect(progressSummary({ progressed: 0, held: 1, stalled: 1 })).toEqual({ text: '1 hold · 1 stalled', tone: 'warning' });
   });
 });
 
 describe('ProgressRow', () => {
   it('shows its summary, reads its counts and opens its lifts', () => {
     const onPress = jest.fn();
-    const utils = render(<ProgressRow label="Legs" progressed={2} held={1} dropped={1} onPress={onPress} />);
+    const utils = render(<ProgressRow label="Legs" progressed={2} held={1} stalled={1} onPress={onPress} />);
     expect(utils.getByText('2 up · 1 hold · 1 stalled')).toBeTruthy();
     fireEvent.press(utils.getByRole('button', { name: 'Legs: 2 progressing, 1 holding, 1 stalled' }));
     expect(onPress).toHaveBeenCalled();

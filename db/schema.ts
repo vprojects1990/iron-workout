@@ -61,6 +61,9 @@ export const setLogs = sqliteTable('set_logs', {
   reps: integer('reps').notNull(),
   weight: real('weight').notNull(),
   restSeconds: integer('rest_seconds'),
+  // Reps in reserve (3 = 3+, 0 = failure); null = not rated
+  rir: integer('rir'),
+  isWarmup: integer('is_warmup', { mode: 'boolean' }).notNull().default(false),
 });
 
 // Daily macro targets - single row, user updates as needed

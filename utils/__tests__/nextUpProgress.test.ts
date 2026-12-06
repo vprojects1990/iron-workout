@@ -36,7 +36,7 @@ describe('describeNextUp', () => {
 
   it('tells you to add weight once every set hit the top of the range', () => {
     const row = describeNextUp(p({ exerciseId: 'press', status: 'progressing', readyToIncrease: true, lastSessionReps: [12, 12, 12] }), 'kg');
-    expect(row).toMatchObject({ label: 'Add weight', detail: '70 × 12 · 12 reps on every set' });
+    expect(row).toMatchObject({ label: 'Add weight', detail: '70 × 12 · 12 reps on every set · next 72.5 kg' });
   });
 
   it('uses the display unit without stray decimals', () => {

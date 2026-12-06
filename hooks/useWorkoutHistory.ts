@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { db } from '@/db';
 import { workoutSessions, setLogs } from '@/db/schema';
-import { eq, desc, isNotNull } from 'drizzle-orm';
+import { and, eq, desc, isNotNull } from 'drizzle-orm';
 import type { WorkoutHistoryItem, ExerciseDetail } from '@/types';
 import { fetchSessionSetStats, fetchExercisesByIds, fetchPreviousBests } from '@/db/queries';
 import { bestsOf, beats } from '@/utils/records';
@@ -46,7 +46,8 @@ export function useWorkoutHistory() {
           .select({ sessionId: setLogs.sessionId, exerciseId: setLogs.exerciseId, weight: setLogs.weight, reps: setLogs.reps })
           .from(setLogs)
           .innerJoin(workoutSessions, eq(setLogs.sessionId, workoutSessions.id))
-          .where(isNotNull(workoutSessions.completedAt));
+          // A warm-up never sets a record
+          .where(and(isNotNull(workoutSessions.completedAt), eq(setLogs.isWarmup, false)));
         prCounts = countPRsBySession(
           sessions.map(s => ({ id: s.id, startedAt: s.startedAt })),
           logs
@@ -129,6 +130,8 @@ export function useWorkoutDetails(sessionId: string | null, refreshKey = 0) {
             reps: setLogs.reps,
             weight: setLogs.weight,
             setNumber: setLogs.setNumber,
+            rir: setLogs.rir,
+            isWarmup: setLogs.isWarmup,
           })
           .from(setLogs)
           .where(eq(setLogs.sessionId, currentSessionId))
@@ -153,19 +156,23 @@ export function useWorkoutDetails(sessionId: string | null, refreshKey = 0) {
         const exerciseDetails: ExerciseDetail[] = exerciseIds.map(exerciseId => {
           const exercise = exerciseMap.get(exerciseId);
           const exerciseLogs = logs.filter(l => l.exerciseId === exerciseId);
-          const maxWeight = Math.max(...exerciseLogs.map(l => l.weight));
+          // Warm-ups are listed but don't count: not the heaviest, not a PR
+          const working = exerciseLogs.filter(l => !l.isWarmup);
+          const maxWeight = working.reduce((m, l) => (l.weight > m ? l.weight : m), 0);
           // Same rule as the live celebration: a new heaviest weight or best e1RM, and never
           // on the first workout that included the exercise
           const previous = previousBests.get(exerciseId);
-          const bests = bestsOf(exerciseLogs);
+          const bests = bestsOf(working);
           const isPR = !!previous && !!bests && beats(bests, previous) !== null;
-          const setFlags = prSetFlags(exerciseLogs, previous ?? null);
+          const workingFlags = prSetFlags(working, previous ?? null);
+          let w = 0;
+          const setFlags = exerciseLogs.map(l => (l.isWarmup ? false : workingFlags[w++] ?? false));
 
           return {
             exerciseId,
             name: exercise?.name || 'Unknown',
             equipment: exercise?.equipment || 'unknown',
-            sets: exerciseLogs.map((l, i) => ({ reps: l.reps, weight: l.weight, isPR: setFlags[i] ?? false })),
+            sets: exerciseLogs.map((l, i) => ({ reps: l.reps, weight: l.weight, isPR: setFlags[i] ?? false, rir: l.rir, isWarmup: l.isWarmup })),
             maxWeight,
             isPR,
           };

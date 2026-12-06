@@ -114,6 +114,9 @@ export type SessionStats = {
   totalVolume: number;
 };
 
+/** A set from last time: kg and reps, flagged when it was a warm-up. */
+export type PreviousSet = { weight: number; reps: number; isWarmup?: boolean };
+
 /**
  * Batch-fetch aggregated set stats (exercise count, total sets, volume) for
  * multiple sessions. Used by useWorkoutHistory.
@@ -131,7 +134,8 @@ export function fetchSessionSetStats(
       totalVolume: sql<number>`COALESCE(SUM(${setLogs.weight} * ${setLogs.reps}), 0)`,
     })
     .from(setLogs)
-    .where(inArray(setLogs.sessionId, sessionIds))
+    // Warm-ups are shown but not counted
+    .where(and(inArray(setLogs.sessionId, sessionIds), eq(setLogs.isWarmup, false)))
     .groupBy(setLogs.sessionId)
     .all();
 
@@ -159,7 +163,8 @@ export function fetchPreviousBests(
 ): Map<string, Bests> {
   if (exerciseIds.length === 0) return new Map();
 
-  const conditions = [inArray(setLogs.exerciseId, exerciseIds), isNotNull(workoutSessions.completedAt)];
+  // A warm-up never sets a record
+  const conditions = [inArray(setLogs.exerciseId, exerciseIds), isNotNull(workoutSessions.completedAt), eq(setLogs.isWarmup, false)];
   if (before) conditions.push(lt(workoutSessions.startedAt, before));
   if (excludeSessionId) conditions.push(ne(workoutSessions.id, excludeSessionId));
 
@@ -187,12 +192,13 @@ export function fetchPreviousBests(
 /**
  * For each exercise, the sets from the most recent completed session that included it,
  * ordered by set number. Weights are in kg (storage unit).
- * Used to prefill the active workout with "last time" values.
+ * Used to prefill the active workout with "last time" values; warm-ups are flagged so they
+ * line up with warm-ups (see utils/previousSets.ts).
  */
 export function fetchLastSessionSets(
   exerciseIds: string[],
   excludeSessionId?: string
-): Map<string, { weight: number; reps: number }[]> {
+): Map<string, PreviousSet[]> {
   if (exerciseIds.length === 0) return new Map();
 
   // Only rows from each exercise's most recent completed session (correlated subquery),
@@ -213,6 +219,7 @@ export function fetchLastSessionSets(
       sessionId: setLogs.sessionId,
       weight: setLogs.weight,
       reps: setLogs.reps,
+      isWarmup: setLogs.isWarmup,
     })
     .from(setLogs)
     .where(and(inArray(setLogs.exerciseId, exerciseIds), eq(setLogs.sessionId, latestSessionForExercise)))
@@ -227,16 +234,16 @@ export function fetchLastSessionSets(
  * sets from the newest session per exercise.
  */
 export function pickLatestSessionSets(
-  rows: { exerciseId: string; sessionId: string; weight: number; reps: number }[]
-): Map<string, { weight: number; reps: number }[]> {
+  rows: { exerciseId: string; sessionId: string; weight: number; reps: number; isWarmup?: boolean }[]
+): Map<string, PreviousSet[]> {
   const latestSession = new Map<string, string>();
-  const result = new Map<string, { weight: number; reps: number }[]>();
+  const result = new Map<string, PreviousSet[]>();
   for (const row of rows) {
     const seen = latestSession.get(row.exerciseId);
     if (seen === undefined) latestSession.set(row.exerciseId, row.sessionId);
     else if (seen !== row.sessionId) continue;
     const list = result.get(row.exerciseId) ?? [];
-    list.push({ weight: row.weight, reps: row.reps });
+    list.push(row.isWarmup ? { weight: row.weight, reps: row.reps, isWarmup: true } : { weight: row.weight, reps: row.reps });
     result.set(row.exerciseId, list);
   }
   return result;

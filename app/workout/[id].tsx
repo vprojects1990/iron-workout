@@ -4,13 +4,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, View, useColors } from '@/components/Themed';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTemplateExercises } from '@/hooks/useWorkoutTemplates';
+import { useNextSessionProgress } from '@/hooks/useNextSessionProgress';
+import { suggestNextWeight } from '@/utils/progression';
 import { ExercisePickerModal, ExerciseCard } from '@/components/workout';
 import { useSettings, convertToKg, convertWeight, WeightUnit } from '@/hooks/useSettings';
 import { useActiveWorkoutContext, WorkoutExercise } from '@/contexts/ActiveWorkoutContext';
 import { Ionicons } from '@expo/vector-icons';
 import { db } from '@/db';
 import { workoutTemplates } from '@/db/schema';
-import { fetchLastSessionSets, fetchPreviousBests, fetchTemplateSchedule } from '@/db/queries';
+import { fetchLastSessionSets, fetchPreviousBests, fetchTemplateSchedule, type PreviousSet } from '@/db/queries';
 import { findNextWorkout, formatNextWorkout } from '@/utils/nextWorkout';
 import { eq } from 'drizzle-orm';
 import * as Haptics from 'expo-haptics';
@@ -21,7 +23,7 @@ import { Spacing, Radius } from '@/constants/Spacing';
 import { logError } from '@/utils/errorLog';
 import { REST_OPTIONS } from '@/constants/Training';
 import { loadExercisePreferencesSafe, saveExercisePreference, toExerciseSettings } from '@/db/exercisePreferences';
-import { startingSetCount } from '@/utils/templateTargets';
+import { startingRows } from '@/utils/templateTargets';
 import { detectPR, e1rm, roundHalf, type Bests, type PRKind } from '@/utils/records';
 import { PRCelebration } from '@/components/animations/PRCelebration';
 import { buildRestInfo } from '@/utils/restActivityInfo';
@@ -31,7 +33,7 @@ import { resolveRestAnchor, adjustAnchorAfterSetDelete, type RestAnchor } from '
 const EMPTY_WORKOUT_ID = 'empty';
 
 
-type PreviousSets = Map<string, { weight: number; reps: number }[]>;
+type PreviousSets = Map<string, PreviousSet[]>;
 
 function formatTime(seconds: number): string {
   const mins = Math.floor(seconds / 60);
@@ -64,6 +66,8 @@ export default function ActiveWorkoutScreen() {
     addSet: contextAddSet,
     removeSet: contextRemoveSet,
     updateSet: contextUpdateSet,
+    setEffort: contextSetEffort,
+    setWarmup: contextSetWarmup,
     addExercise: contextAddExercise,
     removeExercise: contextRemoveExercise,
     replaceExercise: contextReplaceExercise,
@@ -105,6 +109,8 @@ export default function ActiveWorkoutScreen() {
     next: { next: string; rest: string | null } | null;
   } | null>(null);
   const [previousSets, setPreviousSets] = useState<PreviousSets>(new Map());
+  // Each lift's progress against this workout's targets, for suggested increases
+  const { progress: nextProgress } = useNextSessionProgress(activeWorkout?.templateId ?? null);
   const startingRef = useRef(false);
   const conflictShownRef = useRef(false);
 
@@ -169,19 +175,22 @@ export default function ActiveWorkoutScreen() {
           setPreviousSets(previous);
           const prefs = loadExercisePreferencesSafe(ids, e => logError('load-exercise-preferences', e));
           const initialExercises: WorkoutExercise[] = templateExercises.map((ex, exIndex) => {
-            const setCount = startingSetCount(ex.targetSets, previous.get(ex.exerciseId)?.length ?? 0);
+            // Last time's warm-ups come back first, already marked; then the working sets
+            const { warmups, working: setCount } = startingRows(ex.targetSets, previous.get(ex.exerciseId) ?? []);
             return {
               id: `${ex.exerciseId}-${Date.now()}-${exIndex}`,
               exerciseId: ex.exerciseId,
               name: ex.name,
               equipment: ex.equipment,
-              sets: Array.from({ length: setCount }, (_, i) => ({
+              sets: Array.from({ length: warmups + setCount }, (_, i) => ({
                 id: newSetId(exIndex * 100 + i),
                 setNumber: i + 1,
                 reps: null,
                 weight: null,
                 completed: false,
                 dbSynced: false,
+                isWarmup: i < warmups,
+                rir: null,
               })),
               settings: toExerciseSettings(prefs.get(ex.exerciseId)),
             };
@@ -379,19 +388,37 @@ export default function ActiveWorkoutScreen() {
     }
   };
 
+  const handleSetEffort = async (exercise: WorkoutExercise, setNumber: number, rir: number | null) => {
+    try {
+      await contextSetEffort(exercise.id, setNumber, rir);
+    } catch {
+      Alert.alert('Couldn’t save how hard it was', 'Please try again.');
+    }
+  };
+
+  const handleToggleWarmup = async (exercise: WorkoutExercise, setNumber: number, isWarmup: boolean) => {
+    try {
+      await contextSetWarmup(exercise.id, setNumber, isWarmup);
+    } catch {
+      Alert.alert('Couldn’t change the set', 'Please try again.');
+    }
+  };
+
   const handleCompleteSet = async (exercise: WorkoutExercise, setNumber: number, reps: number, weight: number) => {
     setEditingSetId(null);
     const unit = exercise.settings.weightUnitOverride ?? weightUnit;
     const rest = exercise.settings.restSecondsOverride ?? defaultRestSeconds;
     const weightKg = convertToKg(weight, unit);
 
-    // PR check against earlier workouts and this workout's sets so far (all cards of this exercise)
+    // PR check against earlier workouts and this workout's sets so far (all cards of this
+    // exercise). A warm-up never sets a record, and doesn't count towards one.
+    const isWarmup = !!exercise.sets.find(s => s.setNumber === setNumber)?.isWarmup;
     const previous = previousBests?.get(exercise.exerciseId) ?? null;
     const soFar = (activeWorkout?.exercises ?? [])
       .filter(e => e.exerciseId === exercise.exerciseId)
-      .flatMap(e => e.sets.filter(s => s.completed && s.weight != null && s.reps != null))
+      .flatMap(e => e.sets.filter(s => s.completed && !s.isWarmup && s.weight != null && s.reps != null))
       .map(s => ({ weight: s.weight as number, reps: s.reps as number }));
-    const pr = detectPR({ weight: weightKg, reps }, previous, soFar);
+    const pr = isWarmup ? null : detectPR({ weight: weightKg, reps }, previous, soFar);
 
     // The celebration has its own haptic; don't stack two
     if (!pr) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -428,7 +455,8 @@ export default function ActiveWorkoutScreen() {
     const exercises = activeWorkout?.exercises ?? [];
     setSummary({
       exercises: exercises.length,
-      sets: exercises.reduce((acc, ex) => acc + ex.sets.filter(s => s.completed).length, 0),
+      // Working sets only: warm-ups are logged but not counted
+      sets: exercises.reduce((acc, ex) => acc + ex.sets.filter(s => s.completed && !s.isWarmup).length, 0),
       seconds: elapsedSeconds,
       next: nextWorkoutNote(activeWorkout?.templateId ?? null),
     });
@@ -467,6 +495,24 @@ export default function ActiveWorkoutScreen() {
       { text: 'Keep Going', style: 'cancel' },
       { text: 'Finish', onPress: () => void finishWorkout() },
     ]);
+  };
+
+  /**
+   * "↑ Add weight: 82.5 kg (+2.5)" for a lift that reached the top of its range on every set last
+   * time (judged against this workout's targets), with the values its open working sets start
+   * from. Bodyweight lifts get "Add reps" and no pre-filled values.
+   */
+  const suggestionFor = (exercise: WorkoutExercise) => {
+    const p = nextProgress.find(x => x.exerciseId === exercise.exerciseId);
+    if (!p?.readyToIncrease || p.currentWeight === null) return undefined;
+    const unit = exercise.settings.weightUnitOverride ?? weightUnit;
+    const next = suggestNextWeight(p.currentWeight, exercise.equipment, unit);
+    if (!next) return { text: 'Add reps', prefill: null };
+    return {
+      text: `Add weight: ${next.display} ${unit} (+${next.increase})`,
+      // The bottom of the range; without one, 8 (or the top, if the range ends below 8)
+      prefill: { weight: next.kg, reps: p.targetRepMin ?? Math.min(8, p.targetRepMax ?? 8) },
+    };
   };
 
   const menuExercise = activeWorkout?.exercises.find(e => e.id === activeExerciseMenu);
@@ -561,6 +607,9 @@ export default function ActiveWorkoutScreen() {
               editingSetId={editingSetId}
               onEditSet={setEditingSetId}
               onUpdateSet={(setNumber, reps, weight) => void handleUpdateSet(exercise, setNumber, reps, weight)}
+              suggestion={suggestionFor(exercise)}
+              onSetEffort={(setNumber, rir) => void handleSetEffort(exercise, setNumber, rir)}
+              onToggleWarmup={(setNumber, isWarmup) => void handleToggleWarmup(exercise, setNumber, isWarmup)}
               onOpenMenu={() => {
                 pendingReplaceRef.current = null;
                 setActiveExerciseMenu(exercise.id);

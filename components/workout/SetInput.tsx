@@ -8,6 +8,8 @@ import { WeightUnit, convertWeight } from '@/hooks/useSettings';
 import type { SetData } from '@/types';
 import { haptics } from '@/utils/haptics';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
+import { effortLabel } from '@/constants/Training';
+import { EffortChips } from './EffortChips';
 
 export type { SetData } from '@/types';
 
@@ -26,6 +28,14 @@ interface SetInputProps {
   onUpdate?: (reps: number, weight: number | null) => void;
   /** Close the editor without saving (nothing changed). */
   onCancelEdit?: () => void;
+  /** What the set column shows: its number among working sets, or "W" for a warm-up. */
+  label?: string;
+  /** Suggested values for an open set (an increase): shown and used for empty boxes instead of last time's. kg. */
+  suggested?: { weight: number; reps: number };
+  /** Long-press the set number to make it a warm-up or a working set again. */
+  onToggleWarmup?: () => void;
+  /** Rate the set's effort (shown while correcting a logged working set). */
+  onSetEffort?: (rir: number | null) => void;
 }
 
 const MAX_WEIGHT = 1000;
@@ -70,8 +80,16 @@ export function SetInput({
   onStartEdit,
   onUpdate,
   onCancelEdit,
+  label,
+  suggested,
+  onToggleWarmup,
+  onSetEffort,
 }: SetInputProps) {
   const colors = useColors();
+  const shownLabel = label ?? String(set.setNumber);
+  const warmup = !!set.isWarmup;
+  // Spoken name: "Set 2" or "Warm-up set"
+  const spokenSet = warmup ? 'Warm-up set' : `Set ${shownLabel}`;
   const [weight, setWeight] = useState('');
   const [reps, setReps] = useState('');
   const [missing, setMissing] = useState<Array<'weight' | 'reps'>>([]);
@@ -93,9 +111,50 @@ export function SetInput({
   }, [editing, weightUnit]);
 
   // Previous weight shown in the display unit; logged values are in the display unit too.
-  const previousInUnit = previousSet
-    ? { weight: convertWeight(previousSet.weight, weightUnit), reps: previousSet.reps }
+  // A suggested increase takes last time's place (placeholders and empty boxes).
+  const fallback = suggested ?? previousSet;
+  const previousInUnit = fallback
+    ? { weight: Math.round(convertWeight(fallback.weight, weightUnit) * 100) / 100, reps: fallback.reps }
     : undefined;
+  const fallbackWord = suggested ? 'suggested' : 'last time';
+
+  // VoiceOver: a "Mark as warm-up" action (on the whole row for a logged set, which VoiceOver
+  // reads as one element; on the number for an open set)
+  const warmupActions = onToggleWarmup ? [{ name: 'toggleWarmup', label: warmup ? 'Mark as working set' : 'Mark as warm-up' }] : undefined;
+  const onWarmupAction = onToggleWarmup
+    ? (e: { nativeEvent: { actionName: string } }) => {
+        if (e.nativeEvent.actionName === 'toggleWarmup') onToggleWarmup();
+      }
+    : undefined;
+
+  // The set number: long-press makes it a warm-up (or a working set again)
+  const numberCell = (color: string, onPress?: () => void) => (
+    <Pressable
+      onPress={onPress}
+      onLongPress={
+        onToggleWarmup
+          ? () => {
+              haptics.selection();
+              onToggleWarmup();
+            }
+          : undefined
+      }
+      delayLongPress={350}
+      // The column is 28 pt wide: reach 44 pt without moving the layout
+      hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
+      style={styles.numberCell}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={spokenSet}
+      accessibilityHint={onToggleWarmup ? (warmup ? 'Long press to make it a working set' : 'Long press to mark as a warm-up') : undefined}
+      accessibilityActions={warmupActions}
+      onAccessibilityAction={onWarmupAction}
+      testID={`set-number-${set.setNumber}`}
+    >
+      <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.setNumber, { color }]}>
+        {shownLabel}
+      </Text>
+    </Pressable>
+  );
 
   const handleComplete = () => {
     // A correction has no "last time" fallback: an emptied box is an error, not last session's value
@@ -104,7 +163,7 @@ export function SetInput({
       setMissing(resolved.missing);
       haptics.warning();
       AccessibilityInfo.announceForAccessibility(
-        `Enter ${resolved.missing.join(' and ')} for set ${set.setNumber}`
+        `Enter ${resolved.missing.join(' and ')} for ${spokenSet.toLowerCase()}`
       );
       return;
     }
@@ -130,20 +189,42 @@ export function SetInput({
           style={({ pressed }) => [
             styles.row,
             styles.completedRow,
-            { backgroundColor: colors.success + (pressed && editable ? '26' : '14') },
+            { backgroundColor: warmup ? colors.fillTertiary : colors.success + (pressed && editable ? '26' : '14') },
+            warmup && pressed && editable && { backgroundColor: colors.fillSecondary },
           ]}
           accessibilityRole={editable ? 'button' : undefined}
-          accessibilityLabel={`Set ${set.setNumber}: ${set.weight !== null ? shownWeight(set.weight, weightUnit) : '-'} ${weightUnit}, ${set.reps} reps, logged`}
+          accessibilityLabel={`${spokenSet}: ${set.weight !== null ? shownWeight(set.weight, weightUnit) : '-'} ${weightUnit}, ${set.reps} reps${
+            effortLabel(set.rir) ? `, ${effortLabel(set.rir)}` : ''
+          }, logged`}
           accessibilityHint={editable ? 'Double tap to edit' : undefined}
+          accessibilityActions={warmupActions}
+          onAccessibilityAction={onWarmupAction}
           testID={`logged-set-${set.setNumber}`}
         >
-          <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.setNumber, { color: colors.success }]}>{set.setNumber}</Text>
-          <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.value, { color: colors.text }]}>
+          {numberCell(warmup ? colors.textSecondary : colors.success, editable ? onStartEdit : undefined)}
+          <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.value, { color: warmup ? colors.textSecondary : colors.text }]}>
             {set.weight !== null ? shownWeight(set.weight, weightUnit) : '-'}
           </Text>
-          <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.value, { color: colors.text }]}>{set.reps}</Text>
+          <View style={styles.repsCell}>
+            <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.repsValue, { color: warmup ? colors.textSecondary : colors.text }]}>
+              {set.reps}
+            </Text>
+            {!warmup && effortLabel(set.rir) ? (
+              <Text
+                maxFontSizeMultiplier={Layout.maxNumericFontScale}
+                style={[styles.effortTag, { color: colors.textSecondary }]}
+                numberOfLines={1}
+                testID={`effort-tag-${set.setNumber}`}
+              >
+                {effortLabel(set.rir)}
+              </Text>
+            ) : null}
+          </View>
           <View style={styles.actionCol}>
-            <Animated.View entering={ZoomIn.springify().damping(12)} style={[styles.doneBadge, { backgroundColor: colors.success }]}>
+            <Animated.View
+              entering={ZoomIn.springify().damping(12)}
+              style={[styles.doneBadge, { backgroundColor: warmup ? colors.textTertiary : colors.success }]}
+            >
               <Ionicons name="checkmark" size={16} color="#FFFFFF" />
             </Animated.View>
           </View>
@@ -163,8 +244,9 @@ export function SetInput({
   ];
 
   return (
-    <View style={[styles.row, editing && [styles.completedRow, { backgroundColor: colors.success + '14' }]]}>
-      <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.setNumber, { color: colors.textSecondary }]}>{set.setNumber}</Text>
+    <View>
+    <View style={[styles.row, editing && [styles.completedRow, { backgroundColor: warmup ? colors.fillTertiary : colors.success + '14' }]]}>
+      {numberCell(colors.textSecondary)}
       <View style={styles.inputCol}>
         <TextInput
           maxFontSizeMultiplier={Layout.maxNumericFontScale}
@@ -176,7 +258,7 @@ export function SetInput({
           placeholderTextColor={colors.textTertiary}
           keyboardType="decimal-pad"
           selectTextOnFocus
-          accessibilityLabel={`Set ${set.setNumber} weight in ${weightUnit}${previousInUnit ? `, last time ${previousInUnit.weight}` : ''}`}
+          accessibilityLabel={`${spokenSet} weight in ${weightUnit}${previousInUnit && !editing ? `, ${fallbackWord} ${previousInUnit.weight}` : ''}`}
         />
       </View>
       <View style={styles.inputCol}>
@@ -189,15 +271,15 @@ export function SetInput({
           placeholderTextColor={colors.textTertiary}
           keyboardType="number-pad"
           selectTextOnFocus
-          accessibilityLabel={`Set ${set.setNumber} reps${previousInUnit ? `, last time ${previousInUnit.reps}` : ''}`}
+          accessibilityLabel={`${spokenSet} reps${previousInUnit && !editing ? `, ${fallbackWord} ${previousInUnit.reps}` : ''}`}
         />
       </View>
       <Pressable
         onPress={handleComplete}
         style={styles.actionCol}
         accessibilityRole="button"
-        accessibilityLabel={editing ? `Save set ${set.setNumber}` : `Log set ${set.setNumber}`}
-        accessibilityHint={!editing && previousInUnit ? 'Empty fields use last time’s values' : undefined}
+        accessibilityLabel={editing ? `Save ${spokenSet.toLowerCase()}` : `Log ${spokenSet.toLowerCase()}`}
+        accessibilityHint={!editing && previousInUnit ? (suggested ? 'Empty fields use the suggested values' : 'Empty fields use last time’s values') : undefined}
         testID={editing ? `save-set-${set.setNumber}` : `log-set-${set.setNumber}`}
       >
         {({ pressed }) =>
@@ -212,6 +294,12 @@ export function SetInput({
           )
         }
       </Pressable>
+    </View>
+    {editing && !warmup && onSetEffort ? (
+      <View style={styles.editEffort}>
+        <EffortChips value={set.rir ?? null} onChange={onSetEffort} setLabel={spokenSet.toLowerCase()} />
+      </View>
+    ) : null}
     </View>
   );
 }
@@ -228,10 +316,36 @@ const styles = StyleSheet.create({
     borderRadius: Radius.medium,
     minHeight: 44,
   },
+  numberCell: {
+    width: Layout.setNumberColumn,
+    minHeight: BOX_HEIGHT,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   setNumber: {
     ...TextStyles.setNumber,
-    width: Layout.setNumberColumn,
     textAlign: 'center',
+  },
+  repsCell: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  repsValue: {
+    ...TextStyles.numericMedium,
+    fontSize: 17,
+    lineHeight: 22,
+  },
+  effortTag: {
+    ...TextStyles.statLabel,
+    textTransform: 'none',
+    letterSpacing: 0,
+    fontSize: 11,
+    lineHeight: 13,
+  },
+  editEffort: {
+    paddingHorizontal: Spacing.xs,
+    paddingBottom: Spacing.xs,
   },
   // Each box sits centred in a flexible column, so it lines up under the KG / REPS headers
   inputCol: {

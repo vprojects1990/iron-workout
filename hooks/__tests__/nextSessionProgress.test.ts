@@ -42,3 +42,26 @@ describe('buildSessionProgress', () => {
     ]);
   });
 });
+
+describe('judging on the workout day', () => {
+  const onDay = (exerciseId: string, session: number, name: string, weight: number, reps: number) => ({
+    ...set(exerciseId, session, weight, reps),
+    templateName: name,
+  });
+
+  it('judges the lift’s latest session on that workout, not a later one on another day', () => {
+    const sets = [
+      onDay('row', 1, 'Upper A', 60, 12),
+      onDay('row', 2, 'Upper B', 50, 8),
+    ];
+    const [a] = buildSessionProgress([ex('row')], sets, 'upper a');
+    expect(a).toMatchObject({ currentWeight: 60, readyToIncrease: true });
+    const [b] = buildSessionProgress([ex('row')], sets, 'upper b');
+    expect(b).toMatchObject({ currentWeight: 50, readyToIncrease: false });
+  });
+
+  it('falls back to the latest session when the lift hasn’t been done on that workout yet', () => {
+    const [p] = buildSessionProgress([ex('row')], [onDay('row', 1, 'Upper A', 60, 10)], 'lower b');
+    expect(p).toMatchObject({ currentWeight: 60 });
+  });
+});

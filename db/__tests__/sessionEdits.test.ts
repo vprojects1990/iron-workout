@@ -1,6 +1,6 @@
 jest.mock('@/db', () => ({ db: {} }));
 
-import { applySessionDiff, applySetRemoval, applySetUpdate, applyExerciseSwaps } from '../sessionEdits';
+import { applySessionDiff, applySetRemoval, applySetUpdate, applyExerciseSwaps, applySetMeta } from '../sessionEdits';
 
 function fakeDb(failOn?: string) {
   const log: string[] = [];
@@ -96,6 +96,39 @@ describe('applySetUpdate', () => {
         cb({ update: () => ({ set: () => ({ where: () => ({ run: () => ({ changes: 0 }) }) }) }) }),
     };
     expect(() => applySetUpdate('sess1', 'gone', 82.5, 6, database as never)).toThrow('set not found');
+  });
+});
+
+describe('applySetMeta', () => {
+  const capture = (changes = 1) => {
+    const calls: unknown[] = [];
+    const database = {
+      transaction: (cb: (tx: unknown) => void) =>
+        cb({ update: () => ({ set: (v: unknown) => (calls.push(v), { where: () => ({ run: () => ({ changes }) }) }) }) }),
+    };
+    return { calls, database };
+  };
+
+  it('saves only the fields given', () => {
+    const a = capture();
+    applySetMeta('sess1', 'set-2', { rir: 1 }, a.database as never);
+    expect(a.calls).toEqual([{ rir: 1 }]);
+    const b = capture();
+    applySetMeta('sess1', 'set-2', { isWarmup: true, rir: null }, b.database as never);
+    expect(b.calls).toEqual([{ isWarmup: true, rir: null }]);
+  });
+
+  it('does nothing with nothing to save, and throws when no row matched', () => {
+    const a = capture();
+    applySetMeta('sess1', 'set-2', {}, a.database as never);
+    expect(a.calls).toEqual([]);
+    expect(() => applySetMeta('sess1', 'gone', { rir: 2 }, capture(0).database as never)).toThrow('set not found');
+  });
+
+  it('rolls back when the write fails', () => {
+    const { log, database } = fakeDb('update');
+    expect(() => applySetMeta('sess1', 'set-2', { rir: 2 }, database as never)).toThrow('SQLITE_ERROR');
+    expect(log).toEqual(['begin', 'rollback']);
   });
 });
 

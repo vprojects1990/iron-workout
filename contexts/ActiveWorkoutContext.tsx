@@ -7,7 +7,7 @@ import { fetchExercisesByIds, fetchTemplateExercisesWithDetails, fetchLastSessio
 import { mergeRestoredExercises } from './restoreExercises';
 import { planSetRemoval } from './setRemoval';
 import { planSetUpdate } from './setUpdate';
-import { applySetRemoval, applySetUpdate, applyExerciseSwaps } from '@/db/sessionEdits';
+import { applySetRemoval, applySetUpdate, applyExerciseSwaps, applySetMeta } from '@/db/sessionEdits';
 import { planExerciseReplace, applySwap, dropSwapsTo, parseSwaps, applySwapsToTemplate, type ExerciseSwaps, type ReplacePlan } from './exerciseReplace';
 import { loadExercisePreferencesSafe, toExerciseSettings } from '@/db/exercisePreferences';
 import { scheduleRestEnd, cancelRestEnd } from '@/utils/restNotification';
@@ -61,6 +61,10 @@ type ActiveWorkoutContextType = {
   addSet: (exerciseInstanceId: string) => void;
   /** Remove a set (logged sets are deleted from the database too). Rejects if that fails, after undoing. */
   removeSet: (exerciseInstanceId: string, setNumber: number) => Promise<void>;
+  /** Rate a logged set's effort (reps in reserve, null clears). Rejects if saving fails, after undoing. */
+  setEffort: (exerciseInstanceId: string, setNumber: number, rir: number | null) => Promise<void>;
+  /** Mark a set as a warm-up or a working set (logged sets are saved). Rejects if saving fails, after undoing. */
+  setWarmup: (exerciseInstanceId: string, setNumber: number, isWarmup: boolean) => Promise<void>;
   /** Correct a logged set's reps and weight (kg). Rejects if saving fails, after undoing. */
   updateSet: (exerciseInstanceId: string, setNumber: number, reps: number, weight: number | null) => Promise<void>;
   addExercise: (exercise: { exerciseId: string; name: string; equipment: string }) => void;
@@ -278,25 +282,23 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
       // Generate unique ID with random suffix to avoid collisions
       const setId = `set-${Date.now()}-${setNumber}-${Math.random().toString(36).substring(2, 9)}`;
 
-      // Optimistic update
-      setActiveWorkout(prev => {
-        if (!prev) return null;
-        return {
-          ...prev,
-          exercises: prev.exercises.map(ex =>
-            ex.id === exerciseInstanceId
-              ? {
-                  ...ex,
-                  sets: ex.sets.map(s =>
-                    s.setNumber === setNumber
-                      ? { ...s, id: setId, reps, weight, completed: true, dbSynced: false }
-                      : s
-                  ),
-                }
-              : ex
-          ),
-        };
+      // Optimistic update (the ref too, so a warm-up or effort change before the next render
+      // sees the set as saving, not open)
+      const logged = (w: ActiveWorkoutState): ActiveWorkoutState => ({
+        ...w,
+        exercises: w.exercises.map(ex =>
+          ex.id === exerciseInstanceId
+            ? {
+                ...ex,
+                sets: ex.sets.map(s =>
+                  s.setNumber === setNumber ? { ...s, id: setId, reps, weight, completed: true, dbSynced: false } : s
+                ),
+              }
+            : ex
+        ),
       });
+      if (activeWorkoutRef.current) activeWorkoutRef.current = logged(activeWorkoutRef.current);
+      setActiveWorkout(prev => (prev ? logged(prev) : null));
 
       try {
         await db.insert(setLogs).values({
@@ -307,6 +309,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
           reps,
           weight,
           restSeconds,
+          isWarmup: exercise.sets.find(s => s.setNumber === setNumber)?.isWarmup ?? false,
         });
 
         // Mark as synced
@@ -442,6 +445,51 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
       throw error;
     }
   }, []);
+
+  /**
+   * Change a set's effort rating or warm-up flag. An open set changes on screen only (it's saved
+   * when logged); a logged set is saved, and undone on screen if that fails. A set still being
+   * saved can't change yet (its insert already has its values).
+   */
+  const setSetMeta = useCallback(
+    async (exerciseInstanceId: string, setNumber: number, meta: { rir?: number | null; isWarmup?: boolean }) => {
+      const workout = activeWorkoutRef.current;
+      const set = workout?.exercises.find(e => e.id === exerciseInstanceId)?.sets.find(s => s.setNumber === setNumber);
+      if (!workout || !set) return;
+      if (set.completed && !set.dbSynced) return;
+      const previous = { rir: set.rir ?? null, isWarmup: set.isWarmup ?? false };
+      const patch = (values: { rir?: number | null; isWarmup?: boolean }) => {
+        const apply = (w: ActiveWorkoutState): ActiveWorkoutState => ({
+          ...w,
+          exercises: w.exercises.map(ex =>
+            ex.id === exerciseInstanceId ? { ...ex, sets: ex.sets.map(s => (s.id === set.id ? { ...s, ...values } : s)) } : ex
+          ),
+        });
+        if (activeWorkoutRef.current) activeWorkoutRef.current = apply(activeWorkoutRef.current);
+        setActiveWorkout(prev => (prev ? apply(prev) : null));
+      };
+      // A warm-up isn't rated
+      const values = meta.isWarmup ? { ...meta, rir: null } : meta;
+      patch(values);
+      if (!set.completed) return;
+      try {
+        applySetMeta(workout.sessionId, set.id, values);
+      } catch (error) {
+        logError('set-meta-db', error);
+        patch(previous);
+        throw error;
+      }
+    },
+    []
+  );
+  const setEffort = useCallback(
+    (exerciseInstanceId: string, setNumber: number, rir: number | null) => setSetMeta(exerciseInstanceId, setNumber, { rir }),
+    [setSetMeta]
+  );
+  const setWarmup = useCallback(
+    (exerciseInstanceId: string, setNumber: number, isWarmup: boolean) => setSetMeta(exerciseInstanceId, setNumber, { isWarmup }),
+    [setSetMeta]
+  );
 
   const addExercise = useCallback(
     (exercise: { exerciseId: string; name: string; equipment: string }) => {
@@ -663,6 +711,8 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
     addSet,
     removeSet,
     updateSet,
+    setEffort,
+    setWarmup,
     addExercise,
     removeExercise,
     replaceExercise,
@@ -700,7 +750,7 @@ function readSettings(exerciseId: string): ExerciseSettings {
 }
 
 function rebuildExerciseState(
-  completedSets: Array<{ exerciseId: string; setNumber: number; reps: number; weight: number; id: string }>,
+  completedSets: Array<{ exerciseId: string; setNumber: number; reps: number; weight: number; id: string; rir?: number | null; isWarmup?: boolean }>,
   templateId: string | null,
   sessionId: string,
   swaps: ExerciseSwaps
@@ -715,7 +765,6 @@ function rebuildExerciseState(
   const templateExercises = applySwapsToTemplate(fromTemplate, swaps, replacements);
   const templateIds = templateExercises.map(e => e.exerciseId);
   const previous = fetchLastSessionSets(templateIds, sessionId);
-  const previousCounts = new Map([...previous].map(([id, sets]) => [id, sets.length]));
 
   const templateIdSet = new Set(templateIds);
   const extraIds = [...new Set(completedSets.map(s => s.exerciseId))].filter(id => !templateIdSet.has(id));
@@ -724,7 +773,7 @@ function rebuildExerciseState(
   const prefs = loadExercisePreferencesSafe([...templateIds, ...extraIds], e => logError('load-exercise-preferences', e));
   return mergeRestoredExercises(
     templateExercises,
-    previousCounts,
+    previous,
     completedSets,
     extraInfo,
     id => toExerciseSettings(prefs.get(id))

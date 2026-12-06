@@ -67,7 +67,9 @@ export async function runMigrations() {
       set_number INTEGER NOT NULL,
       reps INTEGER NOT NULL,
       weight REAL NOT NULL,
-      rest_seconds INTEGER
+      rest_seconds INTEGER,
+      rir INTEGER,
+      is_warmup INTEGER NOT NULL DEFAULT 0
     )
   `);
 
@@ -174,6 +176,15 @@ export async function runMigrations() {
     await db.run(sql`ALTER TABLE workout_templates ADD COLUMN order_index INTEGER NOT NULL DEFAULT 0`);
   } catch (e) {
     // Column already exists, ignore the error
+  }
+
+  // Migration: effort (rir) and warm-up flag on set_logs (v1.23.0)
+  const setCols = await db.all<{ name: string }>(sql`PRAGMA table_info(set_logs)`);
+  if (!setCols.some(col => col.name === 'rir')) {
+    await db.run(sql`ALTER TABLE set_logs ADD COLUMN rir INTEGER`);
+  }
+  if (!setCols.some(col => col.name === 'is_warmup')) {
+    await db.run(sql`ALTER TABLE set_logs ADD COLUMN is_warmup INTEGER NOT NULL DEFAULT 0`);
   }
 
   // Migration: Add exercise_swaps to workout_sessions (Replace Exercise, v1.21.0)

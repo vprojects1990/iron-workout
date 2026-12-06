@@ -1,6 +1,7 @@
 import { getStartOfWeek } from './dates';
 import { stripDayPrefix, trainingDay } from './nextWorkout';
 import { workoutKey } from './historyRecords';
+import { judge, previousIndex, sessionsNewestFirst, type ProgSet } from './progression';
 
 /**
  * The Insights tab's charts, worked out from completed workouts only, so they update by
@@ -27,14 +28,14 @@ export type InsightSet = {
   reps: number;
   /** The planned rest after the set (the owner sticks to it), seconds. */
   restSeconds: number | null;
+  /** Reps in reserve, when rated. Warm-up sets are left out before they get here. */
+  rir?: number | null;
 };
 
 export type InsightExercise = { id: string; name: string; primaryMuscle: string };
 
 /** A workout this long was left running; it would skew the average. */
 export const MAX_WORKOUT_SECONDS = 3 * 60 * 60;
-/** Weights within this are the same (a weight logged in lbs is stored to 3 decimals of kg). */
-const SAME_WEIGHT_KG = 0.1;
 
 /** First day (Monday 00:00) the range covers. "All" starts at the first workout's week. */
 export function rangeStart(range: InsightRange, now: Date, sessions: readonly InsightSession[]): Date {
@@ -311,7 +312,7 @@ export function consistency(
 // Progression by body part (double progression)
 // ---------------------------------------------------------------------------
 
-export type Verdict = 'progressed' | 'held' | 'dropped';
+export type Verdict = 'progressed' | 'held' | 'stalled';
 
 export const BODY_PARTS = [
   { key: 'chest', label: 'Chest', muscles: ['chest'] },
@@ -326,30 +327,6 @@ export type BodyPartKey = (typeof BODY_PARTS)[number]['key'] | 'other';
 
 export function bodyPartOf(muscle: string): BodyPartKey {
   return BODY_PARTS.find(p => (p.muscles as readonly string[]).includes(muscle))?.key ?? 'other';
-}
-
-/** A session's working weight (its heaviest) and the reps done at it. */
-export function workingSet(sets: readonly { weight: number; reps: number }[]): { weight: number; reps: number; firstReps: number } | null {
-  // A set with no reps (a failed attempt) doesn't set the working weight, unless that's all there is
-  const done = sets.filter(s => s.reps > 0);
-  const weighted = done.length > 0 ? done : sets.filter(s => s.weight > 0);
-  if (weighted.length === 0) return null;
-  const weight = Math.max(...weighted.map(s => s.weight));
-  const atWeight = weighted.filter(s => Math.abs(s.weight - weight) < SAME_WEIGHT_KG);
-  return { weight, reps: atWeight.reduce((a, s) => a + s.reps, 0), firstReps: atWeight[0]!.reps };
-}
-
-/**
- * Double progression: heavier is progress (even with fewer reps, the reset to the bottom of
- * the range); at the same weight, more reps is progress, the same is held, fewer is a drop;
- * lighter is a drop.
- */
-export function compareSessions(prev: { weight: number; reps: number }, curr: { weight: number; reps: number }): Verdict {
-  if (curr.weight > prev.weight + SAME_WEIGHT_KG) return 'progressed';
-  if (curr.weight < prev.weight - SAME_WEIGHT_KG) return 'dropped';
-  if (curr.reps > prev.reps) return 'progressed';
-  if (curr.reps < prev.reps) return 'dropped';
-  return 'held';
 }
 
 export type LiftSummary = {
@@ -368,72 +345,59 @@ export type BodyPartProgress = {
   /** Lifts by their latest verdict in the range. */
   progressed: number;
   held: number;
-  dropped: number;
+  stalled: number;
   /** Lifts with a verdict. */
   total: number;
   lifts: LiftSummary[];
 };
 
 /**
- * Each lift's sessions in the range are compared with that lift's previous session on the
- * same workout day (which may be before the range); the latest comparison is the lift's verdict.
- * A lift done heavy on Lower and light on Lower B is never compared across the two, and its
- * first session on a new day has nothing to compare with yet. `dayKey` limits it to one day.
- * One forward pass per lift, so it stays linear however many sessions a backup holds.
+ * Each lift's latest session in the range, judged by the shared progression rule
+ * (utils/progression.ts) against the sessions before it (which may be before the range).
+ * `dayKey` limits it to one workout day, comparing only within that day. `targetFor` gives the
+ * top of a lift's rep range in a workout (for "ready to add weight", which counts as progress).
  */
 export function progressionByBodyPart(
   allSessions: readonly InsightSession[],
   allSets: readonly InsightSet[],
   exercises: ReadonlyMap<string, InsightExercise>,
   start: Date,
-  dayKey: string | null = null
+  dayKey: string | null = null,
+  targetFor: (exerciseId: string, templateId: string | null) => number | null = () => null
 ): BodyPartProgress[] {
   const sessionById = new Map(allSessions.map(s => [s.id, s]));
-  const dayOf = new Map(allSessions.map(s => [s.id, dayKeyOf(s.templateName)]));
-  // exercise → session → sets
-  const byLift = new Map<string, Map<string, InsightSet[]>>();
+  const byLift = new Map<string, ProgSet[]>();
   for (const set of allSets) {
-    if (!sessionById.has(set.sessionId)) continue;
-    let sessions = byLift.get(set.exerciseId);
-    if (!sessions) byLift.set(set.exerciseId, (sessions = new Map()));
-    const list = sessions.get(set.sessionId);
-    if (list) list.push(set);
-    else sessions.set(set.sessionId, [set]);
+    const session = sessionById.get(set.sessionId);
+    if (!session) continue;
+    const list = byLift.get(set.exerciseId) ?? [];
+    list.push({ ...set, completedAt: session.completedAt, templateName: session.templateName });
+    byLift.set(set.exerciseId, list);
   }
 
   const parts = new Map<BodyPartKey, BodyPartProgress>();
-  for (const [exerciseId, sessions] of byLift) {
+  for (const [exerciseId, sets] of byLift) {
     const exercise = exercises.get(exerciseId);
     if (!exercise) continue;
-    const ordered = [...sessions.entries()]
-      .map(([sessionId, sets]) => ({
-        session: sessionById.get(sessionId)!,
-        day: dayOf.get(sessionId)!,
-        work: workingSet([...sets].sort((a, b) => a.setNumber - b.setNumber)),
-      }))
-      .filter((x): x is { session: InsightSession; day: string; work: NonNullable<ReturnType<typeof workingSet>> } => x.work !== null)
-      .sort((a, b) => a.session.completedAt.getTime() - b.session.completedAt.getTime());
-
-    let latest: LiftSummary | null = null;
-    const lastOnDay = new Map<string, (typeof ordered)[number]>();
-    for (const curr of ordered) {
-      const prev = lastOnDay.get(curr.day);
-      lastOnDay.set(curr.day, curr);
-      if (!prev || curr.session.completedAt < start) continue;
-      if (dayKey !== null && curr.day !== dayKey) continue;
-      latest = {
-        exerciseId,
-        name: exercise.name,
-        weight: curr.work.weight,
-        reps: curr.work.firstReps,
-        verdict: compareSessions(prev.work, curr.work),
-      };
-    }
-    if (!latest) continue;
+    let sessions = sessionsNewestFirst(sets);
+    if (dayKey !== null) sessions = sessions.filter(s => s.day === dayKey);
+    // The latest session (newest first), if it's in the range
+    const index = sessions[0] && sessions[0].completedAt >= start ? 0 : -1;
+    // Nothing in the range, or a first session with nothing to compare with
+    if (index < 0 || previousIndex(sessions, index) < 0) continue;
+    const curr = sessions[index]!;
+    const verdict = judge(sessions, targetFor(exerciseId, sessionById.get(curr.sessionId)?.templateId ?? null), index);
+    const latest: LiftSummary = {
+      exerciseId,
+      name: exercise.name,
+      weight: curr.weight,
+      reps: curr.reps[0] ?? 0,
+      verdict: verdict.status === 'progressing' ? 'progressed' : verdict.status === 'stalled' ? 'stalled' : 'held',
+    };
 
     const key = bodyPartOf(exercise.primaryMuscle);
     const label = BODY_PARTS.find(p => p.key === key)?.label ?? 'Other';
-    const part = parts.get(key) ?? { key, label, progressed: 0, held: 0, dropped: 0, total: 0, lifts: [] };
+    const part = parts.get(key) ?? { key, label, progressed: 0, held: 0, stalled: 0, total: 0, lifts: [] };
     part[latest.verdict]++;
     part.total++;
     part.lifts.push(latest);

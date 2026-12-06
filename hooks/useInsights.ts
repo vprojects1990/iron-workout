@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
-import { desc, eq, isNotNull } from 'drizzle-orm';
+import { and, desc, eq, isNotNull } from 'drizzle-orm';
 import { db } from '@/db';
-import { exercises, setLogs, workoutSessions, workoutTemplates } from '@/db/schema';
+import { exercises, setLogs, templateExercises, workoutSessions, workoutTemplates } from '@/db/schema';
 import { logError } from '@/utils/errorLog';
 import type { InsightExercise, InsightSession, InsightSet } from '@/utils/insights';
 
@@ -11,9 +11,11 @@ export type InsightsData = {
   exercises: Map<string, InsightExercise>;
   /** Scheduled weekdays and their split, for the consistency plan line. */
   templates: { id: string; splitId: string | null; dayOfWeek: number | null }[];
+  /** Top of each lift's rep range by workout: `${templateId}|${exerciseId}`. */
+  repMax: Map<string, number | null>;
 };
 
-const EMPTY: InsightsData = { sessions: [], sets: [], exercises: new Map(), templates: [] };
+const EMPTY: InsightsData = { sessions: [], sets: [], exercises: new Map(), templates: [], repMax: new Map() };
 
 /**
  * Everything the Insights charts need, from completed workouts only. Call refetch on focus;
@@ -50,13 +52,24 @@ export function useInsights() {
           weight: setLogs.weight,
           reps: setLogs.reps,
           restSeconds: setLogs.restSeconds,
+          rir: setLogs.rir,
           name: exercises.name,
           primaryMuscle: exercises.primaryMuscle,
         })
         .from(setLogs)
         .innerJoin(workoutSessions, eq(setLogs.sessionId, workoutSessions.id))
         .innerJoin(exercises, eq(setLogs.exerciseId, exercises.id))
-        .where(isNotNull(workoutSessions.completedAt));
+        // Warm-ups count for nothing here: not volume, rest or progression
+        .where(and(isNotNull(workoutSessions.completedAt), eq(setLogs.isWarmup, false)));
+
+      const targetRows = await db
+        .select({ templateId: templateExercises.templateId, exerciseId: templateExercises.exerciseId, targetRepMax: templateExercises.targetRepMax })
+        .from(templateExercises);
+      const repMax = new Map<string, number | null>();
+      for (const t of targetRows) {
+        const key = `${t.templateId}|${t.exerciseId}`;
+        if (!repMax.has(key)) repMax.set(key, t.targetRepMax);
+      }
 
       const templates = await db
         .select({ id: workoutTemplates.id, splitId: workoutTemplates.splitId, dayOfWeek: workoutTemplates.dayOfWeek })
@@ -74,6 +87,7 @@ export function useInsights() {
           weight: r.weight,
           reps: r.reps,
           restSeconds: r.restSeconds,
+          rir: r.rir,
         };
       });
       const sessions: InsightSession[] = sessionRows.flatMap(s =>
@@ -81,7 +95,7 @@ export function useInsights() {
       );
 
       if (req !== request.current) return;
-      setData({ sessions, sets, exercises: exerciseMap, templates });
+      setData({ sessions, sets, exercises: exerciseMap, templates, repMax });
       setError(null);
     } catch (e) {
       logError('insights-load', e);
