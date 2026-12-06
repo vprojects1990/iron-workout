@@ -61,6 +61,25 @@ export function startingSetCount(targetSets: number | null | undefined, lastSess
   return Math.max(1, lastSessionCount);
 }
 
+/** Most warm-up rows a workout opens with (a backup could hold any number). */
+export const MAX_STARTING_WARMUPS = 5;
+
+/**
+ * The rows a card opens with, from last time's sets: last time's warm-ups (at most 5) first,
+ * then the working sets (the template target, else last time's working count, else one).
+ * Shared by starting a workout and restoring one after a restart.
+ */
+export function startingRows(
+  targetSets: number | null | undefined,
+  previous: readonly { isWarmup?: boolean }[]
+): { warmups: number; working: number } {
+  const lastWarmups = previous.filter(p => p.isWarmup).length;
+  return {
+    warmups: Math.min(lastWarmups, MAX_STARTING_WARMUPS),
+    working: startingSetCount(targetSets, previous.length - lastWarmups),
+  };
+}
+
 /** The rows `replaceTemplateExercises` saves: order comes from the array, targets travel with each row. */
 export function toSaveRows<T extends { exerciseId: string } & TemplateTargets>(
   exercises: readonly T[]

@@ -12,7 +12,13 @@ jest.mock('@/db/queries', () => ({
 }));
 jest.mock('@/db', () => ({
   db: {
-    select: () => ({ from: () => ({ innerJoin: () => ({ where: async () => [] }) }) }),
+    select: () => ({
+      from: () => ({
+        innerJoin: () => ({ where: async () => [] }),
+        // The workout's name, for its day
+        where: () => ({ limit: async () => [{ name: 'Upper A' }] }),
+      }),
+    }),
   },
 }));
 jest.mock('@/utils/errorLog', () => ({ logError: jest.fn() }));

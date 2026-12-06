@@ -69,6 +69,30 @@ describe('Meal Tracking Migrations', () => {
     expect(allSql).toContain('INSERT OR IGNORE INTO meal_targets');
   });
 
+  describe('effort and warm-up columns on set_logs', () => {
+    it('adds both when missing, and neither when present', async () => {
+      (db.all as jest.Mock).mockResolvedValue([{ name: 'id' }, { name: 'rest_seconds' }]);
+      const { runMigrations } = require('@/db/migrations');
+      await runMigrations();
+      const all = executedStatements.join(' ');
+      expect(all).toContain('ALTER TABLE set_logs ADD COLUMN rir INTEGER');
+      expect(all).toContain('ALTER TABLE set_logs ADD COLUMN is_warmup INTEGER NOT NULL DEFAULT 0');
+      executedStatements.length = 0;
+      (db.all as jest.Mock).mockResolvedValue([{ name: 'rir' }, { name: 'is_warmup' }]);
+      await runMigrations();
+      expect(executedStatements.join(' ')).not.toContain('ALTER TABLE set_logs');
+      (db.all as jest.Mock).mockResolvedValue([]);
+    });
+
+    it('creates new databases with both columns', async () => {
+      const { runMigrations } = require('@/db/migrations');
+      await runMigrations();
+      const create = executedStatements.find(q => q.includes('CREATE TABLE IF NOT EXISTS set_logs'));
+      expect(create).toContain('rir INTEGER');
+      expect(create).toContain('is_warmup INTEGER NOT NULL DEFAULT 0');
+    });
+  });
+
   describe('exercise_swaps column', () => {
     it('adds it to workout_sessions when missing', async () => {
       (db.all as jest.Mock).mockResolvedValue([{ name: 'id' }, { name: 'duration_seconds' }]);

@@ -3,10 +3,9 @@ import { db } from '@/db';
 import { setLogs, workoutSessions, templateExercises } from '@/db/schema';
 import { eq, desc, isNotNull, and, inArray } from 'drizzle-orm';
 import { fetchExercisesByIds } from '@/db/queries';
+import { judge, sessionsNewestFirst, type ProgSet, type ProgressStatus } from '@/utils/progression';
 
-const SAME_WEIGHT_KG = 0.1;
-
-export type ProgressStatus = 'progressing' | 'maintaining' | 'stalled';
+export type { ProgressStatus } from '@/utils/progression';
 
 export type SourceWorkout = {
   sessionId: string;
@@ -31,123 +30,31 @@ export type ExerciseProgress = {
   sourceWorkouts: SourceWorkout[];
   /** Previous session's working weight (kg), or null with only one session. */
   previousWeight: number | null;
-  /** Up to the last 5 sessions' working (first-set) weights (kg), oldest to newest. */
+  /** Up to the last 5 sessions' working (heaviest working set) weights (kg), oldest to newest. */
   weightTrend: number[];
 };
 
-export type SetWithSession = {
-  sessionId: string;
-  setNumber: number;
-  weight: number;
-  reps: number;
-  completedAt: Date;
-  templateName: string;
-};
-
-export type SessionGroup = {
-  weight: number;
-  reps: number[];
-  completedAt: Date;
-  templateName: string;
-  maxWeight: number;
-};
-
-/**
- * Group an exercise's sets by session, ordered newest session first and by set number
- * within a session. `weight` is the session's first set's weight.
- */
-export function groupSetsBySessionNewestFirst(sets: SetWithSession[]): Map<string, SessionGroup> {
-  const sorted = [...sets].sort(
-    (a, b) =>
-      b.completedAt.getTime() - a.completedAt.getTime() ||
-      // completedAt is stored in whole seconds; break ties deterministically (ids start with a creation timestamp)
-      b.sessionId.localeCompare(a.sessionId) ||
-      a.setNumber - b.setNumber
-  );
-  const groups = new Map<string, SessionGroup>();
-  for (const set of sorted) {
-    const existing = groups.get(set.sessionId);
-    if (existing) {
-      existing.reps.push(set.reps);
-      existing.maxWeight = Math.max(existing.maxWeight, set.weight);
-    } else {
-      groups.set(set.sessionId, {
-        weight: set.weight,
-        reps: [set.reps],
-        completedAt: set.completedAt,
-        templateName: set.templateName,
-        maxWeight: set.weight,
-      });
-    }
-  }
-  return groups;
-}
+/** One completed set of a lift, with its session. */
+export type SetWithSession = ProgSet;
 
 export type ProgressiveOverloadOptions = {
   sessionId?: string;
   templateId?: string;
 };
 
-export function determineStatus(
-  lastReps: number[],
-  prevReps: number[],
-  targetMax: number,
-  sessionsAtWeight: number,
-  /** True when the latest session's weight is above the previous session's. */
-  weightIncreased: boolean = false
-): { status: ProgressStatus; readyToIncrease: boolean } {
-  if (lastReps.length === 0) {
-    return { status: 'maintaining', readyToIncrease: false };
-  }
-
-  // Check if all reps hit target max
-  const allHitMax = lastReps.every(r => r >= targetMax);
-  if (allHitMax) {
-    return { status: 'progressing', readyToIncrease: true };
-  }
-
-  // Moving up in weight is progress, even if reps dipped at the new weight
-  if (weightIncreased) {
-    return { status: 'progressing', readyToIncrease: false };
-  }
-
-  // Check if stalled (3+ sessions at same weight without progress)
-  if (sessionsAtWeight >= 3) {
-    // Compare to previous session
-    if (prevReps.length > 0) {
-      const lastTotal = lastReps.reduce((a, b) => a + b, 0);
-      const prevTotal = prevReps.reduce((a, b) => a + b, 0);
-      if (lastTotal <= prevTotal) {
-        return { status: 'stalled', readyToIncrease: false };
-      }
-    } else {
-      return { status: 'stalled', readyToIncrease: false };
-    }
-  }
-
-  // Check for progression (more reps than previous)
-  if (prevReps.length > 0) {
-    const lastTotal = lastReps.reduce((a, b) => a + b, 0);
-    const prevTotal = prevReps.reduce((a, b) => a + b, 0);
-    if (lastTotal > prevTotal) {
-      return { status: 'progressing', readyToIncrease: false };
-    }
-  }
-
-  return { status: 'maintaining', readyToIncrease: false };
-}
-
 export type ProgressExercise = { id: string; name: string; equipment: string; primaryMuscle: string };
 
 /**
- * One exercise's progress from its completed sets (any order): the latest session against the
- * one before, with `targets` from the template it's judged against. Shared by Insights and the
- * Workout tab's "Next up" section.
+ * One exercise's progress from its completed sets (any order): the latest session judged by the
+ * shared rule (utils/progression.ts), with `targets` from the template it's judged against.
+ * Shared by Insights, the Workout tab's "Next up" and the workout screen's suggestion.
  */
 export function computeExerciseProgress(
   exercise: ProgressExercise,
   targets: { targetRepMin: number | null; targetRepMax: number | null },
-  allSets: SetWithSession[]
+  allSets: SetWithSession[],
+  /** Judge the lift's latest session on this workout day (workoutKey), when it has one. */
+  dayKey?: string
 ): ExerciseProgress {
   const base = {
     exerciseId: exercise.id,
@@ -157,7 +64,12 @@ export function computeExerciseProgress(
     targetRepMin: targets.targetRepMin,
     targetRepMax: targets.targetRepMax,
   };
-  if (allSets.length === 0) {
+  const all = sessionsNewestFirst(allSets);
+  const onDay = dayKey ? all.findIndex(s => s.day === dayKey) : -1;
+  // From the judged session back: later sessions on other days don't count here
+  const sessions = onDay > 0 ? all.slice(onDay) : all;
+  const last = sessions[0];
+  if (!last) {
     return {
       ...base,
       currentWeight: null,
@@ -172,50 +84,24 @@ export function computeExerciseProgress(
     };
   }
 
-  // Group by session, newest session first (the query returns set_logs unordered)
-  const sessionGroups = groupSetsBySessionNewestFirst(allSets);
-  const sourceWorkouts: SourceWorkout[] = Array.from(sessionGroups.entries()).map(([sessionId, data]) => ({
-    sessionId,
-    templateName: data.templateName || null,
-    date: data.completedAt,
-    maxWeight: data.maxWeight,
-  }));
-
-  const sessions = Array.from(sessionGroups.values());
-  const lastSession = sessions[0];
-  const prevSession = sessions[1];
-
-  // Count sessions at current weight
-  let sessionsAtWeight = 0;
-  for (const session of sessions) {
-    // Weights within 0.1 kg are the same plate load (lb entries round differently across apps)
-    if (Math.abs(session.weight - lastSession.weight) < SAME_WEIGHT_KG) {
-      sessionsAtWeight++;
-    } else {
-      break;
-    }
-  }
-
-  const { status, readyToIncrease } = determineStatus(
-    lastSession.reps,
-    prevSession?.reps || [],
-    targets.targetRepMax ?? 12,
-    sessionsAtWeight,
-    prevSession !== undefined && lastSession.weight > prevSession.weight + SAME_WEIGHT_KG
-  );
-
+  const verdict = judge(sessions, targets.targetRepMax);
+  const prev = verdict.previous >= 0 ? sessions[verdict.previous] : undefined;
   return {
     ...base,
-    currentWeight: lastSession.weight,
-    lastSessionReps: lastSession.reps,
-    previousSessionReps: prevSession?.reps || [],
-    status,
-    sessionsAtCurrentWeight: sessionsAtWeight,
-    readyToIncrease,
-    sourceWorkouts,
-    previousWeight: prevSession?.weight ?? null,
-    // Same measure as currentWeight / previousWeight: each session's working (first-set) weight
-    weightTrend: sessions.slice(0, 5).map(sg => sg.weight).reverse(),
+    currentWeight: last.weight,
+    lastSessionReps: last.reps,
+    previousSessionReps: prev?.reps ?? [],
+    status: verdict.status,
+    sessionsAtCurrentWeight: verdict.sessionsAtWeight,
+    readyToIncrease: verdict.readyToIncrease,
+    sourceWorkouts: sessions.map(s => ({
+      sessionId: s.sessionId,
+      templateName: s.templateName || null,
+      date: s.completedAt,
+      maxWeight: s.maxWeight,
+    })),
+    previousWeight: prev?.weight ?? null,
+    weightTrend: sessions.slice(0, 5).map(s => s.weight).reverse(),
   };
 }
 
@@ -231,11 +117,18 @@ export function useProgressiveOverload(options?: ProgressiveOverloadOptions) {
       // Get all exercises that have been used in templates
       const templateExercisesList = await db
         .select({
+          templateId: templateExercises.templateId,
           exerciseId: templateExercises.exerciseId,
           targetRepMin: templateExercises.targetRepMin,
           targetRepMax: templateExercises.targetRepMax,
         })
         .from(templateExercises);
+      // Targets by workout and lift: a lift is judged against the workout it was last done in
+      const targetsByTemplate = new Map<string, { targetRepMin: number | null; targetRepMax: number | null }>();
+      for (const te of templateExercisesList) {
+        const key = `${te.templateId}|${te.exerciseId}`;
+        if (!targetsByTemplate.has(key)) targetsByTemplate.set(key, te);
+      }
 
       // Get unique exercise IDs
       const exerciseIds = [...new Set(templateExercisesList.map(te => te.exerciseId))];
@@ -328,8 +221,8 @@ export function useProgressiveOverload(options?: ProgressiveOverloadOptions) {
         const exercise = exerciseMap.get(exerciseId);
         if (!exercise) continue;
 
-        const templateEx = templateExercisesList.find(te => te.exerciseId === exerciseId);
-        if (!templateEx) continue;
+        const fallbackTargets = templateExercisesList.find(te => te.exerciseId === exerciseId);
+        if (!fallbackTargets) continue;
 
         const exerciseSets = setLogsByExercise.get(exerciseId) || [];
 
@@ -344,13 +237,22 @@ export function useProgressiveOverload(options?: ProgressiveOverloadOptions) {
               reps: set.reps,
               completedAt: session.completedAt!,
               templateName: session.templateName,
+              rir: set.rir,
+              isWarmup: set.isWarmup,
             };
           });
+
+        // The latest session's workout decides the rep range (completedSessions is newest first)
+        // The session the rule judges (same ordering and working-set rules), and its workout
+        const judged = sessionsNewestFirst(allSets)[0];
+        const latest = judged ? sessionMap.get(judged.sessionId) : undefined;
+        const targets =
+          (latest?.templateId ? targetsByTemplate.get(`${latest.templateId}|${exerciseId}`) : undefined) ?? fallbackTargets;
 
         progressList.push(
           computeExerciseProgress(
             { id: exerciseId, name: exercise.name, equipment: exercise.equipment, primaryMuscle: exercise.primaryMuscle },
-            templateEx,
+            targets,
             allSets
           )
         );

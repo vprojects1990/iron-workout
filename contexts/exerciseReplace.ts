@@ -40,6 +40,9 @@ export function planExerciseReplace(
       weight: null,
       completed: false,
       dbSynced: false,
+      // Warm-up rows stay warm-ups for the new lift
+      isWarmup: s.isWarmup ?? false,
+      rir: null,
     })),
     settings,
   };

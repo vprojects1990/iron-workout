@@ -20,6 +20,8 @@ import { EQUIPMENT_LABELS } from '@/constants/Labels';
 import { formatDuration } from '@/utils/dates';
 import { groupSessionsByWeek, formatSessionDate } from '@/components/history/groupSessionsByWeek';
 import { logError } from '@/utils/errorLog';
+import { setLabels } from '@/utils/previousSets';
+import { effortLabel } from '@/constants/Training';
 import { DateRangeSheet } from '@/components/history/DateRangeSheet';
 import { rangeBounds, inRange, rangeLabel, rangePhrase, type DateRange } from '@/utils/historyRange';
 import { useAppState } from '@/hooks/useAppState';
@@ -78,8 +80,14 @@ export function SessionCard({
           ) : (
             details.map((exercise, index) => {
               const equipment = EQUIPMENT_LABELS[exercise.equipment as keyof typeof EQUIPMENT_LABELS] ?? exercise.equipment;
+              const labels = setLabels(exercise.sets);
               const sets = exercise.sets
-                .map((s, i) => `Set ${i + 1}: ${shownWeight(s.weight, unit)} ${unit} for ${s.reps}${s.isPR ? ', personal record' : ''}`)
+                .map(
+                  (s, i) =>
+                    `${s.isWarmup ? 'Warm-up' : `Set ${labels[i]}`}: ${shownWeight(s.weight, unit)} ${unit} for ${s.reps}${
+                      effortLabel(s.rir) && !s.isWarmup ? `, ${effortLabel(s.rir)}` : ''
+                    }${s.isPR ? ', personal record' : ''}`
+                )
                 .join('. ');
               return (
                 // Inset hairline between exercises (grouped-list style); the first sits under the header's line
@@ -97,7 +105,8 @@ export function SessionCard({
                   {/* One set per line, numbered; the set that set a PR is green and labelled */}
                   <RNView style={styles.setList}>
                     {exercise.sets.map((s, i) => {
-                      const color = s.isPR ? colors.successText : colors.text;
+                      const color = s.isPR ? colors.successText : s.isWarmup ? colors.textSecondary : colors.text;
+                      const effort = s.isWarmup ? null : effortLabel(s.rir);
                       return (
                         <RNView key={i} style={styles.setRow} testID={s.isPR ? 'history-pr-set' : undefined}>
                           <Text
@@ -105,10 +114,11 @@ export function SessionCard({
                             numberOfLines={1}
                             style={[styles.setNumber, { color: s.isPR ? colors.successText : colors.textTertiary }]}
                           >
-                            {i + 1}
+                            {labels[i]}
                           </Text>
                           <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.sets, { color }]}>
                             {shownWeight(s.weight, unit)} × {s.reps}
+                            {effort ? <Text style={{ color: colors.textSecondary }}>{`  ${effort}`}</Text> : null}
                           </Text>
                           {s.isPR && (
                             <Text

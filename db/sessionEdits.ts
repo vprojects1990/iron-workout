@@ -77,6 +77,30 @@ export function applySetUpdate(
   });
 }
 
+/**
+ * Set a logged set's effort rating and/or warm-up flag during a workout. Synchronous, by row id
+ * and scoped to the session, like applySetUpdate.
+ */
+export function applySetMeta(
+  sessionId: string,
+  setId: string,
+  meta: { rir?: number | null; isWarmup?: boolean },
+  database: Transactor = db
+): void {
+  const values: { rir?: number | null; isWarmup?: boolean } = {};
+  if (meta.rir !== undefined) values.rir = meta.rir;
+  if (meta.isWarmup !== undefined) values.isWarmup = meta.isWarmup;
+  if (Object.keys(values).length === 0) return;
+  database.transaction(tx => {
+    const result = tx
+      .update(setLogs)
+      .set(values)
+      .where(and(eq(setLogs.sessionId, sessionId), eq(setLogs.id, setId)))
+      .run() as { changes?: number } | undefined;
+    if (result?.changes === 0) throw new Error('applySetMeta: set not found');
+  });
+}
+
 /** Save the exercises swapped in a workout in progress (an empty map clears the column). */
 export function applyExerciseSwaps(
   sessionId: string,

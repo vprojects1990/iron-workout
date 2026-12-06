@@ -50,7 +50,7 @@ const RANGES: { label: string; value: InsightRange }[] = [
 /** Lifts to act on: this many, then "Show all". */
 const ATTENTION_PREVIEW = 5;
 
-const VERDICT_LABEL: Record<Verdict, string> = { progressed: 'Progressing', held: 'Holding', dropped: 'Stalled' };
+const VERDICT_LABEL: Record<Verdict, string> = { progressed: 'Progressing', held: 'Holding', stalled: 'Stalled' };
 
 function plural(n: number, word: string): string {
   return `${n} ${n === 1 ? word : `${word}s`}`;
@@ -107,7 +107,10 @@ export default function InsightsScreen() {
 
   const activeDay = dayFilter !== null && insights.dayOptions.some(o => o.key === dayFilter) ? dayFilter : null;
   const parts = useMemo(
-    () => progressionByBodyPart(data.sessions, data.sets, data.exercises, insights.start, activeDay),
+    () =>
+      progressionByBodyPart(data.sessions, data.sets, data.exercises, insights.start, activeDay, (exerciseId, templateId) =>
+        templateId ? data.repMax.get(`${templateId}|${exerciseId}`) ?? null : null
+      ),
     [data, insights.start, activeDay]
   );
 
@@ -123,8 +126,8 @@ export default function InsightsScreen() {
 
   // Lifts by their latest verdict, across every body part
   const liftTotals = parts.reduce(
-    (t, p) => ({ progressed: t.progressed + p.progressed, held: t.held + p.held, dropped: t.dropped + p.dropped, total: t.total + p.total }),
-    { progressed: 0, held: 0, dropped: 0, total: 0 }
+    (t, p) => ({ progressed: t.progressed + p.progressed, held: t.held + p.held, stalled: t.stalled + p.stalled, total: t.total + p.total }),
+    { progressed: 0, held: 0, stalled: 0, total: 0 }
   );
 
   const { time, volume: vol, rest: rst, consistency: cons } = insights;
@@ -257,8 +260,8 @@ export default function InsightsScreen() {
                 {liftTotals.progressed} progressing
               </Text>
               {` · ${liftTotals.held} holding · `}
-              <Text style={{ color: liftTotals.dropped > 0 ? colors.warningText : colors.textTertiary, fontWeight: '600' }}>
-                {liftTotals.dropped} stalled
+              <Text style={{ color: liftTotals.stalled > 0 ? colors.warningText : colors.textTertiary, fontWeight: '600' }}>
+                {liftTotals.stalled} stalled
               </Text>
             </Text>
           )}
@@ -303,7 +306,7 @@ export default function InsightsScreen() {
                     label={part.label}
                     progressed={part.progressed}
                     held={part.held}
-                    dropped={part.dropped}
+                    stalled={part.stalled}
                     onPress={() => {
                       haptics.tap();
                       setOpenPart(part);
@@ -396,7 +399,7 @@ export default function InsightsScreen() {
             <RNView style={[styles.group, { backgroundColor: colors.card, borderColor: colors.separator }]}>
               {(openPart?.lifts ?? []).map((l, i, all) => {
                 const tone =
-                  l.verdict === 'progressed' ? colors.successText : l.verdict === 'dropped' ? colors.warningText : colors.textSecondary;
+                  l.verdict === 'progressed' ? colors.successText : l.verdict === 'stalled' ? colors.warningText : colors.textSecondary;
                 return (
                   <Pressable
                     key={l.exerciseId}
@@ -422,7 +425,7 @@ export default function InsightsScreen() {
               })}
             </RNView>
             <Text style={[styles.note, { color: colors.textSecondary, marginTop: Spacing.md }]}>
-              Each lift compared with its previous session: heavier, or more reps at the same weight, is progress.
+              Each lift compared with its previous session on the same workout: heavier, more reps at the same weight, or the same reps feeling easier is progress. Three sessions at one weight without that is a stall. Warm-ups don't count.
             </Text>
           </ScrollView>
         </View>

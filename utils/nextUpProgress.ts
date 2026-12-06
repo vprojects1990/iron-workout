@@ -1,3 +1,4 @@
+import { suggestNextWeight } from '@/utils/progression';
 import type { ExerciseProgress } from '@/hooks/useProgressiveOverload';
 import { convertWeight, type WeightUnit } from '@/hooks/useSettings';
 import { describeProgress, type ProgressTone } from '@/components/insights/describeProgress';
@@ -46,9 +47,12 @@ export function describeNextUp(p: ExerciseProgress, unit: WeightUnit): NextUpRow
   const top = firstReps !== undefined ? `${w(p.currentWeight, unit)} × ${firstReps}` : weight;
   const topSpoken = firstReps !== undefined ? `${weight} for ${firstReps} reps` : weight;
   const target = p.targetRepMax ?? 12;
+  const next = kind === 'add-weight' ? suggestNextWeight(p.currentWeight, p.equipment, unit) : null;
   const why =
     kind === 'add-weight'
-      ? `${target} reps on every set`
+      ? next
+        ? `${target} reps on every set · next ${next.display} ${unit}`
+        : `${target} reps on every set`
       : kind === 'stalled'
         ? `${p.sessionsAtCurrentWeight} sessions at ${weight}`
         : kind === 'progressing'

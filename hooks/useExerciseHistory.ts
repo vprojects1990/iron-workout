@@ -42,7 +42,8 @@ export function useExerciseHistory(exerciseId: string | undefined) {
           })
           .from(setLogs)
           .innerJoin(workoutSessions, eq(setLogs.sessionId, workoutSessions.id))
-          .where(and(eq(setLogs.exerciseId, exerciseId), isNotNull(workoutSessions.completedAt)))
+          // Working sets only: the chart, bests and sessions are about the work, not the warm-ups
+          .where(and(eq(setLogs.exerciseId, exerciseId), isNotNull(workoutSessions.completedAt), eq(setLogs.isWarmup, false)))
           .all();
         setData({
           exercise,

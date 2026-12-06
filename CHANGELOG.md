@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.23.0] - 2026-12-06
+
+### Added
+- **How hard was that set?** After logging a set, the rest timer asks: Easy · 2 left · 1 left · Max. One tap, or ignore it. The rating shows on the set, and you can change it by tapping the set. Doing the same weight and reps more easily now counts as progress
+- **Warm-up sets.** Long-press a set's number to mark it as a warm-up (it shows W, and the working sets are numbered from 1). Warm-ups are logged and shown in History, but never count towards PRs, progress, sets or volume. Next time, they come back already marked, and "last time" lines up warm-ups with warm-ups
+- **Suggested increases.** When a lift reached the top of its rep range on every set, its card says "Add weight: 82.5 kg (+2.5)" and the sets start at the new weight and the bottom of the range. Log them as they are, or type over them. Barbell, machine and cable lifts go up 2.5 kg (5 lb), dumbbells 2 kg (5 lb); bodyweight lifts are told to add reps
+- Strong import: warm-up sets now come across as warm-ups instead of being skipped
+
+### Changed
+- Progress is judged one way everywhere (Insights, Lifts to act on, Next up and the workout screen): the heaviest working set, compared with the lift's previous session on the same workout. A lift is stalled after three sessions at one weight without more reps; one worse session is "Holding", not "Stalled"
+- Insights and Next up name the next weight ("Next: 82.5 kg")
+- The rest timer is more compact, and once a set is rated only the timer stays. Tapping a logged set's tick reopens it to edit, with one "How hard?" row under the timer
+
+### Fixed
+- A lift in two workouts with different rep ranges is judged against the workout it was last done in
+
 ## [1.22.0] - 2026-12-04
 
 ### Added

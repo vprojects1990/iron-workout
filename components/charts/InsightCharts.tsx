@@ -353,27 +353,27 @@ export function WeeklyBarChart({ weeks, plan }: { weeks: readonly WeekBar[]; pla
   );
 }
 
-export type ProgressCounts = { progressed: number; held: number; dropped: number };
+export type ProgressCounts = { progressed: number; held: number; stalled: number };
 
 /** "2 of 2 up", "1 up · 1 hold", "1 hold · 1 stalled", in the colour of its news. */
-export function progressSummary({ progressed, held, dropped }: ProgressCounts): {
+export function progressSummary({ progressed, held, stalled }: ProgressCounts): {
   text: string;
   tone: 'success' | 'warning' | 'neutral';
 } {
-  const total = progressed + held + dropped;
+  const total = progressed + held + stalled;
   if (total > 0 && progressed === total) return { text: `${progressed} of ${total} up`, tone: 'success' };
   const parts = [
     progressed > 0 ? `${progressed} up` : null,
     held > 0 ? `${held} hold` : null,
-    dropped > 0 ? `${dropped} stalled` : null,
+    stalled > 0 ? `${stalled} stalled` : null,
   ].filter(Boolean);
-  return { text: parts.join(' · '), tone: dropped > 0 ? 'warning' : 'neutral' };
+  return { text: parts.join(' · '), tone: stalled > 0 ? 'warning' : 'neutral' };
 }
 
 /** One body part: its name, a coloured summary, and a 100% stacked bar. Opens its lifts. */
 export function ProgressRow({ label, onPress, ...counts }: ProgressCounts & { label: string; onPress: () => void }) {
   const colors = useColors();
-  const { progressed, held, dropped } = counts;
+  const { progressed, held, stalled } = counts;
   const summary = progressSummary(counts);
   const tone = summary.tone === 'success' ? colors.successText : summary.tone === 'warning' ? colors.warningText : colors.textTertiary;
   return (
@@ -381,7 +381,7 @@ export function ProgressRow({ label, onPress, ...counts }: ProgressCounts & { la
       onPress={onPress}
       style={({ pressed }) => [styles.progressRow, pressed && { backgroundColor: colors.fillPrimary }]}
       accessibilityRole="button"
-      accessibilityLabel={`${label}: ${progressed} progressing, ${held} holding, ${dropped} stalled`}
+      accessibilityLabel={`${label}: ${progressed} progressing, ${held} holding, ${stalled} stalled`}
       accessibilityHint="Shows the lifts behind it"
     >
       <RNView style={styles.progressTop}>
@@ -393,7 +393,7 @@ export function ProgressRow({ label, onPress, ...counts }: ProgressCounts & { la
       <RNView style={[styles.stack, { backgroundColor: colors.fillSecondary }]}>
         {progressed > 0 && <RNView style={{ flex: progressed, backgroundColor: colors.success }} />}
         {held > 0 && <RNView style={{ flex: held, backgroundColor: colors.textTertiary }} />}
-        {dropped > 0 && <RNView style={{ flex: dropped, backgroundColor: colors.warning }} />}
+        {stalled > 0 && <RNView style={{ flex: stalled, backgroundColor: colors.warning }} />}
       </RNView>
     </Pressable>
   );

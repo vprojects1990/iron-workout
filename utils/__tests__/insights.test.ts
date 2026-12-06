@@ -1,6 +1,5 @@
 import {
   bodyPartOf,
-  compareSessions,
   consistency,
   formatRest,
   formatTonnage,
@@ -14,7 +13,6 @@ import {
   rest,
   spokenRest,
   volume,
-  workingSet,
   workoutTime,
   type InsightExercise,
   type InsightSession,
@@ -211,28 +209,7 @@ describe('consistency', () => {
   });
 });
 
-describe('double progression', () => {
-  it('takes the heaviest weight and the reps done at it', () => {
-    expect(workingSet([{ weight: 60, reps: 10 }, { weight: 80, reps: 8 }, { weight: 80, reps: 7 }])).toEqual({ weight: 80, reps: 15, firstReps: 8 });
-  });
-
-  it('ignores a failed set with no reps, and handles bodyweight sets', () => {
-    expect(workingSet([{ weight: 80, reps: 8 }, { weight: 90, reps: 0 }])).toEqual({ weight: 80, reps: 8, firstReps: 8 });
-    expect(workingSet([{ weight: 0, reps: 12 }, { weight: 0, reps: 10 }])).toEqual({ weight: 0, reps: 22, firstReps: 12 });
-  });
-
-  it('heavier is progress even with fewer reps; more reps at the same weight is progress', () => {
-    expect(compareSessions({ weight: 80, reps: 24 }, { weight: 82.5, reps: 18 })).toBe('progressed');
-    expect(compareSessions({ weight: 80, reps: 20 }, { weight: 80, reps: 22 })).toBe('progressed');
-    expect(compareSessions({ weight: 80, reps: 22 }, { weight: 80, reps: 22 })).toBe('held');
-    expect(compareSessions({ weight: 80, reps: 22 }, { weight: 80, reps: 20 })).toBe('dropped');
-    expect(compareSessions({ weight: 80, reps: 22 }, { weight: 75, reps: 24 })).toBe('dropped');
-  });
-
-  it('treats a pound value stored to 3 decimals as the same weight', () => {
-    expect(compareSessions({ weight: 81.647, reps: 20 }, { weight: 81.65, reps: 20 })).toBe('held');
-  });
-
+describe('body parts', () => {
   it('groups muscles into body parts', () => {
     expect(['quads', 'hamstrings', 'biceps', 'chest', 'mystery'].map(bodyPartOf)).toEqual(['legs', 'legs', 'arms', 'chest', 'other']);
   });
@@ -256,15 +233,15 @@ describe('progressionByBodyPart', () => {
     set('l2', 'press', 1, 105, 7), // more reps: progressed
     set('old', 'curl', 1, 52, 7),
     set('l1', 'curl', 1, 52, 7), // held
-    set('l2', 'curl', 1, 50, 8), // lighter: dropped
+    set('l2', 'curl', 1, 50, 8), // lighter once: held, not a stall
     set('u1', 'row', 1, 70, 8), // first time: no comparison
   ];
   const start = rangeStart('4w', NOW, sessions);
 
   it('counts each lift by its latest verdict, comparing with its previous session, from before the range too', () => {
     const parts = progressionByBodyPart(sessions, sets, exercises, start);
-    // Leg Press: l2 more reps (progressed). Leg Curl: l2 lighter (dropped). Row: one session, no verdict
-    expect(parts.map(p => [p.label, p.progressed, p.held, p.dropped, p.total])).toEqual([['Legs', 1, 0, 1, 2]]);
+    // Leg Press: l2 more reps (progressed). Leg Curl: l2 lighter once (held, not a stall). Row: one session, no verdict
+    expect(parts.map(p => [p.label, p.progressed, p.held, p.stalled, p.total])).toEqual([['Legs', 1, 1, 0, 2]]);
     const press = parts[0]!.lifts.find(l => l.exerciseId === 'press');
     expect(press).toMatchObject({ weight: 105, reps: 7, verdict: 'progressed' });
   });
@@ -279,16 +256,33 @@ describe('progressionByBodyPart', () => {
     ];
     const sets2 = [set('a1', 'squat', 1, 120, 6), set('b1', 'squat', 1, 90, 10), set('a2', 'squat', 1, 120, 7), set('b2', 'squat', 1, 90, 11)];
     // Latest is b2 against b1 (more reps), not against the heavy Lower day
-    expect(progressionByBodyPart(s2, sets2, ex, rangeStart('4w', NOW, s2))[0]).toMatchObject({ progressed: 1, dropped: 0, total: 1 });
+    expect(progressionByBodyPart(s2, sets2, ex, rangeStart('4w', NOW, s2))[0]).toMatchObject({ progressed: 1, stalled: 0, total: 1 });
   });
 
-  it('doesn’t judge a lift’s first session on a new workout day against another day', () => {
+  it('a lift’s first session on a new workout day falls back to its last session, and lighter there is held', () => {
     const ex = new Map<string, InsightExercise>([['squat', { id: 'squat', name: 'Squat', primaryMuscle: 'quads' }]]);
     const s2 = [session('a1', 'Tuesday - Lower', day(10, 17)), session('a2', 'Tuesday - Lower', day(10, 24)), session('b1', 'Friday - Lower B', day(10, 27))];
     const sets2 = [set('a1', 'squat', 1, 120, 6), set('a2', 'squat', 1, 120, 7), set('b1', 'squat', 1, 90, 10)];
     const parts = progressionByBodyPart(s2, sets2, ex, rangeStart('4w', NOW, s2));
-    // The lighter Lower B session isn't a drop; the verdict stays a2's progress
-    expect(parts[0]!.lifts[0]).toMatchObject({ verdict: 'progressed', weight: 120 });
+    // The lighter Lower B session isn't a stall
+    expect(parts[0]!.lifts[0]).toMatchObject({ verdict: 'held', weight: 90 });
+  });
+
+  it('calls a lift stalled after three sessions at one weight without more reps, and ready-to-add as progress', () => {
+    const ex = new Map<string, InsightExercise>([['row', { id: 'row', name: 'Row', primaryMuscle: 'back' }]]);
+    const s3 = [session('r1', 'Upper', day(10, 10)), session('r2', 'Upper', day(10, 17)), session('r3', 'Upper', day(10, 24))];
+    const flat = [set('r1', 'row', 1, 60, 8), set('r2', 'row', 1, 60, 8), set('r3', 'row', 1, 60, 8)];
+    expect(progressionByBodyPart(s3, flat, ex, rangeStart('4w', NOW, s3))[0]).toMatchObject({ stalled: 1 });
+    // Same reps, but at the top of the workout's range: ready to add weight
+    const top = [set('r1', 'row', 1, 60, 12), set('r2', 'row', 1, 60, 12), set('r3', 'row', 1, 60, 12)];
+    expect(progressionByBodyPart(s3, top, ex, rangeStart('4w', NOW, s3), null, () => 12)[0]).toMatchObject({ progressed: 1 });
+  });
+
+  it('leaves out warm-ups (they never reach it) and counts an easier rating as progress', () => {
+    const ex = new Map<string, InsightExercise>([['row', { id: 'row', name: 'Row', primaryMuscle: 'back' }]]);
+    const s2 = [session('e1', 'Upper', day(10, 17)), session('e2', 'Upper', day(10, 24))];
+    const sets2 = [{ ...set('e1', 'row', 1, 60, 8), rir: 0 }, { ...set('e2', 'row', 1, 60, 8), rir: 2 }];
+    expect(progressionByBodyPart(s2, sets2, ex, rangeStart('4w', NOW, s2))[0]).toMatchObject({ progressed: 1 });
   });
 
   it('limits to one workout day, including unnamed workouts under "other"', () => {

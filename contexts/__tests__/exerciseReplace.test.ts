@@ -5,7 +5,7 @@ const settings = { restSecondsOverride: 90, weightUnitOverride: null };
 const set = (n: number, completed = false) => ({
   id: `s-${n}`, setNumber: n, reps: completed ? 8 : null, weight: completed ? 60 : null, completed, dbSynced: completed,
 });
-const card = (id: string, exerciseId: string, sets = [set(1), set(2), set(3)]): WorkoutExercise => ({
+const card = (id: string, exerciseId: string, sets: WorkoutExercise['sets'] = [set(1), set(2), set(3)]): WorkoutExercise => ({
   id, exerciseId, name: exerciseId, equipment: 'machine', sets, settings: { restSecondsOverride: null, weightUnitOverride: null },
 });
 const workout = [card('i1', 'chest-press'), card('i2', 'lat-pulldown'), card('i3', 'lateral-raise')];
@@ -97,5 +97,14 @@ describe('applySwapsToTemplate', () => {
   });
   it('ignores inherited keys', () => {
     expect(applySwapsToTemplate([{ exerciseId: 'toString', name: 'x', equipment: 'y' }], {}, [])).toEqual([{ exerciseId: 'toString', name: 'x', equipment: 'y' }]);
+  });
+});
+
+describe('replacing a card with warm-ups', () => {
+  it('keeps the warm-up rows as warm-ups for the new lift', () => {
+    const withWarmups = [card('i1', 'chest-press', [{ ...set(1), isWarmup: true }, set(2), set(3)])];
+    const plan = planExerciseReplace(withWarmups, 'i1', fly, settings, 7);
+    if (!plan.ok) throw new Error(plan.reason);
+    expect(plan.exercises[0]!.sets.map(s => !!s.isWarmup)).toEqual([true, false, false]);
   });
 });

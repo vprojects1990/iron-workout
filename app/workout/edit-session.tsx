@@ -16,6 +16,7 @@ import { formatSessionDate } from '@/components/history/groupSessionsByWeek';
 import { Typography, TextStyles } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
 import { logError } from '@/utils/errorLog';
+import { setLabels } from '@/utils/previousSets';
 
 type Group = { exerciseId: string; name: string; rows: EditRow[] };
 
@@ -35,6 +36,8 @@ export default function EditSessionScreen() {
   const [subtitle, setSubtitle] = useState('');
   const [original, setOriginal] = useState<StoredSet[] | null>(null);
   const [groups, setGroups] = useState<Group[]>([]);
+  // W / 1..n per exercise, worked out once per change
+  const labelsByGroup = useMemo(() => new Map(groups.map(g => [g.exerciseId, setLabels(g.rows)])), [groups]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -58,7 +61,7 @@ export default function EditSessionScreen() {
       setTitle(session.templateName);
       setSubtitle(formatSessionDate(session.completedAt));
       const sets = db
-        .select({ id: setLogs.id, exerciseId: setLogs.exerciseId, setNumber: setLogs.setNumber, weight: setLogs.weight, reps: setLogs.reps })
+        .select({ id: setLogs.id, exerciseId: setLogs.exerciseId, setNumber: setLogs.setNumber, weight: setLogs.weight, reps: setLogs.reps, isWarmup: setLogs.isWarmup })
         .from(setLogs)
         .where(eq(setLogs.sessionId, sessionId))
         .all();
@@ -87,6 +90,7 @@ export default function EditSessionScreen() {
                 repsText: `${s.reps}`,
                 initialWeightText: text,
                 originalWeightKg: s.weight,
+                isWarmup: s.isWarmup,
               };
             }),
         }))
@@ -238,17 +242,20 @@ export default function EditSessionScreen() {
                   {g.rows.length === 0 ? (
                     <Text style={[styles.noSets, { color: colors.textSecondary }]}>No sets. Add one, or Save to leave this exercise out.</Text>
                   ) : null}
-                  {g.rows.map((r, i) => (
+                  {g.rows.map((r, i, rows) => {
+                    const label = (labelsByGroup.get(g.exerciseId) ?? setLabels(rows))[i];
+                    const spoken = r.isWarmup ? 'warm-up set' : `set ${label}`;
+                    return (
                     <SwipeableRow
                       key={r.key}
                       itemId={r.key}
                       variant="flat"
                       onDelete={() => deleteRow(r.key)}
-                      deleteLabel={`Delete ${g.name} set ${i + 1}`}
+                      deleteLabel={`Delete ${g.name} ${spoken}`}
                       style={{ backgroundColor: colors.card }}
                     >
                       <RNView style={[styles.row, { backgroundColor: colors.card }]}>
-                        <Text style={[styles.setNumber, styles.setCol, { color: colors.textSecondary }]}>{i + 1}</Text>
+                        <Text style={[styles.setNumber, styles.setCol, { color: colors.textSecondary }]}>{label}</Text>
                         <TextInput
                           style={[inputStyle(!!errors[r.key]), styles.inputCol]}
                           value={r.weightText}
@@ -257,7 +264,7 @@ export default function EditSessionScreen() {
                           placeholder="0"
                           placeholderTextColor={colors.inputPlaceholder}
                           maxLength={7}
-                          accessibilityLabel={`${g.name}, set ${i + 1}, weight in ${unit}`}
+                          accessibilityLabel={`${g.name}, ${spoken}, weight in ${unit}`}
                         />
                         <TextInput
                           style={[inputStyle(!!errors[r.key]), styles.inputCol]}
@@ -267,14 +274,15 @@ export default function EditSessionScreen() {
                           placeholder="reps"
                           placeholderTextColor={colors.inputPlaceholder}
                           maxLength={3}
-                          accessibilityLabel={`${g.name}, set ${i + 1}, reps`}
+                          accessibilityLabel={`${g.name}, ${spoken}, reps`}
                         />
                       </RNView>
                       {errors[r.key] ? (
                         <Text style={[styles.error, { color: colors.error }]}>{errors[r.key]}</Text>
                       ) : null}
                     </SwipeableRow>
-                  ))}
+                    );
+                  })}
                   <Pressable
                     onPress={() => addSet(g.exerciseId)}
                     style={({ pressed }) => [styles.addSet, pressed && { backgroundColor: colors.fillPrimary }]}

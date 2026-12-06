@@ -84,14 +84,15 @@ export default function SettingsScreen() {
       Alert.alert('Nothing to import', `All ${plural(summary.alreadyInApp, 'workout')} in this file are already in Iron Workout.`);
       return;
     }
-    const skippedSets = summary.skipped.warmups + summary.skipped.typoReps + summary.skipped.badRows;
+    const skippedSets = summary.skipped.typoReps + summary.skipped.badRows;
     const notes = [
       summary.newExercises.length > 0
         ? `${plural(summary.newExercises.length, 'new exercise')} will be added: ${summary.newExercises.slice(0, 8).join(', ')}${summary.newExercises.length > 8 ? ` and ${summary.newExercises.length - 8} more` : ''}.`
         : null,
       summary.alreadyInApp > 0 ? `${plural(summary.alreadyInApp, 'workout')} on days already in Iron Workout will be skipped.` : null,
+      summary.warmups > 0 ? `${plural(summary.warmups, 'warm-up set')} will be marked as warm-ups.` : null,
       skippedSets > 0
-        ? `${plural(skippedSets, 'row')} skipped (${summary.skipped.warmups} warm-ups, ${summary.skipped.typoReps} with over 50 reps, ${summary.skipped.badRows} empty or unreadable).`
+        ? `${plural(skippedSets, 'row')} skipped (${summary.skipped.typoReps} with over 50 reps, ${summary.skipped.badRows} empty or unreadable).`
         : null,
     ].filter(Boolean).join('\n\n');
 

@@ -10,7 +10,7 @@ const set = (n: number, completed: boolean) => ({
   dbSynced: completed,
 });
 
-const exercise = (id: string, name: string, sets: ReturnType<typeof set>[]): WorkoutExercise => ({
+const exercise = (id: string, name: string, sets: WorkoutExercise['sets']): WorkoutExercise => ({
   id,
   exerciseId: `${id}-ex`,
   name,
@@ -52,5 +52,28 @@ describe('buildRestInfo', () => {
   it('uses the exercise’s own unit for last time', () => {
     const lbs = (w: number) => `${Math.round(w * 2.20462 * 10) / 10} lbs`;
     expect(buildRestInfo([squat], 'squat', 2, previous, lbs).lastTime).toBe('Last time 181.9 lbs × 6');
+  });
+});
+
+describe('buildRestInfo with warm-ups', () => {
+  it('names a warm-up as one, numbers working sets among working sets, and lines up last time by kind', () => {
+    const card = exercise('bench', 'Bench', [
+      { ...set(1, true), isWarmup: true },
+      { ...set(2, false), isWarmup: true },
+      set(3, false),
+      set(4, false),
+    ]);
+    const prev = new Map([['bench-ex', [{ weight: 40, reps: 10, isWarmup: true }, { weight: 60, reps: 5, isWarmup: true }, { weight: 80, reps: 8 }]]]);
+    expect(buildRestInfo([card], 'bench', 1, prev, kg)).toMatchObject({
+      next: 'Next: Bench, warm-up',
+      lastTime: 'Last time 60 kg × 5',
+      overText: 'Time for your warm-up',
+    });
+    const done = exercise('bench', 'Bench', [{ ...set(1, true), isWarmup: true }, { ...set(2, true), isWarmup: true }, set(3, false), set(4, false)]);
+    expect(buildRestInfo([done], 'bench', 2, prev, kg)).toMatchObject({
+      next: 'Next: Bench, set 1 of 2',
+      lastTime: 'Last time 80 kg × 8',
+      overText: 'Time for set 1',
+    });
   });
 });

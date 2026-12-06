@@ -68,6 +68,14 @@ describe('parseBackup', () => {
       .toThrow('invalid meal entry');
   });
 
+  it('restores effort and warm-up flags, defaults them for older backups, and rejects bad values', () => {
+    const base = { sessionId: 's1', exerciseId: 'bench-press-barbell', setNumber: 1, reps: 8, weight: 80, restSeconds: null };
+    const b = parseBackup(backup({ setLogs: [{ id: 'a', ...base, rir: 2, isWarmup: true }, { id: 'b', ...base, setNumber: 2 }] }), known);
+    expect(b.setLogs.map(l => [l.rir, l.isWarmup])).toEqual([[2, true], [null, false]]);
+    expect(() => parseBackup(backup({ setLogs: [{ id: 'c', ...base, rir: 7 }] }), known)).toThrow('invalid set entry');
+    expect(() => parseBackup(backup({ setLogs: [{ id: 'd', ...base, isWarmup: 'yes' }] }), known)).toThrow('invalid set entry');
+  });
+
   it('falls back to safe settings values', () => {
     const b = parseBackup(backup({ userSettings: [{ weightUnit: 'stone', defaultRestSeconds: -5, theme: 'neon' }] }), known);
     expect(b.settings).toEqual({ weightUnit: 'kg', defaultRestSeconds: 90, theme: 'system' });

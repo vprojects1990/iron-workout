@@ -6,6 +6,10 @@ export type SetData = {
   reps: number | null;
   weight: number | null;
   completed: boolean;
+  /** Reps in reserve after the set: 3 = Easy (3+), 2, 1, 0 = Max. Missing or null = not rated. */
+  rir?: number | null;
+  /** A warm-up set: shown, but left out of PRs, progression and volume. */
+  isWarmup?: boolean;
 };
 
 // Extended set data used in ActiveWorkoutContext with DB sync tracking
@@ -44,8 +48,8 @@ export type ExerciseDetail = {
   exerciseId: string;
   name: string;
   equipment: string;
-  /** In set order; `isPR` marks the set that set the record (at most one). */
-  sets: Array<{ reps: number; weight: number; isPR: boolean }>;
+  /** In set order; `isPR` marks the set that set the record (at most one). Warm-ups are flagged and never a PR. */
+  sets: Array<{ reps: number; weight: number; isPR: boolean; rir?: number | null; isWarmup?: boolean }>;
   maxWeight: number;
   isPR: boolean;
 };

@@ -11,14 +11,25 @@ import { haptics } from '@/utils/haptics';
 import type { WorkoutExercise } from '@/types';
 import { WeightUnit } from '@/hooks/useSettings';
 import { EQUIPMENT_LABELS } from '@/constants/Labels';
+import type { PreviousSet } from '@/db/queries';
+import { matchPreviousSets, setLabels } from '@/utils/previousSets';
 
 export type { WorkoutExercise } from '@/types';
 
 interface ExerciseCardProps {
   exercise: WorkoutExercise;
   weightUnit: WeightUnit;
-  /** Last session's sets for this exercise, weights in kg. */
-  previousSets?: { weight: number; reps: number }[];
+  /** Last session's sets for this exercise, weights in kg (warm-ups flagged). */
+  previousSets?: PreviousSet[];
+  /**
+   * A suggested increase: the line under the name ("↑ Add weight: 82.5 kg (+2.5)"), and the values
+   * open working sets start from (kg), when there's a weight to suggest.
+   */
+  suggestion?: { text: string; prefill: { weight: number; reps: number } | null };
+  /** Rate a logged set's effort (reps in reserve, null clears). */
+  onSetEffort?: (setNumber: number, rir: number | null) => void;
+  /** Make a set a warm-up, or a working set again. */
+  onToggleWarmup?: (setNumber: number, isWarmup: boolean) => void;
   onAddSet: () => void;
   onRemoveSet: (setNumber: number) => void;
   onCompleteSet: (setNumber: number, reps: number, weight: number) => void;
@@ -49,8 +60,13 @@ export function ExerciseCard({
   onUpdateSet,
   onOpenMenu,
   rest,
+  suggestion,
+  onSetEffort,
+  onToggleWarmup,
 }: ExerciseCardProps) {
   const colors = useColors();
+  const matched = matchPreviousSets(exercise.sets, previousSets);
+  const labels = setLabels(exercise.sets);
   const lastSet = exercise.sets[exercise.sets.length - 1];
   const canRemoveLast = exercise.sets.length > 1 && lastSet !== undefined && !lastSet.completed;
 
@@ -63,6 +79,11 @@ export function ExerciseCard({
           </Text>
           <Text style={[styles.meta, { color: colors.textTertiary }]}>
             {EQUIPMENT_LABELS[exercise.equipment as keyof typeof EQUIPMENT_LABELS] ?? exercise.equipment}
+            {suggestion ? (
+              <Text style={[styles.suggestion, { color: colors.successText }]} testID="suggestion">
+                {'  ·  '}↑ {suggestion.text}
+              </Text>
+            ) : null}
           </Text>
         </View>
         <Pressable
@@ -93,13 +114,21 @@ export function ExerciseCard({
             itemId={set.id}
             enabled={exercise.sets.length > 1}
             onDelete={() => onRemoveSet(set.setNumber)}
-            deleteLabel={`Delete ${exercise.name} set ${set.setNumber}`}
+            deleteLabel={`Delete ${exercise.name} ${set.isWarmup ? 'warm-up set' : `set ${labels[index]}`}`}
             style={[styles.swipeRow, { backgroundColor: colors.card }]}
           >
             <SetInput
               set={set}
               weightUnit={weightUnit}
-              previousSet={previousSets[index]}
+              previousSet={matched[index]}
+              label={labels[index]}
+              // Only open working sets start from the suggestion; warm-ups keep last time's
+              suggested={suggestion?.prefill && !set.isWarmup && !set.completed ? suggestion.prefill : undefined}
+              onToggleWarmup={
+                onToggleWarmup && !(set.completed && !set.dbSynced) ? () => onToggleWarmup(set.setNumber, !set.isWarmup) : undefined
+              }
+              // While this set's rest is running, effort lives in the rest row below (never twice, never above it)
+              onSetEffort={onSetEffort && rest?.afterSetNumber !== set.setNumber ? rir => onSetEffort(set.setNumber, rir) : undefined}
               onComplete={(reps, weight) => onCompleteSet(set.setNumber, reps, weight)}
               canEdit={set.dbSynced && !!onUpdateSet}
               editing={editingSetId === set.id}
@@ -112,8 +141,16 @@ export function ExerciseCard({
             <RestTimer
               seconds={rest.seconds}
               afterSetNumber={rest.afterSetNumber}
+              afterSetLabel={set.isWarmup ? 'warm-up set' : `set ${labels[index]}`}
               onAdjust={rest.onAdjust}
               onSkip={rest.onSkip}
+              effort={
+                // Once saved (a rating can't attach to a set still being written), and only until rated:
+                // then just the timer stays, unless the set is being edited (tap its tick to change the rating)
+                onSetEffort && set.completed && set.dbSynced && !set.isWarmup && (set.rir == null || editingSetId === set.id)
+                  ? { value: set.rir ?? null, onChange: rir => onSetEffort(set.setNumber, rir), setLabel: `set ${labels[index]}` }
+                  : undefined
+              }
             />
           ) : null}
         </React.Fragment>
@@ -148,6 +185,9 @@ export function ExerciseCard({
 }
 
 const styles = StyleSheet.create({
+  suggestion: {
+    fontWeight: '600',
+  },
   card: {
     borderRadius: Radius.large,
     borderWidth: StyleSheet.hairlineWidth,
