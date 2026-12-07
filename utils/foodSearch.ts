@@ -2,6 +2,7 @@ import { db } from '@/db';
 import { foodCache, foodSearchCache } from '@/db/schema';
 import { eq, inArray } from 'drizzle-orm';
 import Constants from 'expo-constants';
+import { logError } from '@/utils/errorLog';
 
 const USDA_BASE_URL = 'https://api.nal.usda.gov/fdc/v1/foods/search';
 const CACHE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
@@ -9,6 +10,9 @@ const NUTRIENT_IDS = { calories: 1008, protein: 1003, carbs: 1005, fat: 1004 } a
 
 /** Thrown when the request fails (no connection) and nothing is cached for the search. */
 export const OFFLINE_NO_CACHE = 'No internet connection and no cached results';
+
+/** The request to USDA couldn't be made at all. */
+class OfflineError extends Error {}
 
 export type FoodItem = {
   fdcId: number;
@@ -70,7 +74,13 @@ async function fetchFromUSDA(query: string): Promise<FoodItem[]> {
   if (!apiKey) throw new Error('USDA API key not configured');
 
   const url = `${USDA_BASE_URL}?query=${encodeURIComponent(query)}&api_key=${apiKey}&pageSize=10&dataType=Foundation,SR%20Legacy`;
-  const response = await fetch(url);
+  let response: Response;
+  try {
+    response = await fetch(url);
+  } catch {
+    // Only the request itself failing means no connection (a bad response shape is a different error)
+    throw new OfflineError();
+  }
   if (!response.ok) throw new Error(`USDA API error: ${response.status}`);
 
   const data = await response.json();
@@ -165,10 +175,10 @@ export async function searchFoods(query: string): Promise<FoodItem[]> {
     if (cached) return cached.items;
     // Only a failed request (fetch throws TypeError) means offline; an HTTP status or a missing
     // key is a different problem and keeps its own error
-    if (e instanceof TypeError) throw new Error(OFFLINE_NO_CACHE);
+    if (e instanceof OfflineError) throw new Error(OFFLINE_NO_CACHE);
     throw e;
   }
   // Saving to the cache is best effort: the results are good either way
-  await cacheResults(query, fresh).catch(() => {});
+  await cacheResults(query, fresh).catch(e => logError('food-cache', e));
   return fresh;
 }

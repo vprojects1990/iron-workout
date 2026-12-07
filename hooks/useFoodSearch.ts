@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { searchFoods, FoodItem, OFFLINE_NO_CACHE } from '@/utils/foodSearch';
+import { logError } from '@/utils/errorLog';
 
 /**
  * Plain words for a failed search. Only the offline case is worth spelling out; anything else
@@ -50,6 +51,8 @@ export function useFoodSearch() {
         }
       } catch (e) {
         if (latestQueryRef.current === text) {
+          // Logged for Settings > Error Log (redact() strips the key and query params)
+          logError('food-search', e);
           setError(searchErrorMessage(e));
           setResults([]);
         }
