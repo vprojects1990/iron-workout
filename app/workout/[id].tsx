@@ -720,13 +720,18 @@ export default function ActiveWorkoutScreen() {
         onRequestClose={() => setActiveExerciseMenu(null)}
         onDismiss={handleMenuDismissed}
       >
-        <Pressable style={styles.sheetOverlay} onPress={() => setActiveExerciseMenu(null)} accessibilityLabel="Close options">
+        {/* Neither wrapper is a VoiceOver element: an accessible Pressable would swallow the whole
+            sheet into one element. VoiceOver closes it with Done or the two-finger scrub */}
+        <Pressable style={styles.sheetOverlay} onPress={() => setActiveExerciseMenu(null)} accessible={false}>
           <Pressable
             style={[styles.sheet, { backgroundColor: colors.cardElevated, paddingBottom: insets.bottom + Spacing.lg }]}
             onPress={(e) => e.stopPropagation()}
+            accessible={false}
+            accessibilityViewIsModal
+            onAccessibilityEscape={() => setActiveExerciseMenu(null)}
           >
             <RNView style={[styles.sheetHandle, { backgroundColor: colors.separatorOpaque }]} />
-            <Text style={[styles.sheetTitle, { color: colors.text }]}>{menuExercise?.name}</Text>
+            <Text style={[styles.sheetTitle, { color: colors.text }]} accessibilityRole="header">{menuExercise?.name}</Text>
 
             <Text style={[styles.settingLabel, { color: colors.textSecondary }]}>Rest Timer</Text>
             <SegmentedControl
@@ -776,7 +781,8 @@ export default function ActiveWorkoutScreen() {
               textStyle={{ color: colors.error }}
               style={{ marginTop: menuHasLogged ? Spacing.sm : Spacing.xs }}
             />
-            <Button title="Done" onPress={() => setActiveExerciseMenu(null)} variant="primary" style={{ marginTop: Spacing.xs }} />
+            {/* Kept well apart from Remove Exercise, the destructive action above it */}
+            <Button title="Done" onPress={() => setActiveExerciseMenu(null)} variant="primary" style={{ marginTop: Spacing.lg }} />
           </Pressable>
         </Pressable>
       </Modal>

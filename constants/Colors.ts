@@ -138,6 +138,8 @@ const Colors = {
     completedSet: BrandColors.success.light,
     pendingSet: '#E5E5EA',
     restTimer: BrandColors.accent.light,
+    // The rest countdown as text: deep coral, 5:1 on the rest row's fill
+    restTimerText: '#C0283F',
   },
   dark: {
     // Base colors
@@ -227,6 +229,8 @@ const Colors = {
     completedSet: BrandColors.success.dark,
     pendingSet: '#38383A',
     restTimer: BrandColors.accent.dark,
+    // Brand coral is only 3.4:1 on the dark rest row; this lighter coral is about 5:1
+    restTimerText: '#FF7A8F',
   },
 };
 

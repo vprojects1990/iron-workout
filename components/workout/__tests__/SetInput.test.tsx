@@ -181,3 +181,27 @@ describe('SetInput tap target', () => {
     expect(style).toMatchObject({ width: 44, height: 44, marginVertical: -6 });
   });
 });
+
+describe('SetInput field targets', () => {
+  it('makes each input a full 44 pt tall to tap, around a 32 pt box', () => {
+    const { StyleSheet } = require('react-native');
+    const utils = render(
+      <SetInput set={pendingSet} weightUnit="kg" onComplete={() => {}} />
+    );
+    const weight = utils.getByLabelText('Set 1 weight in kg');
+    expect(StyleSheet.flatten(weight.props.style).height).toBe(44);
+    expect(StyleSheet.flatten(utils.getByLabelText('Set 1 reps').props.style).height).toBe(44);
+    // The visible box sits 6 pt inside, behind the field, and never takes the touch
+    const box = utils.getByTestId('set-weight-box-1');
+    expect(box.props.pointerEvents).toBe('none');
+    expect(StyleSheet.flatten(box.props.style)).toMatchObject({ position: 'absolute', top: 6, bottom: 6 });
+  });
+
+  it('draws the error border on the visible box when a value is missing', () => {
+    const { StyleSheet } = require('react-native');
+    const utils = render(<SetInput set={pendingSet} weightUnit="kg" onComplete={jest.fn()} />);
+    fireEvent.press(utils.getByTestId('log-set-1'));
+    expect(StyleSheet.flatten(utils.getByTestId('set-weight-box-1').props.style).borderWidth).toBe(1.5);
+    expect(StyleSheet.flatten(utils.getByLabelText('Set 1 weight in kg').props.style).borderWidth).toBeUndefined();
+  });
+});
