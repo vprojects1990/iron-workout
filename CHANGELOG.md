@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.32.0] - 2026-12-07
+
+### Fixed
+- **A workout comes back exactly as you left it** if the app is closed or restarts mid-workout. Before, it was rebuilt from the split, so:
+  - an exercise you'd removed came back;
+  - one you'd added but not logged yet disappeared;
+  - a replaced exercise went back to the split's number of sets;
+  - warm-up rows and per-exercise rest or units reset;
+  - a running rest timer was lost.
+
+  Now all of that is kept, and a rest that's still running carries on, Lock Screen countdown included
+- **Removing an exercise now deletes its logged sets**, as its confirmation says. Before, they stayed saved and still counted in History and Insights
+
 ## [1.31.0] - 2026-12-07
 
 ### Added

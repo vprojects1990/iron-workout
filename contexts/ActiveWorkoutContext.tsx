@@ -4,10 +4,11 @@ import { db } from '@/db';
 import { workoutSessions, setLogs, type SetLog } from '@/db/schema';
 import { eq, isNull } from 'drizzle-orm';
 import { fetchExercisesByIds, fetchTemplateExercisesWithDetails, fetchLastSessionSets } from '@/db/queries';
-import { mergeRestoredExercises } from './restoreExercises';
+import { mergeRestoredExercises, type LoggedSet } from './restoreExercises';
+import { parseSessionState, restoreFromState, snapshotSession } from './sessionState';
 import { planSetRemoval, renumberBack, checkRestore, type RemovedSet } from './setRemoval';
 import { planSetUpdate } from './setUpdate';
-import { applySetRemoval, applySetRestore, applySetUpdate, applyExerciseSwaps, applySetMeta } from '@/db/sessionEdits';
+import { applySetRemoval, applySetRestore, applySetUpdate, applySessionState, applyExerciseRemoval, applyExerciseSwaps, applySetMeta } from '@/db/sessionEdits';
 import { planExerciseReplace, applySwap, dropSwapsTo, parseSwaps, applySwapsToTemplate, type ExerciseSwaps, type ReplacePlan } from './exerciseReplace';
 import { loadExercisePreferencesSafe, toExerciseSettings } from '@/db/exercisePreferences';
 import { scheduleRestEnd, cancelRestEnd } from '@/utils/restNotification';
@@ -78,7 +79,11 @@ type ActiveWorkoutContextType = {
   /** Correct a logged set's reps and weight (kg). Rejects if saving fails, after undoing. */
   updateSet: (exerciseInstanceId: string, setNumber: number, reps: number, weight: number | null) => Promise<void>;
   addExercise: (exercise: { exerciseId: string; name: string; equipment: string }) => void;
-  removeExercise: (exerciseInstanceId: string) => void;
+  /**
+   * Remove a card and delete its logged sets. 'saving' (changing nothing) while one of its sets
+   * is still being saved. Throws if deleting the sets fails, changing nothing.
+   */
+  removeExercise: (exerciseInstanceId: string) => 'ok' | 'saving';
   /**
    * Swap an exercise with no logged sets for another, in the same slot, for this workout only.
    * Returns why it didn't happen, or 'ok'. Rejects (after undoing) if saving fails.
@@ -118,8 +123,8 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const restTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  // When the current rest began and what the Lock Screen says about it (not saved: a restored
-  // workout never resumes a rest)
+  // When the current rest began and what the Lock Screen says about it (saved with the workout's
+  // shape, so a rest still running after a restart keeps its Lock Screen countdown)
   const [restMeta, setRestMeta] = useState<{ startedAtMs: number; info: RestActivityInfo } | null>(null);
   // Rebuilds the Lock Screen text when the exercises change mid-rest (Replace Exercise)
   const restInfoBuilderRef = useRef<((exercises: WorkoutExercise[]) => RestActivityInfo) | null>(null);
@@ -169,7 +174,19 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
             .where(eq(setLogs.sessionId, session.id));
 
           const exerciseSwaps = parseSwaps(session.exerciseSwaps);
-          const exerciseState = rebuildExerciseState(completedSets, session.templateId, session.id, exerciseSwaps);
+          // The saved shape brings back exactly what was on screen; without one (a workout
+          // started before v1.32, or a bad save) rebuild from the template as before
+          const saved = parseSessionState(session.sessionState);
+          let restored: ReturnType<typeof restoreSaved> = null;
+          try {
+            restored = saved ? restoreSaved(saved, completedSets) : null;
+          } catch (error) {
+            logError('restore-session-state', error);
+          }
+          if (saved && !restored) logError('restore-session-state', new Error('saved shape unusable, rebuilt from the template'));
+          const exerciseState = restored?.exercises ?? rebuildExerciseState(completedSets, session.templateId, session.id, exerciseSwaps);
+          const rest = restored?.rest ?? null;
+          if (rest?.startedAtMs != null && rest.info) setRestMeta({ startedAtMs: rest.startedAtMs, info: rest.info });
 
           setActiveWorkout({
             sessionId: session.id,
@@ -177,7 +194,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
             templateName: session.templateName,
             startedAt: session.startedAt,
             exercises: exerciseState,
-            restEndTime: null,
+            restEndTime: rest?.endsAtMs ?? null,
             exerciseSwaps,
           });
         }
@@ -190,6 +207,33 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
 
     void checkForActiveWorkout();
   }, []);
+
+  // -------------------------------------------------------------------------
+  // Save the workout's shape whenever it changes (cards, rows, warm-ups, a running rest), so a
+  // restart brings back exactly this. Logged values live in set_logs; this is the layout.
+  // -------------------------------------------------------------------------
+  const lastSavedStateRef = useRef<string | null>(null);
+  const sessionIdForSave = activeWorkout?.sessionId ?? null;
+  const exercisesForSave = activeWorkout?.exercises;
+  const restEndForSave = activeWorkout?.restEndTime ?? null;
+  useEffect(() => {
+    if (!sessionIdForSave || !exercisesForSave) {
+      lastSavedStateRef.current = null;
+      return;
+    }
+    const rest = restEndForSave !== null
+      ? { endsAtMs: restEndForSave, startedAtMs: restMeta?.startedAtMs ?? null, info: restMeta?.info ?? null }
+      : null;
+    const json = JSON.stringify(snapshotSession(exercisesForSave, rest));
+    const key = `${sessionIdForSave}:${json}`;
+    if (key === lastSavedStateRef.current) return;
+    try {
+      applySessionState(sessionIdForSave, json);
+      lastSavedStateRef.current = key;
+    } catch (error) {
+      logError('save-session-state', error);
+    }
+  }, [sessionIdForSave, exercisesForSave, restEndForSave, restMeta]);
 
   // -------------------------------------------------------------------------
   // Elapsed time timer
@@ -574,6 +618,14 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
   const removeExercise = useCallback((exerciseInstanceId: string) => {
     const workout = activeWorkoutRef.current;
     const removed = workout?.exercises.find(e => e.id === exerciseInstanceId);
+    // A set still being saved would land after the delete and bring the card back
+    if (removed?.sets.some(s => s.completed && !s.dbSynced)) return 'saving' as const;
+    // Its logged sets go too, as the confirm says (else they'd count in History and Insights,
+    // and bring the card back after a restart). Throws, changing nothing, if that fails; a
+    // failed swaps write below is only logged, as before.
+    if (workout && removed) {
+      applyExerciseRemoval(workout.sessionId, removed.sets.filter(s => s.completed).map(s => s.id));
+    }
     if (workout && removed && Object.values(workout.exerciseSwaps).includes(removed.exerciseId)) {
       const exerciseSwaps = dropSwapsTo(workout.exerciseSwaps, removed.exerciseId);
       try {
@@ -590,6 +642,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
         exercises: prev.exercises.filter(ex => ex.id !== exerciseInstanceId),
       };
     });
+    return 'ok' as const;
   }, []);
 
   const replaceExercise = useCallback(
@@ -654,7 +707,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
 
   // Keep the lock-screen "rest over" alert in step with the timer: scheduled while rest runs,
   // cancelled when it's skipped, ends in the app, or the workout finishes or is abandoned.
-  // On launch (and after a restore, which resets the timer) this clears any stale alert.
+  // On launch this clears any stale alert; a rest restored after a restart is scheduled again.
   const restEndTime = activeWorkout?.restEndTime ?? null;
   useEffect(() => {
     if (restEndTime !== null && restEndTime - Date.now() >= 1000) void scheduleRestEnd(restEndTime);
@@ -723,6 +776,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
           completedAt: new Date(),
           durationSeconds,
           exerciseSwaps: null,
+          sessionState: null,
         })
         .where(eq(workoutSessions.id, workout.sessionId));
 
@@ -798,6 +852,15 @@ export function useActiveWorkoutContext() {
 function readSettings(exerciseId: string): ExerciseSettings {
   const prefs = loadExercisePreferencesSafe([exerciseId], e => logError('load-exercise-preferences', e));
   return toExerciseSettings(prefs.get(exerciseId));
+}
+
+/** Restore from the saved shape, looking up names and settings for any card it has to add. */
+function restoreSaved(saved: NonNullable<ReturnType<typeof parseSessionState>>, completedSets: LoggedSet[]) {
+  const known = new Set(saved.cards.map(c => c.exerciseId));
+  const unknownIds = [...new Set(completedSets.map(s => s.exerciseId))].filter(id => !known.has(id));
+  const info = new Map(fetchExercisesByIds(unknownIds).map(e => [e.id, { name: e.name, equipment: e.equipment }]));
+  const prefs = loadExercisePreferencesSafe(unknownIds, e => logError('load-exercise-preferences', e));
+  return restoreFromState(saved, completedSets, Date.now(), id => info.get(id), id => toExerciseSettings(prefs.get(id)));
 }
 
 function rebuildExerciseState(

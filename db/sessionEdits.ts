@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { db } from '@/db';
 import { setLogs, workoutSessions, type SetLog } from '@/db/schema';
 import type { SessionDiff } from '@/utils/sessionEdit';
@@ -131,4 +131,33 @@ export function applyExerciseSwaps(
 ): void {
   const value = Object.keys(swaps).length > 0 ? JSON.stringify(swaps) : null;
   database.update(workoutSessions).set({ exerciseSwaps: value }).where(eq(workoutSessions.id, sessionId)).run();
+}
+
+/**
+ * Save the shape of a workout in progress (contexts/sessionState.ts). Only an unfinished session
+ * is written, so a save that lands after Finish can't leave a shape on a finished workout.
+ */
+export function applySessionState(
+  sessionId: string,
+  state: string | null,
+  database: Pick<typeof db, 'update'> = db
+): void {
+  database
+    .update(workoutSessions)
+    .set({ sessionState: state })
+    .where(and(eq(workoutSessions.id, sessionId), isNull(workoutSessions.completedAt)))
+    .run();
+}
+
+/**
+ * Delete a removed exercise card's logged sets from a workout in progress, by row id and scoped
+ * to the session (another card of the same exercise keeps its sets).
+ */
+export function applyExerciseRemoval(
+  sessionId: string,
+  setIds: readonly string[],
+  database: Pick<typeof db, 'delete'> = db
+): void {
+  if (setIds.length === 0) return;
+  database.delete(setLogs).where(and(eq(setLogs.sessionId, sessionId), inArray(setLogs.id, [...setIds]))).run();
 }
