@@ -9,6 +9,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSettings, convertWeight, WeightUnit } from '@/hooks/useSettings';
 import { Ionicons } from '@expo/vector-icons';
+import { IconSwap } from '@/components/ui/IconSwap';
 import { Button, SwipeableRow, Skeleton, Bone, CardBones } from '@/components/ui';
 import { Chip } from '@/components/ui/Chip';
 import { splitFilterOptions, workoutKey } from '@/utils/historyRecords';
@@ -70,7 +71,7 @@ export function SessionCard({
             {formatSessionDate(item.completedAt)} · {item.durationSeconds > 0 ? `${formatDuration(item.durationSeconds)} · ` : ''}{item.exerciseCount} exercises · {item.totalSets} sets
           </Text>
         </RNView>
-        <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textTertiary} />
+        <IconSwap name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textTertiary} />
       </Pressable>
 
       {expanded && (
@@ -305,7 +306,7 @@ export default function HistoryScreen() {
                   accessibilityLabel={range ? `Dates: ${rangeLabel(range, new Date())}` : 'Dates: all time'}
                   accessibilityHint="Choose which dates to show"
                 >
-                  <Ionicons name={range ? 'calendar' : 'calendar-outline'} size={24} color={colors.tint} />
+                  <IconSwap name={range ? 'calendar' : 'calendar-outline'} size={24} color={colors.tint} />
                 </Pressable>
               ) : null}
             </RNView>

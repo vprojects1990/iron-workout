@@ -7,6 +7,7 @@ import { useWorkoutDashboard } from '@/hooks/useWorkoutDashboard';
 import { useActiveWorkoutContext } from '@/contexts/ActiveWorkoutContext';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { IconSwap } from '@/components/ui/IconSwap';
 import { Button, SwipeableRow, Skeleton, Bone, CardBones } from '@/components/ui';
 import { TodayCard, TodayState, WeekStrip, deriveTodayState, liftsMatchHero, EmptyWorkoutRow } from '@/components/dashboard';
 import { useNextSessionProgress } from '@/hooks/useNextSessionProgress';
@@ -118,7 +119,7 @@ export function TemplateGroup({
           accessibilityRole="button"
           accessibilityLabel={expanded ? `Collapse ${title}` : `Expand ${title}`}
         >
-          <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={colors.textTertiary} />
+          <IconSwap name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={colors.textTertiary} />
         </Pressable>
       </RNView>
 

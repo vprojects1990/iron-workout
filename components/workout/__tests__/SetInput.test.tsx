@@ -168,3 +168,16 @@ describe('SetInput: correcting a logged set', () => {
     expect(onUpdate).not.toHaveBeenCalled();
   });
 });
+
+describe('SetInput tap target', () => {
+  it('gives the Log tick a full 44 pt square inside the row', () => {
+    const { StyleSheet } = require('react-native');
+    const { SetInput } = require('../SetInput');
+    const { render: r } = require('@testing-library/react-native');
+    const utils = r(
+      <SetInput set={{ id: 'p1', setNumber: 1, reps: null, weight: null, completed: false, dbSynced: false }} weightUnit="kg" onComplete={() => {}} />
+    );
+    const style = StyleSheet.flatten(utils.getByTestId('log-set-1').props.style);
+    expect(style).toMatchObject({ width: 44, height: 44, marginVertical: -6 });
+  });
+});

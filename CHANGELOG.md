@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.26.0] - 2026-12-07
+
+### Changed
+- **Logging a set is instant.** The logged row and its tick appear at once, with the haptic as the confirmation, instead of fading and springing in on every set
+- **Easier to hit the Log tick.** Its tap area is now a full 44 pt square without changing the row's layout
+- **The exercise you're on stands out.** Once every set of an exercise is logged, its sets step back while its name stays clear. They're still fully usable, and a tap brings them back
+- **Finishing a workout gets one confirming pulse** around the Workout Logged check
+- **Icons that toggle crossfade.** The expand chevrons on Workout and History and the History calendar button fade and scale in instead of swapping hard
+- With Reduce Motion on, none of these move
+
 ## [1.25.0] - 2026-12-06
 
 ### Changed

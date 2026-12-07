@@ -108,3 +108,59 @@ describe('ExerciseCard swipe to delete', () => {
     expect(queryByLabelText('Delete Bench Press set 1')).toBeNull();
   });
 });
+
+describe('ExerciseCard focus staging', () => {
+  const done = { ...exercise, sets: [set(1, true), set(2, true)] };
+  const card = (ex: typeof exercise, extra: Partial<React.ComponentProps<typeof ExerciseCard>> = {}) => (
+    <ExerciseCard exercise={ex} weightUnit="kg" onAddSet={noop} onRemoveSet={noop} onCompleteSet={noop} onOpenMenu={noop} {...extra} />
+  );
+  const isDim = (utils: ReturnType<typeof render>) => utils.queryByTestId('exercise-card-dimmed') !== null;
+  const touch = (x: number, y: number) => ({ nativeEvent: { pageX: x, pageY: y } });
+
+  it('dims the sets of a finished exercise, never its header', () => {
+    const utils = render(card(done));
+    expect(isDim(utils)).toBe(true);
+    expect(utils.getByTestId('exercise-card-body')).toHaveStyle({ opacity: 0.6 });
+    expect(utils.getByTestId('exercise-card-dimmed')).not.toHaveStyle({ opacity: 0.6 });
+    expect(utils.getByLabelText('Bench Press options')).toBeTruthy();
+  });
+
+  it('keeps an exercise with open sets at full strength', () => {
+    const utils = render(card(exercise));
+    expect(isDim(utils)).toBe(false);
+    expect(utils.getByTestId('exercise-card-body')).not.toHaveStyle({ opacity: 0.6 });
+  });
+
+  it('keeps a finished exercise at full strength while a set is still saving', () => {
+    const saving = { ...done, sets: [set(1, true), { ...set(2, true), dbSynced: false }] };
+    expect(isDim(render(card(saving)))).toBe(false);
+  });
+
+  it('keeps it at full strength while its rest runs or a set is being corrected', () => {
+    expect(isDim(render(card(done, { rest: { afterSetNumber: 2, seconds: 60, onAdjust: noop, onSkip: noop } })))).toBe(false);
+    expect(isDim(render(card(done, { editingSetId: 'set-1' })))).toBe(false);
+  });
+
+  it('wakes on a tap, but not on a scroll that starts on the card', () => {
+    const utils = render(card(done));
+    const el = () => utils.getByTestId('exercise-card-dimmed');
+    fireEvent(el(), 'touchStart', touch(100, 100));
+    fireEvent(el(), 'touchEnd', touch(100, 160));
+    expect(isDim(utils)).toBe(true);
+    fireEvent(el(), 'touchStart', touch(100, 100));
+    fireEvent(el(), 'touchEnd', touch(103, 102));
+    expect(isDim(utils)).toBe(false);
+  });
+
+  it('dims again once its sets change and are all logged', () => {
+    const utils = render(card(done));
+    fireEvent(utils.getByTestId('exercise-card-dimmed'), 'touchStart', touch(0, 0));
+    fireEvent(utils.getByTestId('exercise-card-dimmed'), 'touchEnd', touch(0, 0));
+    expect(isDim(utils)).toBe(false);
+    // An open set keeps it awake; logging it dims the card again
+    utils.rerender(card({ ...done, sets: [set(1, true), set(2, true), set(3, false)] }));
+    expect(isDim(utils)).toBe(false);
+    utils.rerender(card({ ...done, sets: [set(1, true), set(2, true), set(3, true)] }));
+    expect(isDim(utils)).toBe(true);
+  });
+});
