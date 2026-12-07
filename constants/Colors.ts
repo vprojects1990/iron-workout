@@ -26,6 +26,10 @@ const Fills = {
 // Macro data colours that aren't system colours. Fat is teal, never purple, and passes 4.5:1 as text
 const MacroColors = {
   fat: { light: '#0A7C8C', dark: '#40C8E0' },
+  // Protein and carbs keep system blue and orange for rings; as text in light mode those are
+  // 4.0:1 and 2.2:1, so text uses these deeper shades (5.8:1 and 5.5:1 on white). Dark passes as is
+  proteinText: { light: '#0062CC', dark: '#0A84FF' },
+  carbsText: { light: '#A85000', dark: '#FF9F0A' },
 };
 
 // iOS System Colors (kept for compatibility)
@@ -111,6 +115,8 @@ const Colors = {
     textOnFill: Fills.onFill,
     textOnLightFill: Fills.onLightFill,
     macroFat: MacroColors.fat.light,
+    macroProteinText: MacroColors.proteinText.light,
+    macroCarbsText: MacroColors.carbsText.light,
     buttonPrimaryText: '#FFFFFF',
     buttonSecondary: '#F2F2F7',
     buttonSecondaryText: '#1A1A2E',
@@ -202,6 +208,8 @@ const Colors = {
     textOnFill: Fills.onFill,
     textOnLightFill: Fills.onLightFill,
     macroFat: MacroColors.fat.dark,
+    macroProteinText: MacroColors.proteinText.dark,
+    macroCarbsText: MacroColors.carbsText.dark,
     buttonPrimaryText: '#FFFFFF',
     buttonSecondary: '#252530',
     buttonSecondaryText: '#FFFFFF',

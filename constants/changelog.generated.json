@@ -1,5 +1,61 @@
 [
   {
+    "version": "1.29.0",
+    "date": "2026-12-07",
+    "groups": [
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "Deleting a meal asks first, like deleting a workout",
+            "sub": []
+          },
+          {
+            "text": "Protein and carbs numbers are easier to read in light mode (deeper blue and orange text; the rings keep their colours)",
+            "sub": []
+          },
+          {
+            "text": "Meal name moves on to Calories when you tap Next",
+            "sub": []
+          },
+          {
+            "text": "Food search: a failed search offers Try Again, and the close button is easier to hit",
+            "sub": []
+          },
+          {
+            "text": "VoiceOver: each day in the week strip says if it's selected, today, and on, close to, under or over target; meal cards read the whole meal; the targets fields have names",
+            "sub": []
+          },
+          {
+            "text": "Easier-to-hit week arrows and remove-photo button, and a clearer Add Photo label",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Fixed",
+        "items": [
+          {
+            "text": "A meal that doesn't save now tells you. If saving, editing or deleting a meal, or saving your targets, fails, you see a message and the sheet stays open with what you entered. Before, it closed as if it had worked",
+            "sub": []
+          },
+          {
+            "text": "Save Meal and Save Targets can't be tapped twice. They show a spinner while saving",
+            "sub": []
+          },
+          {
+            "text": "The macro targets form scrolls clear of the keyboard, so Save is never stuck under the number pad. Drag down to put the keyboard away",
+            "sub": []
+          },
+          {
+            "text": "Cancel is off while a meal or targets save is in progress, so a half-finished save can't lose your photo",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.28.0",
     "date": "2026-12-07",
     "groups": [

@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
-import { View, Text, TextInput, FlatList, Modal, Pressable, ActivityIndicator, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, TextInput, FlatList, Modal, Pressable, ActivityIndicator, StyleSheet, KeyboardAvoidingView, Platform, AccessibilityInfo } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/components/Themed';
 import { Typography } from '@/constants/Typography';
 import { Spacing, Radius, Layout } from '@/constants/Spacing';
 import { useFoodSearch } from '@/hooks/useFoodSearch';
 import { FoodResultRow } from './FoodResultRow';
+import { Button } from '@/components/ui/Button';
 import { WeightInputPanel } from './WeightInputPanel';
 import type { FoodItem, EstimatedMacros } from '@/utils/foodSearch';
 
@@ -18,6 +19,11 @@ interface FoodSearchModalProps {
 export function FoodSearchModal({ visible, onClose, onSelect }: FoodSearchModalProps) {
   const colors = useColors();
   const { query, results, loading, error, search, clear } = useFoodSearch();
+
+  // VoiceOver hears a failed search (iOS ignores live regions)
+  useEffect(() => {
+    if (error) AccessibilityInfo.announceForAccessibility(`${error}. Try again, or enter the meal yourself.`);
+  }, [error]);
   const [selectedFood, setSelectedFood] = useState<FoodItem | null>(null);
 
   const handleClose = () => {
@@ -47,8 +53,9 @@ export function FoodSearchModal({ visible, onClose, onSelect }: FoodSearchModalP
       >
         {/* Header */}
         <View style={[styles.header, { borderBottomColor: colors.separator }]}>
-          <Text style={[styles.title, { color: colors.text }]}>Search Food</Text>
-          <Pressable style={({ pressed }) => [pressed && { opacity: 0.5 }]} onPress={handleClose} accessibilityRole="button" accessibilityLabel="Close">
+          <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">Search Food</Text>
+          {/* A 28 pt icon with a 44 pt tap area */}
+          <Pressable style={({ pressed }) => [pressed && { opacity: 0.5 }]} hitSlop={8} onPress={handleClose} accessibilityRole="button" accessibilityLabel="Close">
             <Ionicons name="close-circle" size={28} color={colors.systemGray} />
           </Pressable>
         </View>
@@ -69,6 +76,7 @@ export function FoodSearchModal({ visible, onClose, onSelect }: FoodSearchModalP
                 autoFocus
                 returnKeyType="search"
                 maxLength={100}
+                accessibilityLabel="Search foods"
               />
             </View>
 
@@ -82,6 +90,7 @@ export function FoodSearchModal({ visible, onClose, onSelect }: FoodSearchModalP
             {error && (
               <View style={styles.center}>
                 <Text style={[styles.errorText, { color: colors.error }]}>{error}</Text>
+                <Button title="Try Again" variant="secondary" onPress={() => search(query)} style={styles.retry} />
               </View>
             )}
 
@@ -146,6 +155,9 @@ const styles = StyleSheet.create({
   center: {
     padding: Spacing.xl,
     alignItems: 'center',
+  },
+  retry: {
+    marginTop: Spacing.md,
   },
   errorText: {
     ...Typography.subhead,

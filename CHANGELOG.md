@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.29.0] - 2026-12-07
+
+### Fixed
+- **A meal that doesn't save now tells you.** If saving, editing or deleting a meal, or saving your targets, fails, you see a message and the sheet stays open with what you entered. Before, it closed as if it had worked
+- **Save Meal and Save Targets can't be tapped twice.** They show a spinner while saving
+- **The macro targets form scrolls clear of the keyboard**, so Save is never stuck under the number pad. Drag down to put the keyboard away
+- **Cancel is off while a meal or targets save is in progress**, so a half-finished save can't lose your photo
+
+### Changed
+- **Deleting a meal asks first**, like deleting a workout
+- **Protein and carbs numbers are easier to read** in light mode (deeper blue and orange text; the rings keep their colours)
+- **Meal name moves on to Calories** when you tap Next
+- **Food search:** a failed search offers Try Again, and the close button is easier to hit
+- **VoiceOver:** each day in the week strip says if it's selected, today, and on, close to, under or over target; meal cards read the whole meal; the targets fields have names
+- Easier-to-hit week arrows and remove-photo button, and a clearer Add Photo label
+
 ## [1.28.0] - 2026-12-07
 
 ### Changed

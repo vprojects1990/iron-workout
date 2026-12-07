@@ -1,31 +1,44 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
+import { View, Text, TextInput, Pressable, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
 import { useColors } from '@/components/Themed';
 import { Typography } from '@/constants/Typography';
 import { Spacing, Radius, Layout } from '@/constants/Spacing';
-import { haptics } from '@/utils/haptics';
+
+type Targets = { calories: number; protein: number; carbs: number; fat: number };
 
 interface MacroTargetsFormProps {
-  currentTargets: { calories: number; protein: number; carbs: number; fat: number };
-  onSave: (targets: { calories: number; protein: number; carbs: number; fat: number }) => void;
+  currentTargets: Targets;
+  onSave: (targets: Targets) => void;
   onCancel: () => void;
+  /** A save in progress: Save shows a spinner and can't be tapped again. */
+  saving?: boolean;
 }
 
-export function MacroTargetsForm({ currentTargets, onSave, onCancel }: MacroTargetsFormProps) {
+/** The most each target can be (values are clamped to 0 and this). */
+const MAX: Record<keyof Targets, number> = { calories: 25000, protein: 2000, carbs: 2000, fat: 1000 };
+
+// Spoken labels start with the visible words, so Voice Control's "tap Calories" works too
+const FIELDS: { key: keyof Targets; label: string; spoken: string }[] = [
+  { key: 'calories', label: 'Calories (kcal)', spoken: 'Calories target, in kilocalories' },
+  { key: 'protein', label: 'Protein (g)', spoken: 'Protein target, in grams' },
+  { key: 'carbs', label: 'Carbs (g)', spoken: 'Carbs target, in grams' },
+  { key: 'fat', label: 'Fat (g)', spoken: 'Fat target, in grams' },
+];
+
+export function MacroTargetsForm({ currentTargets, onSave, onCancel, saving = false }: MacroTargetsFormProps) {
   const colors = useColors();
-  const [calories, setCalories] = useState(currentTargets.calories.toString());
-  const [protein, setProtein] = useState(currentTargets.protein.toString());
-  const [carbs, setCarbs] = useState(currentTargets.carbs.toString());
-  const [fat, setFat] = useState(currentTargets.fat.toString());
+  const [values, setValues] = useState<Record<keyof Targets, string>>({
+    calories: currentTargets.calories.toString(),
+    protein: currentTargets.protein.toString(),
+    carbs: currentTargets.carbs.toString(),
+    fat: currentTargets.fat.toString(),
+  });
 
   const handleSave = () => {
-    haptics.success();
-    onSave({
-      calories: Math.min(25000, Math.max(0, Number(calories) || 0)),
-      protein: Math.min(2000, Math.max(0, Number(protein) || 0)),
-      carbs: Math.min(2000, Math.max(0, Number(carbs) || 0)),
-      fat: Math.min(1000, Math.max(0, Number(fat) || 0)),
-    });
+    if (saving) return;
+    // The success haptic waits for the screen to confirm the save
+    const clamp = (key: keyof Targets) => Math.min(MAX[key], Math.max(0, Number(values[key]) || 0));
+    onSave({ calories: clamp('calories'), protein: clamp('protein'), carbs: clamp('carbs'), fat: clamp('fat') });
   };
 
   const inputStyle = [
@@ -34,60 +47,62 @@ export function MacroTargetsForm({ currentTargets, onSave, onCancel }: MacroTarg
   ];
 
   return (
-    <View style={styles.container}>
-      <Text style={[styles.title, { color: colors.text }]}>Daily Macro Targets</Text>
+    // Scrolls and moves clear of the keyboard: the number pad has no Return key, so Save must
+    // never end up underneath it. A drag down dismisses the keyboard
+    <ScrollView
+      contentContainerStyle={styles.container}
+      automaticallyAdjustKeyboardInsets
+      keyboardDismissMode="interactive"
+      keyboardShouldPersistTaps="handled"
+    >
+      <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">
+        Daily Macro Targets
+      </Text>
 
-      <Text style={[styles.label, { color: colors.textSecondary }]}>Calories (kcal)</Text>
-      <TextInput
-        style={inputStyle}
-        value={calories}
-        onChangeText={setCalories}
-        keyboardType="numeric"
-        placeholderTextColor={colors.inputPlaceholder}
-      />
-
-      <Text style={[styles.label, { color: colors.textSecondary }]}>Protein (g)</Text>
-      <TextInput
-        style={inputStyle}
-        value={protein}
-        onChangeText={setProtein}
-        keyboardType="numeric"
-        placeholderTextColor={colors.inputPlaceholder}
-      />
-
-      <Text style={[styles.label, { color: colors.textSecondary }]}>Carbs (g)</Text>
-      <TextInput
-        style={inputStyle}
-        value={carbs}
-        onChangeText={setCarbs}
-        keyboardType="numeric"
-        placeholderTextColor={colors.inputPlaceholder}
-      />
-
-      <Text style={[styles.label, { color: colors.textSecondary }]}>Fat (g)</Text>
-      <TextInput
-        style={inputStyle}
-        value={fat}
-        onChangeText={setFat}
-        keyboardType="numeric"
-        placeholderTextColor={colors.inputPlaceholder}
-      />
+      {FIELDS.map(field => (
+        <View key={field.key}>
+          {/* The visible label is for sight; VoiceOver hears the field's own label */}
+          <Text style={[styles.label, { color: colors.textSecondary }]} importantForAccessibility="no" accessibilityElementsHidden>
+            {field.label}
+          </Text>
+          <TextInput
+            style={inputStyle}
+            value={values[field.key]}
+            onChangeText={t => setValues(v => ({ ...v, [field.key]: t }))}
+            keyboardType="numeric"
+            placeholderTextColor={colors.inputPlaceholder}
+            accessibilityLabel={field.spoken}
+            selectTextOnFocus
+          />
+        </View>
+      ))}
 
       <View style={styles.actions}>
         <Pressable
           onPress={onCancel}
-          style={({ pressed }) => [styles.button, { backgroundColor: colors.buttonSecondary }, pressed && { opacity: 0.7 }]}
+          disabled={saving}
+          style={({ pressed }) => [styles.button, { backgroundColor: colors.buttonSecondary }, pressed && { opacity: 0.7 }, saving && { opacity: 0.5 }]}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: saving }}
         >
           <Text style={[styles.buttonText, { color: colors.buttonSecondaryText }]}>Cancel</Text>
         </Pressable>
         <Pressable
           onPress={handleSave}
+          disabled={saving}
           style={({ pressed }) => [styles.button, { backgroundColor: colors.buttonPrimary }, pressed && { opacity: 0.7 }]}
+          accessibilityRole="button"
+          accessibilityLabel="Save Targets"
+          accessibilityState={{ disabled: saving, busy: saving }}
         >
-          <Text style={[styles.buttonText, { color: colors.buttonPrimaryText }]}>Save Targets</Text>
+          {saving ? (
+            <ActivityIndicator color={colors.buttonPrimaryText} />
+          ) : (
+            <Text style={[styles.buttonText, { color: colors.buttonPrimaryText }]}>Save Targets</Text>
+          )}
         </Pressable>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 

@@ -72,4 +72,10 @@ describe('MealCard', () => {
     const { getByText } = render(<MealCard meal={baseMeal} onPress={mockOnPress} />);
     expect(getByText(`${Math.round(baseMeal.fat)}g F`)).toHaveStyle({ color: '#0A7C8C' });
   });
+
+  it('reads the whole meal to VoiceOver as one button', () => {
+    const { getByRole } = render(<MealCard meal={baseMeal} onPress={mockOnPress} />);
+    const card = getByRole('button');
+    expect(card.props.accessibilityLabel).toMatch(/^Chicken & Rice, \d+ calories, \d+ grams protein/);
+  });
 });
