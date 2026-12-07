@@ -284,8 +284,12 @@ The heart of the app, and the place logging speed is won or lost. The target spe
 - **Inputs:** 44 pt tall, 8 pt corners, input background, Space Mono with tabular figures, centred.
 - **Previous values:** each set's placeholders show the matching set from the last session (`80`, `8`), so an unchanged set needs no typing.
 - **Complete button:** circular, 44 pt hit area, Done Mint.
-- **Completed state:** the row takes a faint mint wash, the number turns mint, a mint check badge springs in, and a success haptic fires.
+- **Completed state:** the row takes a faint mint wash, the number turns mint, a mint check badge appears at once, and a success haptic fires. No entrance animation: logging a set is the most frequent action in the app (see the Motion Budget Rule).
+- **Finished exercise:** once every set on a card is logged and saved, its sets step back to 60% opacity so the exercise you're on stands out; the header (name and menu) stays at full strength. This is a deliberate done state, not a disabled one: logged values stay about 4.5:1, lighter labels drop below that. The sets stay fully usable; a tap (not a scroll), a running rest or a correction brings them back to full strength.
 - **Removing a set** is never a small red icon next to the set number.
+
+### Motion
+**The Motion Budget Rule.** The more often something happens, the less it moves. Frequent actions (logging a set, ticking, toggling) change instantly and are confirmed by a haptic. Motion is kept for rare moments: a PR celebration, finishing a workout (one ring pulses out from the Workout Logged check, `components/animations/PulseConfirm.tsx`), confetti. Icons that toggle (chevrons, filled/outline swaps) fade and scale in from 60% over 180 ms (`components/ui/IconSwap.tsx`) instead of a hard swap. With Reduce Motion on, nothing moves: the new state just appears.
 
 ### Rest Timer (signature)
 A compact countdown directly under the set just completed, so it reads as the rest before the next set. It's a flat fill-coloured row inside the exercise card: Space Mono digits in Effort Coral, with −15 s, +15 s and Skip controls (44 pt). It never floats over the workout. It plays a sound and a success haptic when rest ends, and a notification if the phone is locked.

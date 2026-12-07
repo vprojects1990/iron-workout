@@ -1,5 +1,40 @@
 [
   {
+    "version": "1.26.0",
+    "date": "2026-12-07",
+    "groups": [
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "Logging a set is instant. The logged row and its tick appear at once, with the haptic as the confirmation, instead of fading and springing in on every set",
+            "sub": []
+          },
+          {
+            "text": "Easier to hit the Log tick. Its tap area is now a full 44 pt square without changing the row's layout",
+            "sub": []
+          },
+          {
+            "text": "The exercise you're on stands out. Once every set of an exercise is logged, its sets step back while its name stays clear. They're still fully usable, and a tap brings them back",
+            "sub": []
+          },
+          {
+            "text": "Finishing a workout gets one confirming pulse around the Workout Logged check",
+            "sub": []
+          },
+          {
+            "text": "Icons that toggle crossfade. The expand chevrons on Workout and History and the History calendar button fade and scale in instead of swapping hard",
+            "sub": []
+          },
+          {
+            "text": "With Reduce Motion on, none of these move",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.25.0",
     "date": "2026-12-06",
     "groups": [

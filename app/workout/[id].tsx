@@ -26,6 +26,7 @@ import { loadExercisePreferencesSafe, saveExercisePreference, toExerciseSettings
 import { startingRows } from '@/utils/templateTargets';
 import { detectPR, e1rm, roundHalf, type Bests, type PRKind } from '@/utils/records';
 import { PRCelebration } from '@/components/animations/PRCelebration';
+import { PulseConfirm } from '@/components/animations/PulseConfirm';
 import { buildRestInfo } from '@/utils/restActivityInfo';
 import { resolveRestAnchor, adjustAnchorAfterSetDelete, type RestAnchor } from '@/utils/restAnchor';
 
@@ -534,9 +535,12 @@ export default function ActiveWorkoutScreen() {
   if (isComplete && summary) {
     return (
       <View style={[styles.centered, styles.completePadding, { backgroundColor: colors.background }]}>
-        <View style={[styles.completeIcon, { backgroundColor: colors.success + '20' }]}>
-          <Ionicons name="checkmark" size={48} color={colors.success} />
-        </View>
+        {/* A rare moment, so it gets the one confirming pulse */}
+        <PulseConfirm color={colors.success} radius={44} style={styles.completeIconWrap}>
+          <View style={[styles.completeIcon, { backgroundColor: colors.success + '20' }]}>
+            <Ionicons name="checkmark" size={48} color={colors.success} />
+          </View>
+        </PulseConfirm>
         <Text style={[styles.completeTitle, { color: colors.text }]}>Workout Logged</Text>
         <Text style={[styles.completeTime, { color: colors.text }]}>{formatTime(summary.seconds)}</Text>
         <Text style={[styles.completeStats, { color: colors.textSecondary }]}>
@@ -777,8 +781,8 @@ const styles = StyleSheet.create({
     borderRadius: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: Spacing.xl,
   },
+  completeIconWrap: { marginBottom: Spacing.xl },
   completeTitle: { ...Typography.title1 },
   completeTime: { ...TextStyles.numericLarge, marginTop: Spacing.sm },
   completeStats: { ...Typography.subhead, marginTop: Spacing.xs },

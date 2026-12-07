@@ -7,7 +7,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { WeightUnit, convertWeight } from '@/hooks/useSettings';
 import type { SetData } from '@/types';
 import { haptics } from '@/utils/haptics';
-import Animated, { FadeIn, ZoomIn, useReducedMotion } from 'react-native-reanimated';
 import { effortLabel } from '@/constants/Training';
 import { EffortChips } from './EffortChips';
 
@@ -86,7 +85,6 @@ export function SetInput({
   onSetEffort,
 }: SetInputProps) {
   const colors = useColors();
-  const reduceMotion = useReducedMotion();
   const shownLabel = label ?? String(set.setNumber);
   const warmup = !!set.isWarmup;
   // Spoken name: "Set 2" or "Warm-up set"
@@ -184,54 +182,51 @@ export function SetInput({
   if (set.completed && !editing) {
     const editable = canEdit && !!onStartEdit;
     return (
-      <Animated.View entering={FadeIn.duration(200)}>
-        <Pressable
-          // No `disabled`: VoiceOver would read a set that's still saving as "dimmed"
-          onPress={editable ? onStartEdit : undefined}
-          style={({ pressed }) => [
-            styles.row,
-            styles.completedRow,
-            { backgroundColor: warmup ? colors.fillTertiary : colors.success + (pressed && editable ? '26' : '14') },
-            warmup && pressed && editable && { backgroundColor: colors.fillSecondary },
-          ]}
-          accessibilityRole={editable ? 'button' : undefined}
-          accessibilityLabel={`${spokenSet}: ${set.weight !== null ? shownWeight(set.weight, weightUnit) : '-'} ${weightUnit}, ${set.reps} reps${
-            effortLabel(set.rir) ? `, ${effortLabel(set.rir)}` : ''
-          }, logged`}
-          accessibilityHint={editable ? 'Double tap to edit' : undefined}
-          accessibilityActions={warmupActions}
-          onAccessibilityAction={onWarmupAction}
-          testID={`logged-set-${set.setNumber}`}
-        >
-          {numberCell(warmup ? colors.textSecondary : colors.success, editable ? onStartEdit : undefined)}
-          <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.value, { color: warmup ? colors.textSecondary : colors.text }]}>
-            {set.weight !== null ? shownWeight(set.weight, weightUnit) : '-'}
+      // Logging a set is the most frequent action in the app: it changes instantly (the haptic
+      // confirms it), and animation is kept for rare moments like a PR (DESIGN.md, Motion budget)
+      <Pressable
+        // No `disabled`: VoiceOver would read a set that's still saving as "dimmed"
+        onPress={editable ? onStartEdit : undefined}
+        style={({ pressed }) => [
+          styles.row,
+          styles.completedRow,
+          { backgroundColor: warmup ? colors.fillTertiary : colors.success + (pressed && editable ? '26' : '14') },
+          warmup && pressed && editable && { backgroundColor: colors.fillSecondary },
+        ]}
+        accessibilityRole={editable ? 'button' : undefined}
+        accessibilityLabel={`${spokenSet}: ${set.weight !== null ? shownWeight(set.weight, weightUnit) : '-'} ${weightUnit}, ${set.reps} reps${
+          effortLabel(set.rir) ? `, ${effortLabel(set.rir)}` : ''
+        }, logged`}
+        accessibilityHint={editable ? 'Double tap to edit' : undefined}
+        accessibilityActions={warmupActions}
+        onAccessibilityAction={onWarmupAction}
+        testID={`logged-set-${set.setNumber}`}
+      >
+        {numberCell(warmup ? colors.textSecondary : colors.success, editable ? onStartEdit : undefined)}
+        <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.value, { color: warmup ? colors.textSecondary : colors.text }]}>
+          {set.weight !== null ? shownWeight(set.weight, weightUnit) : '-'}
+        </Text>
+        <View style={styles.repsCell}>
+          <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.repsValue, { color: warmup ? colors.textSecondary : colors.text }]}>
+            {set.reps}
           </Text>
-          <View style={styles.repsCell}>
-            <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.repsValue, { color: warmup ? colors.textSecondary : colors.text }]}>
-              {set.reps}
-            </Text>
-            {!warmup && effortLabel(set.rir) ? (
-              <Text
-                maxFontSizeMultiplier={Layout.maxNumericFontScale}
-                style={[styles.effortTag, { color: colors.textSecondary }]}
-                numberOfLines={1}
-                testID={`effort-tag-${set.setNumber}`}
-              >
-                {effortLabel(set.rir)}
-              </Text>
-            ) : null}
-          </View>
-          <View style={styles.actionCol}>
-            <Animated.View
-              entering={reduceMotion ? FadeIn.duration(150) : ZoomIn.springify().damping(12)}
-              style={[styles.doneBadge, { backgroundColor: warmup ? colors.textTertiary : colors.success }]}
+          {!warmup && effortLabel(set.rir) ? (
+            <Text
+              maxFontSizeMultiplier={Layout.maxNumericFontScale}
+              style={[styles.effortTag, { color: colors.textSecondary }]}
+              numberOfLines={1}
+              testID={`effort-tag-${set.setNumber}`}
             >
-              <Ionicons name="checkmark" size={16} color={colors.textOnFill} />
-            </Animated.View>
+              {effortLabel(set.rir)}
+            </Text>
+          ) : null}
+        </View>
+        <View style={styles.actionCol}>
+          <View style={[styles.doneBadge, { backgroundColor: warmup ? colors.textTertiary : colors.success }]}>
+            <Ionicons name="checkmark" size={16} color={colors.textOnFill} />
           </View>
-        </Pressable>
-      </Animated.View>
+        </View>
+      </Pressable>
     );
   }
 
@@ -374,9 +369,12 @@ const styles = StyleSheet.create({
     fontSize: 17,
     lineHeight: 22,
   },
+  // A full 44 pt square: it reaches into the row's padding so the layout doesn't move
+  // (hitSlop wouldn't work here, SwipeableRow clips it)
   actionCol: {
     width: 44,
-    height: BOX_HEIGHT,
+    height: 44,
+    marginVertical: -ROW_PADDING,
     alignItems: 'center',
     justifyContent: 'center',
   },

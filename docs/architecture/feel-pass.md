@@ -1,0 +1,7 @@
+# Feel pass: design
+
+- `components/workout/SetInput.tsx`: the Reanimated entering animations are removed from the logged row. `actionCol` is 44 × 44 with `marginVertical: -ROW_PADDING`, so it fills the row's padding (hitSlop can't be used: SwipeableRow clips it).
+- `components/workout/ExerciseCard.tsx`: `isSettled(exercise)` is true when every set is `completed && dbSynced`. The card body (column labels, set rows, footer) is dimmed when settled, with no rest on it and no set being edited; the header never dims. `wokenFor` stores a key of set ids and completion. A tap stores the current key: `onTouchStart` records the position and `onTouchEnd` wakes only if the finger moved under 10 pt, so a scroll that starts on the card doesn't wake it. Opacity 0.6 is a deliberate done state: navy values stay about 4.5:1 in light mode, lighter labels fall below.
+- `components/animations/PulseConfirm.tsx`: a wrapper that draws an absolute ring (`pointerEvents="none"`) and runs one `withTiming` (450 ms) on mount: scale 1 → 1.35, opacity 0.5 → 0. Under Reduce Motion the ring isn't rendered.
+- `components/ui/IconSwap.tsx`: an Ionicons wrapper keyed by `name`, so a new icon is a new view with an `entering` worklet (opacity 0 → 1, scale 0.6 → 1, 180 ms) that starts on its first native frame, with no one-frame flash. No entering animation on the first render or under Reduce Motion.
+- No data, schema or navigation changes.

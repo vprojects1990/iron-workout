@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { StyleSheet, View, Pressable } from 'react-native';
 import { Text, useColors } from '@/components/Themed';
 import { Typography, TextStyles } from '@/constants/Typography';
@@ -48,6 +48,14 @@ interface ExerciseCardProps {
   };
 }
 
+/** How far a finger may move and still count as a tap that wakes a dimmed card. */
+const TAP_SLOP = 10;
+
+/** Every set is logged and saved: nothing left to do on this card. */
+export function isSettled(exercise: WorkoutExercise): boolean {
+  return exercise.sets.length > 0 && exercise.sets.every(s => s.completed && s.dbSynced);
+}
+
 export function ExerciseCard({
   exercise,
   weightUnit,
@@ -70,8 +78,38 @@ export function ExerciseCard({
   const lastSet = exercise.sets[exercise.sets.length - 1];
   const canRemoveLast = exercise.sets.length > 1 && lastSet !== undefined && !lastSet.completed;
 
+  // Stage the focus: a finished exercise's sets step back so the one you're on stands out. They
+  // stay fully usable, and a tap (not a scroll that starts on the card) brings them back to full
+  // strength until the sets change. The header (name, menu) always stays at full strength.
+  const setsKey = exercise.sets.map(s => `${s.id}:${s.completed ? 1 : 0}`).join(',');
+  const [wokenFor, setWokenFor] = useState<string | null>(null);
+  const editingHere = editingSetId !== null && exercise.sets.some(s => s.id === editingSetId);
+  const dimmed = isSettled(exercise) && !editingHere && !rest && wokenFor !== setsKey;
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+
   return (
-    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.separator }]}>
+    <View
+      style={[styles.card, { backgroundColor: colors.card, borderColor: colors.separator }]}
+      onTouchStart={
+        dimmed
+          ? e => {
+              touchStart.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
+            }
+          : undefined
+      }
+      onTouchEnd={
+        dimmed
+          ? e => {
+              const s = touchStart.current;
+              touchStart.current = null;
+              if (s && Math.abs(e.nativeEvent.pageX - s.x) < TAP_SLOP && Math.abs(e.nativeEvent.pageY - s.y) < TAP_SLOP) {
+                setWokenFor(setsKey);
+              }
+            }
+          : undefined
+      }
+      testID={dimmed ? 'exercise-card-dimmed' : 'exercise-card'}
+    >
       <View style={styles.header}>
         <View style={styles.titleBlock}>
           <Text style={[styles.name, { color: colors.text }]} numberOfLines={2}>
@@ -96,89 +134,91 @@ export function ExerciseCard({
         </Pressable>
       </View>
 
-      <View style={styles.columns} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Text style={[styles.columnLabel, styles.setColumn, { color: colors.textTertiary }]}>SET</Text>
-        <Text style={[styles.columnLabel, styles.flexColumn, { color: colors.textTertiary }]}>
-          {weightUnit.toUpperCase()}
-        </Text>
-        <Text style={[styles.columnLabel, styles.flexColumn, { color: colors.textTertiary }]}>REPS</Text>
-        <View style={styles.actionColumn} />
-      </View>
-
-      {exercise.sets.map((set, index) => (
-        // Keyed by id, not number: after a delete the sets below renumber, and their typed values must move with them
-        <React.Fragment key={set.id}>
-          {/* Swipe left to delete any set (logged sets too); an exercise always keeps one */}
-          <SwipeableRow
-            variant="flat"
-            itemId={set.id}
-            enabled={exercise.sets.length > 1}
-            onDelete={() => onRemoveSet(set.setNumber)}
-            deleteLabel={`Delete ${exercise.name} ${set.isWarmup ? 'warm-up set' : `set ${labels[index]}`}`}
-            style={[styles.swipeRow, { backgroundColor: colors.card }]}
-          >
-            <SetInput
-              set={set}
-              weightUnit={weightUnit}
-              previousSet={matched[index]}
-              label={labels[index]}
-              // Only open working sets start from the suggestion; warm-ups keep last time's
-              suggested={suggestion?.prefill && !set.isWarmup && !set.completed ? suggestion.prefill : undefined}
-              onToggleWarmup={
-                onToggleWarmup && !(set.completed && !set.dbSynced) ? () => onToggleWarmup(set.setNumber, !set.isWarmup) : undefined
-              }
-              // While this set's rest is running, effort lives in the rest row below (never twice, never above it)
-              onSetEffort={onSetEffort && rest?.afterSetNumber !== set.setNumber ? rir => onSetEffort(set.setNumber, rir) : undefined}
-              onComplete={(reps, weight) => onCompleteSet(set.setNumber, reps, weight)}
-              canEdit={set.dbSynced && !!onUpdateSet}
-              editing={editingSetId === set.id}
-              onStartEdit={onEditSet ? () => onEditSet(set.id) : undefined}
-              onCancelEdit={onEditSet ? () => onEditSet(null) : undefined}
-              onUpdate={onUpdateSet ? (reps, weight) => onUpdateSet(set.setNumber, reps, weight) : undefined}
-            />
-          </SwipeableRow>
-          {rest && rest.afterSetNumber === set.setNumber ? (
-            <RestTimer
-              seconds={rest.seconds}
-              afterSetNumber={rest.afterSetNumber}
-              afterSetLabel={set.isWarmup ? 'warm-up set' : `set ${labels[index]}`}
-              onAdjust={rest.onAdjust}
-              onSkip={rest.onSkip}
-              effort={
-                // Once saved (a rating can't attach to a set still being written), and only until rated:
-                // then just the timer stays, unless the set is being edited (tap its tick to change the rating)
-                onSetEffort && set.completed && set.dbSynced && !set.isWarmup && (set.rir == null || editingSetId === set.id)
-                  ? { value: set.rir ?? null, onChange: rir => onSetEffort(set.setNumber, rir), setLabel: `set ${labels[index]}` }
-                  : undefined
-              }
-            />
-          ) : null}
-        </React.Fragment>
-      ))}
-
-      <View style={styles.footer}>
-        <Pressable
-          onPress={onAddSet}
-          style={({ pressed }) => [styles.footerButton, pressed && { opacity: 0.5 }]}
-          accessibilityRole="button"
-          accessibilityLabel={`Add set to ${exercise.name}`}
-        >
-          <Ionicons name="add" size={18} color={colors.tint} />
-          <Text style={[styles.footerText, { color: colors.tint }]}>Add Set</Text>
-        </Pressable>
-        {canRemoveLast && (
+      <View style={dimmed ? styles.dimmed : undefined} testID="exercise-card-body">
+        <View style={styles.columns} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Text style={[styles.columnLabel, styles.setColumn, { color: colors.textTertiary }]}>SET</Text>
+          <Text style={[styles.columnLabel, styles.flexColumn, { color: colors.textTertiary }]}>
+            {weightUnit.toUpperCase()}
+          </Text>
+          <Text style={[styles.columnLabel, styles.flexColumn, { color: colors.textTertiary }]}>REPS</Text>
+          <View style={styles.actionColumn} />
+        </View>
+  
+        {exercise.sets.map((set, index) => (
+          // Keyed by id, not number: after a delete the sets below renumber, and their typed values must move with them
+          <React.Fragment key={set.id}>
+            {/* Swipe left to delete any set (logged sets too); an exercise always keeps one */}
+            <SwipeableRow
+              variant="flat"
+              itemId={set.id}
+              enabled={exercise.sets.length > 1}
+              onDelete={() => onRemoveSet(set.setNumber)}
+              deleteLabel={`Delete ${exercise.name} ${set.isWarmup ? 'warm-up set' : `set ${labels[index]}`}`}
+              style={[styles.swipeRow, { backgroundColor: colors.card }]}
+            >
+              <SetInput
+                set={set}
+                weightUnit={weightUnit}
+                previousSet={matched[index]}
+                label={labels[index]}
+                // Only open working sets start from the suggestion; warm-ups keep last time's
+                suggested={suggestion?.prefill && !set.isWarmup && !set.completed ? suggestion.prefill : undefined}
+                onToggleWarmup={
+                  onToggleWarmup && !(set.completed && !set.dbSynced) ? () => onToggleWarmup(set.setNumber, !set.isWarmup) : undefined
+                }
+                // While this set's rest is running, effort lives in the rest row below (never twice, never above it)
+                onSetEffort={onSetEffort && rest?.afterSetNumber !== set.setNumber ? rir => onSetEffort(set.setNumber, rir) : undefined}
+                onComplete={(reps, weight) => onCompleteSet(set.setNumber, reps, weight)}
+                canEdit={set.dbSynced && !!onUpdateSet}
+                editing={editingSetId === set.id}
+                onStartEdit={onEditSet ? () => onEditSet(set.id) : undefined}
+                onCancelEdit={onEditSet ? () => onEditSet(null) : undefined}
+                onUpdate={onUpdateSet ? (reps, weight) => onUpdateSet(set.setNumber, reps, weight) : undefined}
+              />
+            </SwipeableRow>
+            {rest && rest.afterSetNumber === set.setNumber ? (
+              <RestTimer
+                seconds={rest.seconds}
+                afterSetNumber={rest.afterSetNumber}
+                afterSetLabel={set.isWarmup ? 'warm-up set' : `set ${labels[index]}`}
+                onAdjust={rest.onAdjust}
+                onSkip={rest.onSkip}
+                effort={
+                  // Once saved (a rating can't attach to a set still being written), and only until rated:
+                  // then just the timer stays, unless the set is being edited (tap its tick to change the rating)
+                  onSetEffort && set.completed && set.dbSynced && !set.isWarmup && (set.rir == null || editingSetId === set.id)
+                    ? { value: set.rir ?? null, onChange: rir => onSetEffort(set.setNumber, rir), setLabel: `set ${labels[index]}` }
+                    : undefined
+                }
+              />
+            ) : null}
+          </React.Fragment>
+        ))}
+  
+        <View style={styles.footer}>
           <Pressable
-            onPress={() => {
-              haptics.selection();
-              onRemoveSet(lastSet.setNumber);
-            }}
+            onPress={onAddSet}
             style={({ pressed }) => [styles.footerButton, pressed && { opacity: 0.5 }]}
             accessibilityRole="button"
-            accessibilityLabel={`Remove set ${lastSet.setNumber} from ${exercise.name}`}
+            accessibilityLabel={`Add set to ${exercise.name}`}
           >
-            <Text style={[styles.footerText, { color: colors.textSecondary }]}>Remove Set</Text>
+            <Ionicons name="add" size={18} color={colors.tint} />
+            <Text style={[styles.footerText, { color: colors.tint }]}>Add Set</Text>
           </Pressable>
-        )}
+          {canRemoveLast && (
+            <Pressable
+              onPress={() => {
+                haptics.selection();
+                onRemoveSet(lastSet.setNumber);
+              }}
+              style={({ pressed }) => [styles.footerButton, pressed && { opacity: 0.5 }]}
+              accessibilityRole="button"
+              accessibilityLabel={`Remove set ${lastSet.setNumber} from ${exercise.name}`}
+            >
+              <Text style={[styles.footerText, { color: colors.textSecondary }]}>Remove Set</Text>
+            </Pressable>
+          )}
+        </View>
       </View>
     </View>
   );
@@ -209,6 +249,11 @@ const styles = StyleSheet.create({
   meta: {
     ...Typography.footnote,
     marginTop: Spacing.xxs,
+  },
+  // A deliberate "done" state, not a disabled one: logged values (navy) stay about 4.5:1 in light
+  // mode, lighter labels drop below that. The header never dims
+  dimmed: {
+    opacity: 0.6,
   },
   menuButton: {
     width: 44,
