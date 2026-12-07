@@ -97,7 +97,8 @@ describe('ExerciseCard swipe to delete', () => {
     );
     fireEvent.press(getByLabelText('Delete Bench Press set 1'));
     fireEvent.press(getByLabelText('Delete Bench Press set 3'));
-    expect(onRemoveSet.mock.calls).toEqual([[1], [3]]);
+    // Marked as swipes, so only a swipe (not the footer's Remove Set) counts as learning the gesture
+    expect(onRemoveSet.mock.calls).toEqual([[1, 'swipe'], [3, 'swipe']]);
   });
 
   it('cannot delete the only set', () => {

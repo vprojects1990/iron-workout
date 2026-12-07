@@ -1,0 +1,21 @@
+# Finish strong: design
+
+- `utils/sessionSummary.ts` (pure, kg):
+  - `workingSetProgress(exercises)` returns `{ done, total }` for non-warm-up sets.
+  - `sessionRecords(exercises, previousBests)` merges each exercise's cards, takes `bestsOf` of its logged working sets, and keeps the ones that `beats` the earlier bests. Returns one record per exercise, in workout order.
+  - `volumeComparison(exercises, previousSets)` sums kg × reps of working sets now and in each lift's last session, only for lifts where both are above 0. Returns null if nothing compares.
+- `app/workout/[id].tsx`:
+  - `finishWorkout` snapshots the records, the comparison and each exercise's display unit into `summary` before the workout is cleared.
+  - The header becomes a wrapper (`headerWrap`) holding the existing row plus `WorkoutProgress`. The `KeyboardAvoidingView` offset grows from 80 to 100 to match.
+- `components/workout/SummaryHighlights.tsx`, `WorkoutProgress.tsx` and `InlineHint.tsx` are presentational.
+- Hints:
+  - `user_settings.hints_seen` is a new TEXT column (default `''`) holding comma-separated ids. It is added by `PRAGMA table_info` plus `ALTER TABLE ADD COLUMN` in `db/migrations.ts`, and to the `CREATE TABLE` for new installs.
+  - `useSettings().markHintSeen(id)` updates state at once and merges the id into the stored list in SQL (`CASE … LIKE '%,id,%'`). So a mark made before settings load, or after a failed load, can't wipe earlier hints. `fetchSettings` keeps any id marked while it was loading. A failed write is logged with `logError` and just shows the tip once more.
+  - `utils/workoutHints.ts` holds `HintId`, `hasSeenHint` and `withHint`, and `pickHint` returns `{ id, exerciseInstanceId }`.
+    - Order: `edit-set`, then `warmup`, then `swipe-delete`.
+    - Each tip goes on the first card it fits (a saved logged set, an open set, more than one set), preferring cards that aren't settled.
+  - Tips are hidden while settings load or if the load failed.
+  - Only a swipe marks `swipe-delete`: `onRemoveSet` now passes `via: 'swipe' | 'button'`.
+- Records show a logged weight to 0.1 (as entered) and an est. 1RM to 0.5. An exercise on two cards shows its record in the first card's unit. Numbers are grouped in the device's locale.
+  - Backups don't include `hints_seen` (export selects named columns), so a restore keeps the tips you've already seen.
+- History PR colour: `successText` becomes `accentText` in `app/(tabs)/history.tsx`.

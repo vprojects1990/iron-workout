@@ -78,7 +78,8 @@ export async function runMigrations() {
       id TEXT PRIMARY KEY DEFAULT 'default',
       weight_unit TEXT NOT NULL DEFAULT 'kg',
       default_rest_seconds INTEGER NOT NULL DEFAULT 90,
-      theme TEXT NOT NULL DEFAULT 'system'
+      theme TEXT NOT NULL DEFAULT 'system',
+      hints_seen TEXT NOT NULL DEFAULT ''
     )
   `);
 
@@ -185,6 +186,12 @@ export async function runMigrations() {
   }
   if (!setCols.some(col => col.name === 'is_warmup')) {
     await db.run(sql`ALTER TABLE set_logs ADD COLUMN is_warmup INTEGER NOT NULL DEFAULT 0`);
+  }
+
+  // Migration: one-time workout hints already seen (v1.27.0)
+  const settingsCols = await db.all<{ name: string }>(sql`PRAGMA table_info(user_settings)`);
+  if (!settingsCols.some(col => col.name === 'hints_seen')) {
+    await db.run(sql`ALTER TABLE user_settings ADD COLUMN hints_seen TEXT NOT NULL DEFAULT ''`);
   }
 
   // Migration: Add exercise_swaps to workout_sessions (Replace Exercise, v1.21.0)

@@ -90,7 +90,7 @@ export function DateRangeSheet({ visible, range, earliest, onClose, onApply }: P
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <View style={[styles.container, { backgroundColor: colors.groupedBackground }]}>
         <SheetHeader
-          title="Show workouts"
+          title="Show Workouts"
           left={{ label: 'Cancel', onPress: onClose }}
           right={custom ? { label: 'Done', onPress: () => onApply({ kind: 'custom', from, to }) } : undefined}
         />

@@ -22,14 +22,14 @@ export function EmptyWorkoutRow() {
         { backgroundColor: pressed ? colors.fillPrimary : colors.card, borderColor: colors.separator },
       ]}
       accessibilityRole="button"
-      accessibilityLabel="Start an empty workout"
+      accessibilityLabel="Start an Empty Workout"
       accessibilityHint="Starts a workout outside your split"
       testID="empty-workout-row"
     >
       <Ionicons name="add-circle-outline" size={22} color={colors.tint} />
       <View style={styles.text}>
         <Text style={[styles.label, { color: colors.text }]} numberOfLines={1}>
-          Start an empty workout
+          Start an Empty Workout
         </Text>
       </View>
       <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />

@@ -113,6 +113,8 @@ export const userSettings = sqliteTable('user_settings', {
   weightUnit: text('weight_unit').notNull().default('kg'), // kg | lbs
   defaultRestSeconds: integer('default_rest_seconds').notNull().default(90),
   theme: text('theme').notNull().default('system'), // light | dark | system
+  // One-time workout hints already shown and dismissed, comma-separated ids (v1.27.0)
+  hintsSeen: text('hints_seen').notNull().default(''),
 });
 
 // Per-exercise preferences that outlive a workout (rest time, unit override)
