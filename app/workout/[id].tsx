@@ -27,6 +27,11 @@ import { startingRows } from '@/utils/templateTargets';
 import { detectPR, e1rm, roundHalf, type Bests, type PRKind } from '@/utils/records';
 import { PRCelebration } from '@/components/animations/PRCelebration';
 import { PulseConfirm } from '@/components/animations/PulseConfirm';
+import { WorkoutProgress } from '@/components/workout/WorkoutProgress';
+import { SummaryHighlights } from '@/components/workout/SummaryHighlights';
+import { isSettled } from '@/components/workout/ExerciseCard';
+import { pickHint, HINT_TEXT } from '@/utils/workoutHints';
+import { workingSetProgress, sessionRecords, volumeComparison, type SessionRecord, type VolumeComparison } from '@/utils/sessionSummary';
 import { buildRestInfo } from '@/utils/restActivityInfo';
 import { resolveRestAnchor, adjustAnchorAfterSetDelete, type RestAnchor } from '@/utils/restAnchor';
 
@@ -54,7 +59,7 @@ export default function ActiveWorkoutScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { exercises: templateExercises, loading: exercisesLoading } = useTemplateExercises(templateId);
-  const { settings } = useSettings();
+  const { settings, markHintSeen, loading: settingsLoading, error: settingsError } = useSettings();
 
   const {
     activeWorkout,
@@ -108,6 +113,10 @@ export default function ActiveWorkoutScreen() {
     sets: number;
     seconds: number;
     next: { next: string; rest: string | null } | null;
+    records: SessionRecord[];
+    comparison: VolumeComparison | null;
+    /** Each exercise's display unit, for its record. */
+    units: Map<string, WeightUnit>;
   } | null>(null);
   const [previousSets, setPreviousSets] = useState<PreviousSets>(new Map());
   // Each lift's progress against this workout's targets, for suggested increases
@@ -460,6 +469,12 @@ export default function ActiveWorkoutScreen() {
       sets: exercises.reduce((acc, ex) => acc + ex.sets.filter(s => s.completed && !s.isWarmup).length, 0),
       seconds: elapsedSeconds,
       next: nextWorkoutNote(activeWorkout?.templateId ?? null),
+      // The best moments, for the last screen (peak-end). Derived from the logged sets, so a
+      // corrected or deleted set is reflected
+      records: sessionRecords(exercises, previousBests),
+      comparison: volumeComparison(exercises, previousSets),
+      // An exercise on two cards shows its record in the first card's unit
+      units: new Map([...exercises].reverse().map(ex => [ex.exerciseId, (ex.settings.weightUnitOverride ?? weightUnit) as WeightUnit])),
     });
     try {
       await contextCompleteWorkout();
@@ -546,6 +561,12 @@ export default function ActiveWorkoutScreen() {
         <Text style={[styles.completeStats, { color: colors.textSecondary }]}>
           {summary.exercises} {summary.exercises === 1 ? 'exercise' : 'exercises'} · {summary.sets} {summary.sets === 1 ? 'set' : 'sets'}
         </Text>
+        <SummaryHighlights
+          records={summary.records}
+          comparison={summary.comparison}
+          unit={weightUnit}
+          unitFor={id => summary.units.get(id) ?? weightUnit}
+        />
         {summary.next && (
           <View style={styles.nextBlock}>
             <Text style={[styles.nextText, { color: colors.text }]}>{summary.next.next}</Text>
@@ -568,6 +589,10 @@ export default function ActiveWorkoutScreen() {
     );
   }
 
+  // One tip at a time, on a card it applies to, preferring the exercise you're on. Not before
+  // settings load (or if they failed), or every tip would flash on each workout
+  const hint = settingsLoading || settingsError ? null : pickHint(settings.hintsSeen, activeWorkout.exercises, isSettled);
+
   const resting = restSeconds !== null && restSeconds > 0;
   const shownAnchor = resting ? resolveRestAnchor(activeWorkout.exercises, restAnchor) : null;
   const skipRest = () => {
@@ -577,18 +602,21 @@ export default function ActiveWorkoutScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { borderBottomColor: colors.separator }]}>
-        <Pressable onPress={handleClose} style={({ pressed }) => [styles.headerSide, pressed && { opacity: 0.5 }]} accessibilityRole="button" accessibilityLabel="Leave workout">
-          <Text style={[styles.headerAction, { color: colors.tint }]}>Close</Text>
-        </Pressable>
-        <View style={styles.headerCenter} accessible accessibilityLabel={`${activeWorkout.templateName}, ${formatTime(elapsedSeconds)} elapsed`}>
-          <Text style={[styles.headerTitle, { color: colors.text }]} numberOfLines={1}>{activeWorkout.templateName}</Text>
-          <Text style={[styles.headerTimer, { color: colors.textSecondary }]}>{formatTime(elapsedSeconds)}</Text>
+      <View style={[styles.headerWrap, { borderBottomColor: colors.separator }]}>
+        <View style={styles.header}>
+          <Pressable onPress={handleClose} style={({ pressed }) => [styles.headerSide, pressed && { opacity: 0.5 }]} accessibilityRole="button" accessibilityLabel="Leave workout">
+            <Text style={[styles.headerAction, { color: colors.tint }]}>Close</Text>
+          </Pressable>
+          <View style={styles.headerCenter} accessible accessibilityLabel={`${activeWorkout.templateName}, ${formatTime(elapsedSeconds)} elapsed`}>
+            <Text style={[styles.headerTitle, { color: colors.text }]} numberOfLines={1}>{activeWorkout.templateName}</Text>
+            <Text style={[styles.headerTimer, { color: colors.textSecondary }]}>{formatTime(elapsedSeconds)}</Text>
+          </View>
+          <View style={styles.headerSide} />
         </View>
-        <View style={styles.headerSide} />
+        <WorkoutProgress {...workingSetProgress(activeWorkout.exercises)} />
       </View>
 
-      <KeyboardAvoidingView behavior="padding" style={styles.flex} keyboardVerticalOffset={80}>
+      <KeyboardAvoidingView behavior="padding" style={styles.flex} keyboardVerticalOffset={100}>
         <ScrollView
           style={styles.flex}
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.xxl }]}
@@ -611,14 +639,29 @@ export default function ActiveWorkoutScreen() {
                 void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 contextAddSet(exercise.id);
               }}
-              onRemoveSet={(setNumber) => void handleRemoveSet(exercise.id, setNumber)}
+              onRemoveSet={(setNumber, via) => {
+                // Only a swipe shows the swipe tip was learned
+                if (via === 'swipe') void markHintSeen('swipe-delete');
+                void handleRemoveSet(exercise.id, setNumber);
+              }}
               onCompleteSet={(setNumber, reps, weight) => void handleCompleteSet(exercise, setNumber, reps, weight)}
               editingSetId={editingSetId}
-              onEditSet={setEditingSetId}
+              onEditSet={id => {
+                if (id) void markHintSeen('edit-set');
+                setEditingSetId(id);
+              }}
               onUpdateSet={(setNumber, reps, weight) => void handleUpdateSet(exercise, setNumber, reps, weight)}
               suggestion={suggestionFor(exercise)}
               onSetEffort={(setNumber, rir) => void handleSetEffort(exercise, setNumber, rir)}
-              onToggleWarmup={(setNumber, isWarmup) => void handleToggleWarmup(exercise, setNumber, isWarmup)}
+              onToggleWarmup={(setNumber, isWarmup) => {
+                void markHintSeen('warmup');
+                void handleToggleWarmup(exercise, setNumber, isWarmup);
+              }}
+              hint={
+                hint && hint.exerciseInstanceId === exercise.id
+                  ? { text: HINT_TEXT[hint.id], onDismiss: () => void markHintSeen(hint.id) }
+                  : undefined
+              }
               onOpenMenu={() => {
                 pendingReplaceRef.current = null;
                 setActiveExerciseMenu(exercise.id);
@@ -746,13 +789,15 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   skeleton: { paddingHorizontal: Spacing.lg },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  headerWrap: {
+    paddingBottom: Spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: Spacing.sm,
     paddingTop: Spacing.md,
-    paddingBottom: Spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   headerSide: {
     width: 72,

@@ -103,17 +103,17 @@ export function SessionCard({
                     <Text style={[styles.exerciseName, { color: colors.text }]} numberOfLines={1}>{exercise.name}</Text>
                     <Text style={[styles.exerciseMeta, { color: colors.textTertiary }]} numberOfLines={1}>{equipment}</Text>
                   </RNView>
-                  {/* One set per line, numbered; the set that set a PR is green and labelled */}
+                  {/* One set per line, numbered; the set that set a PR is Effort Coral and labelled (the Signal Rule) */}
                   <RNView style={styles.setList}>
                     {exercise.sets.map((s, i) => {
-                      const color = s.isPR ? colors.successText : s.isWarmup ? colors.textSecondary : colors.text;
+                      const color = s.isPR ? colors.accentText : s.isWarmup ? colors.textSecondary : colors.text;
                       const effort = s.isWarmup ? null : effortLabel(s.rir);
                       return (
                         <RNView key={i} style={styles.setRow} testID={s.isPR ? 'history-pr-set' : undefined}>
                           <Text
                             maxFontSizeMultiplier={Layout.maxNumericFontScale}
                             numberOfLines={1}
-                            style={[styles.setNumber, { color: s.isPR ? colors.successText : colors.textTertiary }]}
+                            style={[styles.setNumber, { color: s.isPR ? colors.accentText : colors.textTertiary }]}
                           >
                             {labels[i]}
                           </Text>
@@ -124,7 +124,7 @@ export function SessionCard({
                           {s.isPR && (
                             <Text
                               maxFontSizeMultiplier={Layout.maxLabelFontScale}
-                              style={[styles.setPR, { color: colors.successText }]}
+                              style={[styles.setPR, { color: colors.accentText }]}
                             >
                               PR
                             </Text>

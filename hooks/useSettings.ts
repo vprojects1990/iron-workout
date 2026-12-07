@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { db } from '@/db';
 import { userSettings, UserSettings } from '@/db/schema';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
+import { logError } from '@/utils/errorLog';
+import { withHint, type HintId } from '@/utils/workoutHints';
 
 export type WeightUnit = 'kg' | 'lbs';
 export type Theme = 'light' | 'dark' | 'system';
@@ -11,7 +13,9 @@ const DEFAULT_SETTINGS: UserSettings = {
   weightUnit: 'kg',
   defaultRestSeconds: 90,
   theme: 'system',
+  hintsSeen: '',
 };
+
 
 export function useSettings() {
   const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
@@ -27,8 +31,16 @@ export function useSettings() {
         .where(eq(userSettings.id, 'default'))
         .limit(1);
 
-      if (result.length > 0) {
-        setSettings(result[0]);
+      const row = result[0];
+      if (row) {
+        // Keep any tip marked seen while this was loading
+        setSettings(prev => ({
+          ...row,
+          hintsSeen: prev.hintsSeen
+            .split(',')
+            .filter(Boolean)
+            .reduce((acc, h) => withHint(acc, h as HintId), row.hintsSeen),
+        }));
       } else {
         // Create default settings if not exist
         await db.insert(userSettings).values(DEFAULT_SETTINGS);
@@ -70,6 +82,27 @@ export function useSettings() {
     }
   }, []);
 
+  /**
+   * Never show this hint again. The stored list is merged in SQL, so it's right whatever this
+   * screen has loaded (a mark before settings load can't wipe earlier hints). Best effort: a
+   * failed write just shows the tip once more next time.
+   */
+  const markHintSeen = useCallback(async (id: HintId) => {
+    setSettings(prev => ({ ...prev, hintsSeen: withHint(prev.hintsSeen, id) }));
+    try {
+      await db.run(sql`
+        UPDATE user_settings SET hints_seen = CASE
+          WHEN hints_seen = '' THEN ${id}
+          WHEN (',' || hints_seen || ',') LIKE ${`%,${id},%`} THEN hints_seen
+          ELSE hints_seen || ',' || ${id}
+        END
+        WHERE id = 'default'
+      `);
+    } catch (e) {
+      logError('save-hint-seen', e);
+    }
+  }, []);
+
   const updateTheme = useCallback(async (theme: Theme) => {
     try {
       await db
@@ -90,6 +123,7 @@ export function useSettings() {
     updateWeightUnit,
     updateDefaultRestSeconds,
     updateTheme,
+    markHintSeen,
   };
 }
 

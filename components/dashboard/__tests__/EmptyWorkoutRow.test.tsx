@@ -13,7 +13,7 @@ jest.mock('@/utils/haptics', () => ({ haptics: { tap: jest.fn() } }));
 describe('EmptyWorkoutRow', () => {
   it('starts an empty workout', () => {
     const utils = render(<EmptyWorkoutRow />);
-    fireEvent.press(utils.getByRole('button', { name: 'Start an empty workout' }));
+    fireEvent.press(utils.getByRole('button', { name: 'Start an Empty Workout' }));
     expect(mockPush).toHaveBeenCalledWith('/workout/empty');
   });
 });

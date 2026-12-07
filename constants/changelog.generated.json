@@ -1,5 +1,41 @@
 [
   {
+    "version": "1.27.0",
+    "date": "2026-12-07",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Your best moments on the finish screen. Workout Logged lists the personal records you set this session, and how your working volume compares with the last time you did those lifts (\"Up 480 kg on last time\")",
+            "sub": []
+          },
+          {
+            "text": "See how far through you are. A thin bar and \"12 of 18 sets\" under the workout's name count your working sets as you go",
+            "sub": []
+          },
+          {
+            "text": "Tips for the hidden gestures. The first time each is useful, a one-line tip shows how to mark a warm-up (long-press the set number), correct a logged set (tap it) and delete a set (swipe it). Each tip shows once",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "PRs in History are coral, like everywhere else in the app, instead of green",
+            "sub": []
+          },
+          {
+            "text": "\"Start an Empty Workout\" and \"Show Workouts\" use the same capitalisation as the other buttons",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.26.0",
     "date": "2026-12-07",
     "groups": [

@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.27.0] - 2026-12-07
+
+### Added
+- **Your best moments on the finish screen.** Workout Logged lists the personal records you set this session, and how your working volume compares with the last time you did those lifts ("Up 480 kg on last time")
+- **See how far through you are.** A thin bar and "12 of 18 sets" under the workout's name count your working sets as you go
+- **Tips for the hidden gestures.** The first time each is useful, a one-line tip shows how to mark a warm-up (long-press the set number), correct a logged set (tap it) and delete a set (swipe it). Each tip shows once
+
+### Changed
+- **PRs in History are coral**, like everywhere else in the app, instead of green
+- "Start an Empty Workout" and "Show Workouts" use the same capitalisation as the other buttons
+
 ## [1.26.0] - 2026-12-07
 
 ### Changed

@@ -6,6 +6,7 @@ import { Spacing, Radius, Layout } from '@/constants/Spacing';
 import { Ionicons } from '@expo/vector-icons';
 import { SetInput } from './SetInput';
 import { RestTimer } from './RestTimer';
+import { InlineHint } from './InlineHint';
 import { SwipeableRow } from '@/components/ui/SwipeableRow';
 import { haptics } from '@/utils/haptics';
 import type { WorkoutExercise } from '@/types';
@@ -31,7 +32,8 @@ interface ExerciseCardProps {
   /** Make a set a warm-up, or a working set again. */
   onToggleWarmup?: (setNumber: number, isWarmup: boolean) => void;
   onAddSet: () => void;
-  onRemoveSet: (setNumber: number) => void;
+  /** Remove a set; `via` says whether it was swiped away or removed with the footer button. */
+  onRemoveSet: (setNumber: number, via: 'swipe' | 'button') => void;
   onCompleteSet: (setNumber: number, reps: number, weight: number) => void;
   /** The logged set (by id) open for correcting, if it's on this card. */
   editingSetId?: string | null;
@@ -39,6 +41,8 @@ interface ExerciseCardProps {
   /** Save a correction to a logged set, weight in the display unit (null: weight unchanged). */
   onUpdateSet?: (setNumber: number, reps: number, weight: number | null) => void;
   onOpenMenu: () => void;
+  /** A one-time tip about this card's gestures, shown above its footer. */
+  hint?: { text: string; onDismiss: () => void };
   /** The running rest, shown directly under the set it follows (only on that set's card). */
   rest?: {
     afterSetNumber: number;
@@ -71,6 +75,7 @@ export function ExerciseCard({
   suggestion,
   onSetEffort,
   onToggleWarmup,
+  hint,
 }: ExerciseCardProps) {
   const colors = useColors();
   const matched = matchPreviousSets(exercise.sets, previousSets);
@@ -152,7 +157,7 @@ export function ExerciseCard({
               variant="flat"
               itemId={set.id}
               enabled={exercise.sets.length > 1}
-              onDelete={() => onRemoveSet(set.setNumber)}
+              onDelete={() => onRemoveSet(set.setNumber, 'swipe')}
               deleteLabel={`Delete ${exercise.name} ${set.isWarmup ? 'warm-up set' : `set ${labels[index]}`}`}
               style={[styles.swipeRow, { backgroundColor: colors.card }]}
             >
@@ -195,6 +200,7 @@ export function ExerciseCard({
           </React.Fragment>
         ))}
   
+        {hint ? <InlineHint text={hint.text} onDismiss={hint.onDismiss} /> : null}
         <View style={styles.footer}>
           <Pressable
             onPress={onAddSet}
@@ -209,7 +215,7 @@ export function ExerciseCard({
             <Pressable
               onPress={() => {
                 haptics.selection();
-                onRemoveSet(lastSet.setNumber);
+                onRemoveSet(lastSet.setNumber, 'button');
               }}
               style={({ pressed }) => [styles.footerButton, pressed && { opacity: 0.5 }]}
               accessibilityRole="button"
