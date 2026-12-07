@@ -314,7 +314,7 @@ export default function HistoryScreen() {
               <RNView style={styles.rangeRow}>
                 <Pressable
                   onPress={() => setShowRangeSheet(true)}
-                  style={({ pressed }) => [styles.rangePill, { backgroundColor: colors.tint + '1F' }, pressed && { opacity: 0.6 }]}
+                  style={({ pressed }) => [styles.rangePill, { backgroundColor: colors.tint + '14' }, pressed && { opacity: 0.6 }]}
                   accessibilityRole="button"
                   accessibilityLabel={`Showing ${rangeLabel(range, new Date())}`}
                   accessibilityHint="Change the dates"
@@ -327,7 +327,6 @@ export default function HistoryScreen() {
                     haptics.selection();
                     setRange(null);
                   }}
-                  hitSlop={10}
                   style={({ pressed }) => [styles.rangeClear, pressed && { opacity: 0.5 }]}
                   accessibilityRole="button"
                   accessibilityLabel="Show all dates"
@@ -442,17 +441,18 @@ const styles = StyleSheet.create({
   title: { ...TextStyles.screenTitle, marginBottom: Spacing.sm },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   rangeButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing.sm },
-  rangeRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs, marginBottom: Spacing.sm },
+  // Pill and clear button both 44 pt, 8 pt apart (a lighter wash keeps tint text over 4.5:1 in dark mode)
+  rangeRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, marginBottom: Spacing.sm },
   rangePill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.xs,
     paddingHorizontal: Spacing.md,
-    minHeight: 32,
+    minHeight: 44,
     borderRadius: Radius.full,
   },
   rangePillText: { ...Typography.subhead, fontWeight: '600' },
-  rangeClear: { minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' },
+  rangeClear: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   weekHeader: {
     flexDirection: 'row',
     alignItems: 'baseline',

@@ -79,7 +79,7 @@ export function PRCelebration({
     <Animated.View
       entering={FadeIn.duration(200)}
       exiting={FadeOut.duration(200)}
-      style={styles.overlay}
+      style={[styles.overlay, { backgroundColor: colors.scrimStrong }]}
       accessibilityViewIsModal
     >
       <Pressable
@@ -128,7 +128,7 @@ export function PRCelebration({
         )}
 
         {/* Dismiss hint */}
-        <Text style={[styles.dismissHint, { color: colors.textQuaternary }]}>
+        <Text style={[styles.dismissHint, { color: colors.textTertiary }]}>
           Tap anywhere to dismiss
         </Text>
       </Animated.View>
@@ -139,7 +139,6 @@ export function PRCelebration({
 const styles = StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 1000,

@@ -5,6 +5,7 @@ import { Text, useColors } from '@/components/Themed';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { PRTag } from '@/components/ui/PRTag';
 import { Skeleton, Bone, CardBones } from '@/components/ui/Skeleton';
+import { Button } from '@/components/ui/Button';
 import { LineChart, type SelectSource } from '@/components/charts/LineChart';
 import { useExerciseHistory } from '@/hooks/useExerciseHistory';
 import { useSettings, convertWeight, type WeightUnit } from '@/hooks/useSettings';
@@ -29,7 +30,7 @@ export default function ExerciseHistoryScreen() {
   const colors = useColors();
   const { settings } = useSettings();
   const unit = settings.weightUnit as WeightUnit;
-  const { exercise, sessions, loading, error } = useExerciseHistory(id);
+  const { exercise, sessions, loading, error, reload } = useExerciseHistory(id);
   const [metric, setMetric] = useState<Metric>('e1rm');
 
   const toDisplay = (kg: number) => convertWeight(kg, unit);
@@ -173,7 +174,10 @@ export default function ExerciseHistoryScreen() {
             <CardBones rows={3} />
           </Skeleton>
         ) : error ? (
-          <Text style={[styles.message, { color: colors.textSecondary }]}>Couldn’t load this exercise’s history.</Text>
+          <RNView style={styles.empty}>
+            <Text style={[styles.message, { color: colors.textSecondary }]}>Couldn’t load this exercise’s history.</Text>
+            <Button title="Try Again" variant="secondary" onPress={reload} />
+          </RNView>
         ) : !exercise ? (
           <Text style={[styles.message, { color: colors.textSecondary }]}>This exercise doesn’t exist any more.</Text>
         ) : sessions.length === 0 ? (

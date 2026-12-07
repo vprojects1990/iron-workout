@@ -237,6 +237,8 @@ The intended model is **flat with hairlines**: depth comes from tonal steps (can
 
 Buttons and cards are flat: cards carry a hairline border in `separator`. Nutrition's floating add button is flat too: its solid tint fill already separates it from the content scrolling under it. The only shadow left is the iOS-style lift under the selected segment of a segmented control (navy ink, 10%, 1 pt offset, visible in light mode; dark mode relies on the tonal step), never pure black. Text on fills: white on the tint and destructive fills only; navy ink (`textOnLightFill`) on mint, amber and teal.
 
+**Scrims:** sheets and overlays dim the screen with `scrim` (navy ink at 45% in light mode) or `scrimStrong` (75%, the PR celebration), never pure black.
+
 ### Named Rules
 **The Flat-By-Default Rule.** Surfaces are flat at rest. Use a tonal step or a hairline before you reach for a shadow. A shadow is earned only by something that floats over scrolling content.
 
@@ -270,6 +272,7 @@ Quiet and solid, with feedback carried by motion and haptics, not colour shifts.
 - **Label:** every input has a Footnote SemiBold label above it in secondary text. A placeholder is only an example ("e.g. Chicken and rice") or a unit, never the label.
 - **Error:** the border turns to the error colour, with a Footnote error message below the field it's about. Validation never uses an alert when there's a field to point at. Alerts are for save failures, destructive confirmations and the split wizard's whole-split checks (empty days, which the amber day tabs also mark), each with a specific title ("Couldn't save the split"), never "Error".
 - In dark mode the input background is a translucent grey fill rather than a solid surface.
+- **Placeholder:** `inputPlaceholder` is #6C6C70 in light mode (5.2:1 on white); system grey (3.3:1) is too faint for an example value.
 
 ### Loading and empty states
 - **Loading:** a screen's first load shows a skeleton shaped like its content (`components/ui/Skeleton.tsx`: `fill` blocks, card outlines with row bones), not a spinner. One gentle opacity pulse for the whole group, still under Reduce Motion, and VoiceOver hears a single "Loading". Small spinners stay for in-place waits (a button's busy state, a row expanding).

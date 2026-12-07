@@ -30,8 +30,9 @@ export function StepIndicator({ currentStep, steps }: StepIndicatorProps) {
                 isCompleted && { backgroundColor: colors.success },
               ]}
             >
+              {/* Navy ink on mint: white on mint is under 2:1 */}
               {isCompleted ? (
-                <Ionicons name="checkmark" size={16} color="#fff" />
+                <Ionicons name="checkmark" size={16} color={colors.textOnLightFill} />
               ) : (
                 <Text
                   style={[

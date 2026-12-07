@@ -358,6 +358,8 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
             pressed && { backgroundColor: colors.fillPrimary },
           ]}
           onPress={() => handleSelect(item)}
+          accessibilityRole="button"
+          accessibilityLabel={`${item.name}, ${labelFor(EQUIPMENT_LABELS, item.equipment)}${item.isCustom ? ', custom' : ''}`}
         >
           <Text style={[styles.exerciseItemName, { color: colors.text }]} numberOfLines={2}>
             {item.name}
@@ -398,6 +400,7 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
                   placeholderTextColor={colors.textTertiary}
                   value={searchQuery}
                   onChangeText={setSearchQuery}
+                  accessibilityLabel="Search exercises"
                   autoCorrect={false}
                   returnKeyType="search"
                 />

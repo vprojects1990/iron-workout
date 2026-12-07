@@ -722,7 +722,7 @@ export default function ActiveWorkoutScreen() {
       >
         {/* Neither wrapper is a VoiceOver element: an accessible Pressable would swallow the whole
             sheet into one element. VoiceOver closes it with Done or the two-finger scrub */}
-        <Pressable style={styles.sheetOverlay} onPress={() => setActiveExerciseMenu(null)} accessible={false}>
+        <Pressable style={[styles.sheetOverlay, { backgroundColor: colors.scrim }]} onPress={() => setActiveExerciseMenu(null)} accessible={false}>
           <Pressable
             style={[styles.sheet, { backgroundColor: colors.cardElevated, paddingBottom: insets.bottom + Spacing.lg }]}
             onPress={(e) => e.stopPropagation()}
@@ -843,7 +843,6 @@ const styles = StyleSheet.create({
   doneButton: { marginTop: Spacing.xxl, minWidth: 200 },
   sheetOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
     justifyContent: 'flex-end',
   },
   sheet: {

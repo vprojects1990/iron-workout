@@ -38,8 +38,10 @@ jest.mock('@/components/Themed', () => {
   return { Text, View, useColors: () => new Proxy({}, { get: () => '#000000' }) };
 });
 jest.mock('@/components/ui', () => {
-  const { Pressable, Text } = require('react-native');
+  const { Pressable, Text, View } = require('react-native');
   return {
+    Skeleton: ({ children }: any) => <View accessibilityLabel="Loading">{children}</View>,
+    CardBones: () => <View />,
     SwipeableRow: ({ children, onDelete, deleteLabel }: any) => (
       <>
         {children}

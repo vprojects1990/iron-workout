@@ -136,7 +136,7 @@ export function DayPicker({ workoutDays, onAddDay, onRemoveDay }: DayPickerProps
 
       {/* Suffix input modal */}
       <Modal visible={showSuffixModal} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
+        <View style={[styles.modalOverlay, { backgroundColor: colors.scrim }]}>
           <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {selectedDayIndex !== null ? FULL_DAYS[selectedDayIndex] : ''}
@@ -245,7 +245,6 @@ const styles = StyleSheet.create({
   // Modal styles
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: Spacing.xl,

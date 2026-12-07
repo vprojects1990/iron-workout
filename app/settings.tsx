@@ -1,5 +1,5 @@
 import { StyleSheet, ScrollView, Pressable, ActivityIndicator, Alert, View as RNView } from 'react-native';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { exportData } from '@/utils/exportData';
 import { pickBackup, restoreBackup, BackupError } from '@/utils/importData';
 import { pickStrongImport, applyStrongImport, StrongImportError } from '@/utils/strongImport';
@@ -9,7 +9,7 @@ import { useSettings, WeightUnit } from '@/hooks/useSettings';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Card, SegmentedControl, SheetHeader } from '@/components/ui';
+import { Card, SegmentedControl, SheetHeader, Button, Skeleton, CardBones } from '@/components/ui';
 import { Typography } from '@/constants/Typography';
 import { Spacing, Radius, Layout } from '@/constants/Spacing';
 import { logError } from '@/utils/errorLog';
@@ -38,6 +38,7 @@ const REST_OPTIONS = [
 
 export default function SettingsScreen() {
   const router = useRouter();
+  const hasLoadedRef = useRef(false);
   const colors = useColors();
   const {
     settings,
@@ -200,32 +201,47 @@ export default function SettingsScreen() {
       setExporting(true);
       await exportData();
     } catch (e) {
-      Alert.alert('Export Failed', 'Something went wrong while exporting your data. Please try again.');
+      Alert.alert('Couldn’t export your data', 'Please try again.');
       logError('export', e);
     } finally {
       setExporting(false);
     }
   };
 
-  if (loading) {
+  // The sheet header stays in every state, so Done always works
+  const header = <SheetHeader title="Settings" right={{ label: 'Done', onPress: () => router.back(), emphasis: true }} />;
+
+  // The skeleton is for the first load only: a later refetch (after a restore) keeps the screen
+  if (!loading) hasLoadedRef.current = true;
+  if (loading && !hasLoadedRef.current) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.textSecondary} />
+      <View style={[styles.container, { backgroundColor: colors.groupedBackground }]}>
+        {header}
+        <View style={styles.contentContainer}>
+          <Skeleton>
+            <CardBones rows={2} />
+            <CardBones rows={3} />
+          </Skeleton>
+        </View>
       </View>
     );
   }
 
   if (error) {
     return (
-      <View style={styles.errorContainer}>
-        <Text style={[styles.errorText, { color: colors.text }]}>Couldn’t load settings</Text>
+      <View style={[styles.container, { backgroundColor: colors.groupedBackground }]}>
+        {header}
+        <View style={styles.errorContainer}>
+          <Text style={[styles.errorText, { color: colors.text }]}>Couldn’t load settings</Text>
+          <Button title="Try Again" variant="secondary" onPress={() => void refetchSettings()} style={styles.retry} />
+        </View>
       </View>
     );
   }
 
   return (
     <View style={[styles.container, { backgroundColor: colors.groupedBackground }]}>
-      <SheetHeader title="Settings" right={{ label: 'Done', onPress: () => router.back(), emphasis: true }} />
+      {header}
 
       <ScrollView
         style={styles.content}
@@ -407,16 +423,14 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
   errorContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: Spacing.xl,
+  },
+  retry: {
+    marginTop: Spacing.lg,
   },
   errorText: {
     ...Typography.body,
