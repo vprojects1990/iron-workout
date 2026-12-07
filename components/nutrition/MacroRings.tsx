@@ -22,6 +22,7 @@ function MacroRing({
   current,
   target,
   color,
+  textColor,
   label,
   unit,
   bgColor,
@@ -29,6 +30,8 @@ function MacroRing({
   current: number;
   target: number;
   color: string;
+  /** The label's colour: a text-safe shade of the ring colour. */
+  textColor: string;
   label: string;
   unit: string;
   bgColor: string;
@@ -64,7 +67,7 @@ function MacroRing({
           origin={`${RING_SIZE / 2}, ${RING_SIZE / 2}`}
         />
       </Svg>
-      <Text style={[styles.macroLabel, { color }]}>{label}</Text>
+      <Text style={[styles.macroLabel, { color: textColor }]}>{label}</Text>
       <View style={styles.macroValues}>
         <Text style={[styles.currentValue, { color: colors.text }]}>{Math.round(current)}</Text>
         <Text style={[styles.targetValue, { color: colors.textTertiary }]}>/ {Math.round(target)} {unit}</Text>
@@ -76,21 +79,23 @@ function MacroRing({
 export function MacroRings({ totals, targets }: MacroRingsProps) {
   const colors = useColors();
 
-  const macros: { key: MacroKey; label: string; color: string; unit: string }[] = [
-    { key: 'calories', label: 'Calories', color: colors.text, unit: 'kcal' },
-    { key: 'protein', label: 'Protein', color: colors.systemBlue, unit: 'g' },
-    { key: 'carbs', label: 'Carbs', color: colors.systemOrange, unit: 'g' },
-    { key: 'fat', label: 'Fat', color: colors.macroFat, unit: 'g' },
+  // Rings keep the bright fills; labels use text-safe shades (blue and orange fail as text in light mode)
+  const macros: { key: MacroKey; label: string; color: string; textColor: string; unit: string }[] = [
+    { key: 'calories', label: 'Calories', color: colors.text, textColor: colors.text, unit: 'kcal' },
+    { key: 'protein', label: 'Protein', color: colors.systemBlue, textColor: colors.macroProteinText, unit: 'g' },
+    { key: 'carbs', label: 'Carbs', color: colors.systemOrange, textColor: colors.macroCarbsText, unit: 'g' },
+    { key: 'fat', label: 'Fat', color: colors.macroFat, textColor: colors.macroFat, unit: 'g' },
   ];
 
   return (
     <View style={styles.container}>
-      {macros.map(({ key, label, color, unit }) => (
+      {macros.map(({ key, label, color, textColor, unit }) => (
         <MacroRing
           key={key}
           current={totals[key]}
           target={targets[key]}
           color={color}
+          textColor={textColor}
           label={label}
           unit={unit}
           bgColor={colors.separatorOpaque}

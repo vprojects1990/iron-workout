@@ -6,6 +6,7 @@ import { eq, and, gte, lte, sql } from 'drizzle-orm';
 import { formatDateKey, getDaysOfWeek, isFutureDate } from '@/utils/mealDates';
 import { deleteMealPhoto } from '@/utils/mealImage';
 import * as Crypto from 'expo-crypto';
+import { logError } from '@/utils/errorLog';
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -170,8 +171,10 @@ export function useMealTracking(selectedDate: string, weekOffset: number = 0) {
   }, [fetchWeekSummary]);
 
   // ── Mutations ──
+  // Each returns whether it was saved, so the screen can keep its sheet open and say so when it
+  // wasn't. A failed write is logged, not turned into the screen's load error.
 
-  const addMeal = useCallback(async (input: MealInput) => {
+  const addMeal = useCallback(async (input: MealInput): Promise<boolean> => {
     try {
       const id = `meal-${Crypto.randomUUID()}`;
       await db.insert(mealLogs).values({
@@ -187,52 +190,58 @@ export function useMealTracking(selectedDate: string, weekOffset: number = 0) {
       });
       await fetchMeals();
       await fetchWeekSummary();
+      return true;
     } catch (e) {
-      setError(e instanceof Error ? e : new Error('Failed to add meal'));
+      logError('add-meal', e);
+      return false;
     }
   }, [selectedDate, fetchMeals, fetchWeekSummary]);
 
-  const updateMeal = useCallback(async (id: string, input: Partial<MealInput>) => {
+  const updateMeal = useCallback(async (id: string, input: Partial<MealInput>): Promise<boolean> => {
     try {
-      // Clean up old photo if photo is being changed
+      // The old photo is removed only after the row no longer points to it, so a failed update
+      // leaves the meal exactly as it was
+      let oldPhoto: string | null = null;
       if ('photoFilename' in input) {
         const [existing] = await db
           .select({ photoFilename: mealLogs.photoFilename })
           .from(mealLogs)
           .where(eq(mealLogs.id, id));
-        if (existing?.photoFilename && existing.photoFilename !== input.photoFilename) {
-          await deleteMealPhoto(existing.photoFilename);
-        }
+        if (existing?.photoFilename && existing.photoFilename !== input.photoFilename) oldPhoto = existing.photoFilename;
       }
       await db.update(mealLogs).set(input).where(eq(mealLogs.id, id));
+      if (oldPhoto) await deleteMealPhoto(oldPhoto).catch(e => logError('update-meal-photo', e));
       await fetchMeals();
       await fetchWeekSummary();
+      return true;
     } catch (e) {
-      setError(e instanceof Error ? e : new Error('Failed to update meal'));
+      logError('update-meal', e);
+      return false;
     }
   }, [fetchMeals, fetchWeekSummary]);
 
-  const deleteMeal = useCallback(async (id: string) => {
+  const deleteMeal = useCallback(async (id: string): Promise<boolean> => {
     try {
       // Query DB directly to avoid stale closure over meals state
       const [meal] = await db
         .select({ photoFilename: mealLogs.photoFilename })
         .from(mealLogs)
         .where(eq(mealLogs.id, id));
-      if (meal?.photoFilename) {
-        await deleteMealPhoto(meal.photoFilename);
-      }
+      // Row first, then its photo (best effort): a failed delete keeps the meal and its photo
       await db.delete(mealLogs).where(eq(mealLogs.id, id));
+      if (meal?.photoFilename) await deleteMealPhoto(meal.photoFilename).catch(e => logError('delete-meal-photo', e));
       await fetchMeals();
       await fetchWeekSummary();
+      return true;
     } catch (e) {
-      setError(e instanceof Error ? e : new Error('Failed to delete meal'));
+      logError('delete-meal', e);
+      return false;
     }
   }, [fetchMeals, fetchWeekSummary]);
 
   const updateTargets = useCallback(async (
     newTargets: { calories: number; protein: number; carbs: number; fat: number }
-  ) => {
+  ): Promise<boolean> => {
     try {
       await db.insert(mealTargets).values({
         id: 'default',
@@ -244,8 +253,10 @@ export function useMealTracking(selectedDate: string, weekOffset: number = 0) {
       });
       await fetchTargets();
       await fetchWeekSummary();
+      return true;
     } catch (e) {
-      setError(e instanceof Error ? e : new Error('Failed to update targets'));
+      logError('update-targets', e);
+      return false;
     }
   }, [fetchTargets, fetchWeekSummary]);
 

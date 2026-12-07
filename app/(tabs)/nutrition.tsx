@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useRef } from 'react';
-import { StyleSheet, ScrollView, Pressable, Modal, View as RNView } from 'react-native';
+import { StyleSheet, ScrollView, Pressable, Modal, View as RNView, Alert } from 'react-native';
 import { Text, View, useColors } from '@/components/Themed';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -52,6 +52,8 @@ export default function NutritionScreen() {
   const [mealFormVisible, setMealFormVisible] = useState(false);
   const [targetsFormVisible, setTargetsFormVisible] = useState(false);
   const [editingMeal, setEditingMeal] = useState<MealLog | null>(null);
+  // A save in progress: its button shows a spinner and can't be tapped twice
+  const [saving, setSaving] = useState(false);
 
   // Refetch on focus; if the day has rolled over since the tab was last open, jump to today
   const lastTodayKey = useRef(formatDateKey(new Date()));
@@ -77,24 +79,49 @@ export default function NutritionScreen() {
     setMealFormVisible(true);
   };
 
-  const handleMealSubmit = async (data: MealFormData) => {
-    if (editingMeal) {
-      await updateMeal(editingMeal.id, data);
-    } else {
-      await addMeal(data);
-    }
+  const closeMealForm = () => {
     setMealFormVisible(false);
     setEditingMeal(null);
   };
 
-  const handleDeleteMeal = async (id: string) => {
-    haptics.warning();
-    await deleteMeal(id);
+  // A failed save keeps the sheet open, with what you typed, and says so
+  const handleMealSubmit = async (data: MealFormData) => {
+    if (saving) return;
+    setSaving(true);
+    const saved = editingMeal ? await updateMeal(editingMeal.id, data) : await addMeal(data);
+    setSaving(false);
+    if (saved) {
+      haptics.success();
+      closeMealForm();
+    } else Alert.alert('Couldn’t save the meal', 'Your entry is still here. Please try again.');
+  };
+
+  // Swiping a meal away asks first, the same as deleting a workout in History
+  // (SwipeableRow already gave the warning haptic)
+  const handleDeleteMeal = (meal: MealLog) => {
+    Alert.alert(`Delete ${meal.name}?`, 'This meal and its photo will be removed. This can’t be undone.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          void deleteMeal(meal.id).then(deleted => {
+            if (!deleted) Alert.alert('Couldn’t delete the meal', 'It’s still in your log. Please try again.');
+          });
+        },
+      },
+    ]);
   };
 
   const handleTargetsSave = async (newTargets: { calories: number; protein: number; carbs: number; fat: number }) => {
-    await updateTargets(newTargets);
-    setTargetsFormVisible(false);
+    if (saving) return;
+    setSaving(true);
+    const saved = await updateTargets(newTargets);
+    setSaving(false);
+    if (saved) {
+      haptics.success();
+      setTargetsFormVisible(false);
+    } else Alert.alert('Couldn’t save your targets', 'Your numbers are still here. Please try again.');
   };
 
   const defaultTargets = targets ?? { calories: 2000, protein: 150, carbs: 250, fat: 65 };
@@ -144,7 +171,7 @@ export default function NutritionScreen() {
         ) : (
           <RNView style={styles.mealList}>
             {meals.map((meal) => (
-              <SwipeableRow key={meal.id} onDelete={() => handleDeleteMeal(meal.id)} deleteLabel={`Delete ${meal.name}`}>
+              <SwipeableRow key={meal.id} onDelete={() => handleDeleteMeal(meal)} deleteLabel={`Delete ${meal.name}`}>
                 <MealCard meal={meal} onPress={() => handleEditMeal(meal)} />
               </SwipeableRow>
             ))}
@@ -203,11 +230,14 @@ export default function NutritionScreen() {
       )}
 
       {/* Meal Form Modal */}
+      {/* No onRequestClose: iOS keeps these sheets from being swiped away (they bounce back), so
+          leaving is always Cancel or Save, which clean up a new photo and can't interrupt a save */}
       <Modal visible={mealFormVisible} animationType="slide" presentationStyle="pageSheet">
         <RNView style={[styles.modalContainer, { backgroundColor: colors.background }]}>
           <MealForm
             onSubmit={handleMealSubmit}
-            onCancel={() => { setMealFormVisible(false); setEditingMeal(null); }}
+            onCancel={closeMealForm}
+            loading={saving}
             initialValues={editingMeal ? {
               name: editingMeal.name,
               calories: editingMeal.calories,
@@ -226,6 +256,7 @@ export default function NutritionScreen() {
           <MacroTargetsForm
             currentTargets={defaultTargets}
             onSave={handleTargetsSave}
+            saving={saving}
             onCancel={() => setTargetsFormVisible(false)}
           />
         </RNView>

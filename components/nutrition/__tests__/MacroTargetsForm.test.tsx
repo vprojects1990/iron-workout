@@ -58,4 +58,19 @@ describe('MacroTargetsForm', () => {
     fireEvent.press(getByText('Cancel'));
     expect(mockOnCancel).toHaveBeenCalled();
   });
+
+  it('labels each field for VoiceOver', () => {
+    const { getByLabelText } = render(<MacroTargetsForm {...defaultProps} />);
+    expect(getByLabelText('Calories target, in kilocalories').props.value).toBe('2000');
+    expect(getByLabelText('Fat target, in grams').props.value).toBe('65');
+  });
+
+  it('shows a busy Save that can not be tapped twice while saving', () => {
+    const { getByRole, queryByText } = render(<MacroTargetsForm {...defaultProps} saving />);
+    const save = getByRole('button', { name: 'Save Targets' });
+    expect(save.props.accessibilityState).toEqual({ disabled: true, busy: true });
+    expect(queryByText('Save Targets')).toBeNull();
+    fireEvent.press(save);
+    expect(mockOnSave).not.toHaveBeenCalled();
+  });
 });

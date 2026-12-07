@@ -44,7 +44,16 @@ jest.mock('@/components/Themed', () => {
 jest.mock('react-native-gesture-handler', () => {
   const { View } = require('react-native');
   return {
-    Gesture: { Pan: () => ({ activeOffsetX: () => ({ failOffsetY: () => ({ onUpdate: () => ({ onEnd: () => ({}) }) }) }) }) },
+    // Every chained gesture method returns the same object, as the real builder does
+    Gesture: {
+      Pan: () => {
+        const chain: Record<string, unknown> = {};
+        ['enabled', 'activeOffsetX', 'failOffsetY', 'onStart', 'onUpdate', 'onEnd'].forEach(m => {
+          chain[m] = () => chain;
+        });
+        return chain;
+      },
+    },
     GestureDetector: ({ children }: any) => <View>{children}</View>,
     GestureHandlerRootView: ({ children }: any) => <View>{children}</View>,
   };
@@ -70,19 +79,22 @@ jest.mock('@/utils/mealImage', () => ({
   deleteMealPhoto: jest.fn(),
 }));
 
-const mockMealState: { loading: boolean; error: Error | null } = { loading: false, error: null };
+const mockMealState: { loading: boolean; error: Error | null; meals: unknown[] } = { loading: false, error: null, meals: [] };
+const mockAddMeal = jest.fn((_data: unknown) => Promise.resolve(true));
+const mockDeleteMeal = jest.fn((_id: string) => Promise.resolve(true));
+const mockUpdateTargets = jest.fn((_t: unknown) => Promise.resolve(true));
 jest.mock('@/hooks/useMealTracking', () => ({
   useMealTracking: () => ({
-    meals: [],
+    meals: mockMealState.meals,
     targets: { id: 'default', calories: 2000, protein: 150, carbs: 250, fat: 65, updatedAt: new Date() },
     totals: { calories: 0, protein: 0, carbs: 0, fat: 0 },
     weekSummary: [],
     loading: mockMealState.loading,
     error: mockMealState.error,
-    addMeal: jest.fn(),
-    updateMeal: jest.fn(),
-    deleteMeal: jest.fn(),
-    updateTargets: jest.fn(),
+    addMeal: (d: unknown) => mockAddMeal(d),
+    updateMeal: jest.fn(() => Promise.resolve(true)),
+    deleteMeal: (id: string) => mockDeleteMeal(id),
+    updateTargets: (t: unknown) => mockUpdateTargets(t),
     refetch: jest.fn(),
   }),
   computeMacroTotals: jest.fn(),
@@ -101,6 +113,65 @@ describe('NutritionScreen', () => {
   afterEach(() => {
     mockMealState.loading = false;
     mockMealState.error = null;
+    mockMealState.meals = [];
+    jest.clearAllMocks();
+    jest.restoreAllMocks();
+  });
+
+  describe('saving', () => {
+    const { Alert } = require('react-native');
+    const { haptics } = require('@/utils/haptics');
+
+    const openTargets = (utils: ReturnType<typeof render>) => fireEvent.press(utils.getByTestId('targets-settings'));
+
+    it('closes the targets sheet after a confirmed save, with the success haptic', async () => {
+      const alert = jest.spyOn(Alert, 'alert');
+      const utils = render(<NutritionScreen />);
+      openTargets(utils);
+      fireEvent.press(utils.getByRole('button', { name: 'Save Targets' }));
+      await waitFor(() => expect(mockUpdateTargets).toHaveBeenCalled());
+      await waitFor(() => expect(utils.queryByText('Daily Macro Targets')).toBeNull());
+      expect(haptics.success).toHaveBeenCalled();
+      expect(alert).not.toHaveBeenCalled();
+    });
+
+    it('keeps the targets sheet open and says so when the save fails', async () => {
+      mockUpdateTargets.mockResolvedValueOnce(false);
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+      const utils = render(<NutritionScreen />);
+      openTargets(utils);
+      fireEvent.press(utils.getByRole('button', { name: 'Save Targets' }));
+      await waitFor(() => expect(alert).toHaveBeenCalledWith('Couldn’t save your targets', expect.any(String)));
+      expect(utils.getByText('Daily Macro Targets')).toBeTruthy();
+      expect(haptics.success).not.toHaveBeenCalled();
+    });
+
+    it('keeps the meal sheet open with what you typed when adding a meal fails', async () => {
+      mockAddMeal.mockResolvedValueOnce(false);
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+      const utils = render(<NutritionScreen />);
+      fireEvent.press(utils.getByText('Log a Meal'));
+      fireEvent.changeText(utils.getByLabelText('Meal name'), 'Oats');
+      fireEvent.changeText(utils.getByLabelText('Calories'), '350');
+      fireEvent.press(utils.getByTestId('save-meal'));
+      await waitFor(() => expect(alert).toHaveBeenCalledWith('Couldn’t save the meal', expect.any(String)));
+      expect(utils.getByLabelText('Meal name').props.value).toBe('Oats');
+    });
+
+    it('asks before deleting a meal, and only deletes on Delete', async () => {
+      mockMealState.meals = [
+        { id: 'm1', date: '2026-12-07', name: 'Oats', calories: 350, protein: 12, carbs: 60, fat: 6, photoFilename: null, createdAt: new Date() },
+      ];
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+      const utils = render(<NutritionScreen />);
+      fireEvent.press(utils.getByLabelText('Delete Oats'));
+      expect(alert).toHaveBeenCalledWith('Delete Oats?', expect.any(String), expect.any(Array));
+      const buttons = alert.mock.calls[0]?.[2] as { text: string; onPress?: () => void }[];
+      buttons.find(b => b.text === 'Cancel')?.onPress?.();
+      expect(mockDeleteMeal).not.toHaveBeenCalled();
+      buttons.find(b => b.text === 'Delete')?.onPress?.();
+      await waitFor(() => expect(mockDeleteMeal).toHaveBeenCalledWith('m1'));
+    });
   });
 
   it('shows placeholders on the first load, then the meals (never "No meals" while loading)', () => {

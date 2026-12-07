@@ -194,7 +194,7 @@ Mint and amber are fills and icons. As text on light surfaces they fail contrast
 A lift's progress chart draws the line only, with a dot just on **personal record** sessions (larger, Effort Coral). Ordinary sessions get no dot: on a light line they read as noise. Dragging along the chart shows a guide line and a dot on the session being read (coral if it's a PR, ink otherwise). The legend names "Personal record" and the window ("Past 12 months").
 
 ### Macro colours (Nutrition)
-Protein is `systemBlue` and carbs `systemOrange`. Fat is **Macro Fat** (`macro-fat` / `macro-fat-dark`), a teal that passes 4.5:1 as text in both modes, on the ring and the meal labels alike. Protein's `systemBlue` and carbs' `systemOrange` still fall short of 4.5:1 as small text on white (known drift). No purple anywhere in the product: it read as a generic accent, not as data.
+Protein is `systemBlue` and carbs `systemOrange`. Fat is **Macro Fat** (`macro-fat` / `macro-fat-dark`), a teal that passes 4.5:1 as text in both modes, on the ring and the meal labels alike. Rings and dots keep `systemBlue` and `systemOrange`; as text (ring labels, meal macro pills) protein uses **Macro Protein Text** (#0062CC light, 5.8:1) and carbs **Macro Carbs Text** (#A85000 light, 5.5:1), since the system colours are 4.0:1 and 2.2:1 on white. Dark mode uses the system colours, which pass. No purple anywhere in the product: it read as a generic accent, not as data.
 
 The iOS system palette (`systemBlue`, `systemGreen` and the rest) is still defined in `constants/Colors.ts` for compatibility. Treat it as legacy, not as brand.
 

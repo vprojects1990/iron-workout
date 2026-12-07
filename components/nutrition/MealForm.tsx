@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { View, Text, TextInput, Image, Pressable, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, AccessibilityInfo } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { View, Text, TextInput, Image, Pressable, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, AccessibilityInfo, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/components/Themed';
 import { Typography } from '@/constants/Typography';
@@ -27,6 +27,7 @@ interface MealFormProps {
 
 export function MealForm({ onSubmit, onCancel, initialValues, loading }: MealFormProps) {
   const colors = useColors();
+  const caloriesRef = useRef<TextInput>(null);
   const [name, setName] = useState(initialValues?.name ?? '');
   const [calories, setCalories] = useState(initialValues?.calories?.toString() ?? '');
   const [protein, setProtein] = useState(initialValues?.protein?.toString() ?? '');
@@ -61,7 +62,7 @@ export function MealForm({ onSubmit, onCancel, initialValues, loading }: MealFor
     const carb = clamp(carbs, 2000);
     const f = clamp(fat, 1000);
 
-    haptics.success();
+    // The success haptic waits for the screen to confirm the save
     onSubmit({
       name: trimmedName,
       calories: cal,
@@ -160,6 +161,10 @@ export function MealForm({ onSubmit, onCancel, initialValues, loading }: MealFor
             onChangeText={(t) => { setName(t); setError(null); }}
             maxLength={100}
             autoFocus
+            // Return moves on to Calories (the number pads after it have no Return key)
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => caloriesRef.current?.focus()}
             accessibilityLabel="Meal name"
             accessibilityHint={error?.field === 'name' ? error.message : undefined}
           />,
@@ -170,6 +175,7 @@ export function MealForm({ onSubmit, onCancel, initialValues, loading }: MealFor
           {field(
             'Calories',
             <TextInput
+              ref={caloriesRef}
               style={[inputStyle, error?.field === 'calories' && errorBorder]}
               placeholder="kcal"
               placeholderTextColor={colors.inputPlaceholder}
@@ -236,6 +242,8 @@ export function MealForm({ onSubmit, onCancel, initialValues, loading }: MealFor
             <Pressable
               onPress={() => setPhotoFilename(null)}
               style={({ pressed }) => [styles.removePhoto, pressed && { opacity: 0.5 }]}
+              // A 24 pt icon with a 44 pt tap area
+              hitSlop={10}
               accessibilityLabel="Remove photo"
               accessibilityRole="button"
             >
@@ -248,17 +256,21 @@ export function MealForm({ onSubmit, onCancel, initialValues, loading }: MealFor
             style={({ pressed }) => [styles.photoButton, { borderColor: colors.separator }, pressed && { backgroundColor: colors.fillPrimary }]}
             accessibilityRole="button"
           >
-            <Ionicons name="camera-outline" size={20} color={colors.systemGray} />
-            <Text style={[styles.photoButtonText, { color: colors.systemGray }]}>Add Photo</Text>
+            {/* Secondary text, not system grey (3.3:1): it's a button label */}
+            <Ionicons name="camera-outline" size={20} color={colors.textSecondary} />
+            <Text style={[styles.photoButtonText, { color: colors.textSecondary }]}>Add Photo</Text>
           </Pressable>
         )}
 
         {/* Actions */}
         <View style={styles.actions}>
+          {/* Off while saving: cancelling mid-save would delete a new photo the saved meal points to */}
           <Pressable
             onPress={handleCancel}
-            style={({ pressed }) => [styles.button, { backgroundColor: colors.buttonSecondary }, pressed && { opacity: 0.7 }]}
+            disabled={loading}
+            style={({ pressed }) => [styles.button, { backgroundColor: colors.buttonSecondary }, pressed && { opacity: 0.7 }, loading && { opacity: 0.5 }]}
             accessibilityRole="button"
+            accessibilityState={{ disabled: !!loading }}
           >
             <Text style={[styles.buttonText, { color: colors.buttonSecondaryText }]}>Cancel</Text>
           </Pressable>
@@ -267,8 +279,15 @@ export function MealForm({ onSubmit, onCancel, initialValues, loading }: MealFor
             disabled={loading}
             style={({ pressed }) => [styles.button, styles.primaryButton, { backgroundColor: colors.buttonPrimary }, pressed && { opacity: 0.85 }]}
             accessibilityRole="button"
+            accessibilityLabel="Save Meal"
+            accessibilityState={{ disabled: !!loading, busy: !!loading }}
+            testID="save-meal"
           >
-            <Text style={[styles.buttonText, { color: colors.buttonPrimaryText }]}>Save Meal</Text>
+            {loading ? (
+              <ActivityIndicator color={colors.buttonPrimaryText} />
+            ) : (
+              <Text style={[styles.buttonText, { color: colors.buttonPrimaryText }]}>Save Meal</Text>
+            )}
           </Pressable>
         </View>
         <FoodSearchModal

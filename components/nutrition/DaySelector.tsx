@@ -23,6 +23,14 @@ const statusColor = (status: AdherenceStatus, colors: ReturnType<typeof useColor
     : status === 'no-data' ? 'transparent'
     : colors.textTertiary;
 
+/** What the dot means, for VoiceOver (the dot itself is colour only). */
+export const statusWords = (status: AdherenceStatus): string | null =>
+  status === 'on-target' ? 'on target'
+    : status === 'over' ? 'over target'
+    : status === 'close' ? 'close to target'
+    : status === 'off-target' ? 'under target'
+    : null;
+
 export function DaySelector({
   selectedDate,
   onSelectDate,
@@ -65,8 +73,13 @@ export function DaySelector({
                 testID={`day-button-${i}`}
                 onPress={() => handleDayPress(date)}
                 disabled={future}
-                accessibilityLabel={`${getDayLabel(date)} ${date.getDate()}`}
+                accessibilityLabel={[
+                  `${getDayLabel(date)} ${date.getDate()}`,
+                  today ? 'today' : null,
+                  summary ? statusWords(summary.status) : null,
+                ].filter(Boolean).join(', ')}
                 accessibilityRole="button"
+                accessibilityState={{ selected: isSelected, disabled: future }}
                 style={({ pressed }) => [
                   styles.dayButton,
                   isSelected && { backgroundColor: colors.buttonPrimary },
@@ -101,6 +114,7 @@ export function DaySelector({
           disabled={!nextWeekHasLoggableDay}
           accessibilityLabel="Next week"
           accessibilityRole="button"
+          accessibilityState={{ disabled: !nextWeekHasLoggableDay }}
           style={({ pressed }) => [styles.navButton, pressed && { opacity: 0.5 }]}
         >
           <Ionicons
@@ -121,10 +135,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: Spacing.xs,
   },
+  // A full 44 pt square, flush to the screen edge (the days are about 2 pt narrower each)
   navButton: {
-    width: 32,
+    width: 44,
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',

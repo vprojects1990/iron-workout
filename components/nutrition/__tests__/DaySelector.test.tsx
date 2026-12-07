@@ -58,4 +58,18 @@ describe('DaySelector', () => {
     fireEvent.press(getByTestId('week-prev'));
     expect(mockOnWeekChange).toHaveBeenCalledWith(-1);
   });
+
+  it('says which day is selected, today, and how it went against target', () => {
+    const today = new Date();
+    const key = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    const { getAllByTestId } = render(
+      <DaySelector
+        {...defaultProps}
+        selectedDate={today}
+        weekSummary={[{ date: key, totalCalories: 2000, mealCount: 3, status: 'over' } as never]}
+      />
+    );
+    const selected = getAllByTestId(/^day-button-/).find(b => b.props.accessibilityState?.selected);
+    expect(selected?.props.accessibilityLabel).toMatch(/, today, over target$/);
+  });
 });
