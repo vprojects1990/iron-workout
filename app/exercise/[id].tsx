@@ -10,7 +10,7 @@ import { LineChart, type SelectSource } from '@/components/charts/LineChart';
 import { useExerciseHistory } from '@/hooks/useExerciseHistory';
 import { useSettings, convertWeight, type WeightUnit } from '@/hooks/useSettings';
 import { formatSets, chartWindow } from '@/utils/exerciseHistory';
-import { roundHalf } from '@/utils/records';
+import { roundHalf, E1RM_MAX_REPS } from '@/utils/records';
 import { haptics } from '@/utils/haptics';
 import { Typography, TextStyles, FontFamilies } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
@@ -238,7 +238,7 @@ export default function ExerciseHistoryScreen() {
                     : points.length === 1
                     ? 'Log another session to see a trend.'
                     : metric === 'e1rm'
-                      ? 'No sets of 12 reps or fewer with weight yet.'
+                      ? `No sets of ${E1RM_MAX_REPS} reps or fewer with weight yet.`
                       : 'No weighted sets yet.'}
                 </Text>
               )}
@@ -256,6 +256,13 @@ export default function ExerciseHistoryScreen() {
                 </RNView>
               ) : null}
             </RNView>
+
+            {metric === 'e1rm' ? (
+              // Says what the number is, without a tap: the term is jargon to most lifters
+              <Text style={[styles.metricNote, { color: colors.textSecondary }]}>
+                Estimated 1RM is the most you could likely lift for one rep, worked out from each session’s best set of {E1RM_MAX_REPS} reps or fewer.
+              </Text>
+            ) : null}
 
             {details}
           </>
@@ -311,6 +318,11 @@ const styles = StyleSheet.create({
   },
   readoutMeta: {
     ...Typography.footnote,
+  },
+  metricNote: {
+    ...Typography.footnote,
+    marginTop: -Spacing.sm,
+    paddingHorizontal: Spacing.xs,
   },
   legend: {
     flexDirection: 'row',

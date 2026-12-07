@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.31.0] - 2026-12-07
+
+### Added
+- **Undo a deleted set.** After you swipe a set away (or remove it from the exercise menu), "Set 3 deleted" appears at the bottom with Undo for a few seconds. Undo puts the set back exactly as it was, with its weight, reps, effort, warm-up mark and rest time, in the same place, and a running rest timer goes back under the same set (a rest that was following the deleted set stays ended)
+- **Estimated 1RM is explained** under a lift's chart: the most you could likely lift for one rep, worked out from your best set
+
 ## [1.30.0] - 2026-12-07
 
 ### Changed

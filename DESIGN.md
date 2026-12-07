@@ -302,6 +302,9 @@ The last screen is the one you remember (peak-end), so it carries the session's 
 ### Rest Timer (signature)
 A compact countdown directly under the set just completed, so it reads as the rest before the next set. It's a flat fill-coloured row inside the exercise card: Space Mono digits in `restTimerText` (deep coral #C0283F in light mode, a lighter coral #FF7A8F in dark; brand coral is only 3.4:1 on the row's fill), with −15 s, +15 s and Skip controls (44 pt with hitSlop, 8 pt apart). It never floats over the workout. It plays a sound and a success haptic when rest ends, and a notification if the phone is locked.
 
+### Toast
+A one-line message at the bottom of the screen, used to undo something just done ("Set 3 deleted · Undo"), never for errors (those are alerts) or for news nobody acts on (`components/ui/Toast.tsx`). It is a flat bar with 12 pt corners: Ink Navy in light mode, elevated grey #2C2C2E with a hairline in dark, white subhead text (13.9:1 or better) and a 44 pt action in light coral `toastAction` #FF7A8F (5.6:1 or better). It fades in over 180 ms (no slide, by the Motion Budget Rule), or just appears with Reduce Motion. It hides after 5 s, or 10 s with VoiceOver on, and VoiceOver reads it out. One toast at a time: a new one replaces it. It is mounted by the screen that shows it, because a toast at the app root would sit behind modal screens.
+
 ### Badge
 A small 4 pt-cornered pill with 2/4 pt padding and SemiBold 11 pt text. It comes in primary, success, warning, error, teal and neutral (Fill) variants.
 

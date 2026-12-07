@@ -1,4 +1,4 @@
-import { planSetRemoval } from '../setRemoval';
+import { planSetRemoval, renumberBack, checkRestore, type RemovedSet } from '../setRemoval';
 import type { ActiveSetData } from '@/types';
 
 const set = (n: number, completed: boolean, id = completed ? `set-${n}00-${n}-x` : `pending-${n}`): ActiveSetData => ({
@@ -37,5 +37,50 @@ describe('planSetRemoval', () => {
 
   it('ignores a set number that does not exist', () => {
     expect(planSetRemoval([set(1, false), set(2, false)], 5)).toBeNull();
+  });
+});
+
+describe('renumberBack', () => {
+  it('gives each moved row its number from before the removal, so Undo restores the order', () => {
+    const before = [set(1, true), set(2, true), set(3, true), set(4, true)];
+    const r = planSetRemoval(before, 2);
+    expect(r?.renumber).toEqual([{ id: 'set-300-3-x', setNumber: 2 }, { id: 'set-400-4-x', setNumber: 3 }]);
+    expect(renumberBack(before, r?.renumber ?? [])).toEqual([
+      { id: 'set-300-3-x', setNumber: 3 },
+      { id: 'set-400-4-x', setNumber: 4 },
+    ]);
+  });
+
+  it('is empty when nothing moved', () => {
+    const before = [set(1, true), set(2, false)];
+    expect(renumberBack(before, planSetRemoval(before, 2)?.renumber ?? [])).toEqual([]);
+  });
+});
+
+describe('checkRestore', () => {
+  const before = [set(1, true), set(2, true), set(3, true)];
+  const plan = planSetRemoval(before, 2)!;
+  const removed: RemovedSet = {
+    sessionId: 's1',
+    exerciseInstanceId: 'card-1',
+    before,
+    after: plan.sets,
+    row: null,
+    renumberBack: renumberBack(before, plan.renumber),
+  };
+  const workout = (sets: ActiveSetData[], sessionId = 's1') => ({ sessionId, exercises: [{ id: 'card-1', sets }] });
+
+  it('allows Undo onto the exact state the removal left', () => {
+    expect(checkRestore(workout(plan.sets), removed)).toBe('ok');
+  });
+
+  it('refuses once that card has changed (a set logged, added or rated), even with equal contents', () => {
+    expect(checkRestore(workout([...plan.sets]), removed)).toBe('changed');
+  });
+
+  it('refuses when the workout is over, is another workout, or the card is gone', () => {
+    expect(checkRestore(null, removed)).toBe('ended');
+    expect(checkRestore(workout(plan.sets, 's2'), removed)).toBe('ended');
+    expect(checkRestore({ sessionId: 's1', exercises: [] }, removed)).toBe('ended');
   });
 });

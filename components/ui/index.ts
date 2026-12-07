@@ -10,3 +10,4 @@ export { Chip } from './Chip';
 export { Stepper } from './Stepper';
 export { PRTag } from './PRTag';
 export { Skeleton, Bone, CardBones } from './Skeleton';
+export { Toast, useToast, TOAST_SPACE, type ToastData } from './Toast';

@@ -1,6 +1,6 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '@/db';
-import { setLogs, workoutSessions } from '@/db/schema';
+import { setLogs, workoutSessions, type SetLog } from '@/db/schema';
 import type { SessionDiff } from '@/utils/sessionEdit';
 
 type Transactor = Pick<typeof db, 'transaction'>;
@@ -38,17 +38,39 @@ export function applySessionDiff(sessionId: string, diff: SessionDiff, database:
  * Apply a set removal from a workout in progress in one synchronous transaction: delete the
  * removed set's row (if it was logged), then give each moved row its new number. Both are by
  * row id and scoped to the session, so another card of the same exercise is never touched.
+ * Returns the deleted row as it was saved (rest time included), so Undo can put it back exactly.
  */
 export function applySetRemoval(
   sessionId: string,
   deleteId: string | null,
   renumber: readonly { id: string; setNumber: number }[],
   database: Transactor = db
-): void {
-  database.transaction(tx => {
-    if (deleteId) {
-      tx.delete(setLogs).where(and(eq(setLogs.sessionId, sessionId), eq(setLogs.id, deleteId))).run();
+): SetLog | null {
+  return database.transaction(tx => {
+    const removed = deleteId
+      ? tx.delete(setLogs).where(and(eq(setLogs.sessionId, sessionId), eq(setLogs.id, deleteId))).returning().all()
+      : [];
+    for (const r of renumber) {
+      tx.update(setLogs).set({ setNumber: r.setNumber }).where(and(eq(setLogs.sessionId, sessionId), eq(setLogs.id, r.id))).run();
     }
+    return removed[0] ?? null;
+  });
+}
+
+/**
+ * Undo a set removal in one synchronous transaction: put the deleted row back unchanged (if
+ * there was one) and give the moved rows their old numbers. The row must belong to this session,
+ * and must be the one applySetRemoval returned: it is inserted as given.
+ */
+export function applySetRestore(
+  sessionId: string,
+  row: SetLog | null,
+  renumber: readonly { id: string; setNumber: number }[],
+  database: Transactor = db
+): void {
+  if (row && row.sessionId !== sessionId) throw new Error('set belongs to another workout');
+  database.transaction(tx => {
+    if (row) tx.insert(setLogs).values(row).run();
     for (const r of renumber) {
       tx.update(setLogs).set({ setNumber: r.setNumber }).where(and(eq(setLogs.sessionId, sessionId), eq(setLogs.id, r.id))).run();
     }
