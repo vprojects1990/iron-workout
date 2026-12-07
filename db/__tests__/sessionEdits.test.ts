@@ -1,6 +1,8 @@
 jest.mock('@/db', () => ({ db: {} }));
 
-import { applySessionDiff, applySetRemoval, applySetUpdate, applyExerciseSwaps, applySetMeta } from '../sessionEdits';
+import { applySessionDiff, applySetRemoval, applySetRestore, applySetUpdate, applyExerciseSwaps, applySetMeta } from '../sessionEdits';
+
+const savedRow = { id: 'set-2', sessionId: 'sess1', exerciseId: 'ex1', setNumber: 2, reps: 8, weight: 60, restSeconds: 90, rir: 2, isWarmup: false };
 
 function fakeDb(failOn?: string) {
   const log: string[] = [];
@@ -16,6 +18,12 @@ function fakeDb(failOn?: string) {
       if (op === failOn) throw new Error('SQLITE_ERROR');
       log.push(op);
     };
+    c.returning = () => c;
+    c.all = () => {
+      if (op === failOn) throw new Error('SQLITE_ERROR');
+      log.push(op);
+      return op === 'delete' ? [savedRow] : [];
+    };
     return c;
   };
   const tx = { delete: () => chain('delete'), update: () => chain('update'), insert: () => chain('insert') };
@@ -28,6 +36,7 @@ function fakeDb(failOn?: string) {
           const r = cb(tx);
           if (r instanceof Promise) throw new Error('async transaction callback');
           log.push('commit');
+          return r;
         } catch (e) {
           log.push('rollback');
           throw e;
@@ -70,10 +79,46 @@ describe('applySetRemoval', () => {
     expect(log).toEqual(['begin', 'update', 'commit']);
   });
 
+  it('returns the deleted row as saved, so Undo can put it back', () => {
+    const { database } = fakeDb();
+    expect(applySetRemoval('sess1', 'set-2', [], database as never)).toEqual(savedRow);
+  });
+
+  it('returns null when no logged set was deleted', () => {
+    const { database } = fakeDb();
+    expect(applySetRemoval('sess1', null, [{ id: 'set-3', setNumber: 2 }], database as never)).toBeNull();
+  });
+
   it('rolls back the delete if renumbering fails', () => {
     const { log, database } = fakeDb('update');
     expect(() => applySetRemoval('sess1', 'set-2', [{ id: 'set-3', setNumber: 2 }], database as never)).toThrow('SQLITE_ERROR');
     expect(log).toEqual(['begin', 'delete', 'rollback']);
+  });
+});
+
+describe('applySetRestore', () => {
+  it('re-inserts the row unchanged then puts the old numbers back, in one transaction', () => {
+    const { log, database } = fakeDb();
+    applySetRestore('sess1', savedRow, [{ id: 'set-3', setNumber: 3 }], database as never);
+    expect(log).toEqual(['begin', 'values:ex1#2', 'insert', 'update', 'commit']);
+  });
+
+  it('only renumbers when the removed set was never logged', () => {
+    const { log, database } = fakeDb();
+    applySetRestore('sess1', null, [{ id: 'set-3', setNumber: 3 }], database as never);
+    expect(log).toEqual(['begin', 'update', 'commit']);
+  });
+
+  it('rolls back the insert if renumbering fails', () => {
+    const { log, database } = fakeDb('update');
+    expect(() => applySetRestore('sess1', savedRow, [{ id: 'set-3', setNumber: 3 }], database as never)).toThrow('SQLITE_ERROR');
+    expect(log).toEqual(['begin', 'values:ex1#2', 'insert', 'rollback']);
+  });
+
+  it('refuses a row from another workout without touching the database', () => {
+    const { log, database } = fakeDb();
+    expect(() => applySetRestore('other', savedRow, [], database as never)).toThrow('another workout');
+    expect(log).toEqual([]);
   });
 });
 

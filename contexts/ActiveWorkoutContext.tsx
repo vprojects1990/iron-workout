@@ -1,13 +1,13 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { AppState } from 'react-native';
 import { db } from '@/db';
-import { workoutSessions, setLogs } from '@/db/schema';
+import { workoutSessions, setLogs, type SetLog } from '@/db/schema';
 import { eq, isNull } from 'drizzle-orm';
 import { fetchExercisesByIds, fetchTemplateExercisesWithDetails, fetchLastSessionSets } from '@/db/queries';
 import { mergeRestoredExercises } from './restoreExercises';
-import { planSetRemoval } from './setRemoval';
+import { planSetRemoval, renumberBack, checkRestore, type RemovedSet } from './setRemoval';
 import { planSetUpdate } from './setUpdate';
-import { applySetRemoval, applySetUpdate, applyExerciseSwaps, applySetMeta } from '@/db/sessionEdits';
+import { applySetRemoval, applySetRestore, applySetUpdate, applyExerciseSwaps, applySetMeta } from '@/db/sessionEdits';
 import { planExerciseReplace, applySwap, dropSwapsTo, parseSwaps, applySwapsToTemplate, type ExerciseSwaps, type ReplacePlan } from './exerciseReplace';
 import { loadExercisePreferencesSafe, toExerciseSettings } from '@/db/exercisePreferences';
 import { scheduleRestEnd, cancelRestEnd } from '@/utils/restNotification';
@@ -22,6 +22,8 @@ export type { SetData } from '@/types';
 
 // ActiveWorkoutContext uses ActiveSetData internally (aliased as SetData for local use)
 type SetData = ActiveSetData;
+
+export type { RemovedSet } from './setRemoval';
 
 export type ActiveWorkoutState = {
   sessionId: string;
@@ -59,8 +61,16 @@ type ActiveWorkoutContextType = {
     restSeconds?: number | null
   ) => Promise<void>;
   addSet: (exerciseInstanceId: string) => void;
-  /** Remove a set (logged sets are deleted from the database too). Rejects if that fails, after undoing. */
-  removeSet: (exerciseInstanceId: string, setNumber: number) => Promise<void>;
+  /**
+   * Remove a set (logged sets are deleted from the database too). Rejects if that fails, after
+   * undoing. Resolves with what Undo needs, or null when nothing changed or it can't be undone.
+   */
+  removeSet: (exerciseInstanceId: string, setNumber: number) => Promise<RemovedSet | null>;
+  /**
+   * Undo a removeSet. Resolves 'changed' or 'ended' (changing nothing) when that card has changed
+   * since or the workout is over. Rejects if saving fails, after putting the screen back.
+   */
+  restoreSet: (removed: RemovedSet) => Promise<'restored' | 'changed' | 'ended'>;
   /** Rate a logged set's effort (reps in reserve, null clears). Rejects if saving fails, after undoing. */
   setEffort: (exerciseInstanceId: string, setNumber: number, rir: number | null) => Promise<void>;
   /** Mark a set as a warm-up or a working set (logged sets are saved). Rejects if saving fails, after undoing. */
@@ -386,9 +396,9 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
     // Use ref to avoid stale closure
     const workout = activeWorkoutRef.current;
     const exercise = workout?.exercises.find(e => e.id === exerciseInstanceId);
-    if (!workout || !exercise) return;
+    if (!workout || !exercise) return null;
     const plan = planSetRemoval(exercise.sets, setNumber);
-    if (!plan) return;
+    if (!plan) return null;
 
     const previousSets = exercise.sets;
     // Swap this card's sets only if they're still the ones we planned from
@@ -404,16 +414,56 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
 
     // Optimistic update
     replaceSets(previousSets, plan.sets);
-    if (!plan.deleteId && plan.renumber.length === 0) return;
+    const removed: RemovedSet = {
+      sessionId: workout.sessionId,
+      exerciseInstanceId,
+      before: previousSets,
+      after: plan.sets,
+      row: null,
+      renumberBack: renumberBack(previousSets, plan.renumber),
+    };
+    if (!plan.deleteId && plan.renumber.length === 0) return removed;
 
+    let row: SetLog | null;
     try {
-      applySetRemoval(workout.sessionId, plan.deleteId, plan.renumber);
+      row = applySetRemoval(workout.sessionId, plan.deleteId, plan.renumber);
     } catch (error) {
       logError('remove-set-db', error);
       // Rollback: the transaction undid everything, so put the sets back
       replaceSets(plan.sets, previousSets);
       throw error;
     }
+    // A logged set with no saved row means the database had already lost it: nothing to put back
+    if (plan.deleteId && !row) {
+      logError('remove-set-missing-row', new Error('logged set had no saved row'));
+      return null;
+    }
+    return { ...removed, row };
+  }, []);
+
+  const restoreSet = useCallback(async (removed: RemovedSet) => {
+    const check = checkRestore(activeWorkoutRef.current, removed);
+    if (check !== 'ok') return check;
+
+    const swap = (from: SetData[], to: SetData[]) => {
+      const apply = (w: ActiveWorkoutState): ActiveWorkoutState => ({
+        ...w,
+        exercises: w.exercises.map(ex => (ex.id === removed.exerciseInstanceId && ex.sets === from ? { ...ex, sets: to } : ex)),
+      });
+      if (activeWorkoutRef.current) activeWorkoutRef.current = apply(activeWorkoutRef.current);
+      setActiveWorkout(prev => (prev ? apply(prev) : null));
+    };
+
+    swap(removed.after, removed.before);
+    if (!removed.row && removed.renumberBack.length === 0) return 'restored';
+    try {
+      applySetRestore(removed.sessionId, removed.row, removed.renumberBack);
+    } catch (error) {
+      logError('restore-set-db', error);
+      swap(removed.before, removed.after);
+      throw error;
+    }
+    return 'restored';
   }, []);
 
   const updateSet = useCallback(async (exerciseInstanceId: string, setNumber: number, reps: number, weight: number | null) => {
@@ -710,6 +760,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
     completeSet,
     addSet,
     removeSet,
+    restoreSet,
     updateSet,
     setEffort,
     setWarmup,

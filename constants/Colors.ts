@@ -150,6 +150,11 @@ const Colors = {
     // Dims behind a bottom sheet / a full-screen moment: navy ink, never pure black
     scrim: 'rgba(15, 15, 20, 0.45)',
     scrimStrong: 'rgba(15, 15, 20, 0.75)',
+    // Toast: a navy bar with white text (17:1) and a light coral action (6.9:1)
+    toastBackground: '#1A1A2E',
+    toastText: '#FFFFFF',
+    toastAction: '#FF7A8F',
+    toastBorder: 'transparent',
   },
   dark: {
     // Base colors
@@ -245,6 +250,12 @@ const Colors = {
     restTimerText: '#FF7A8F',
     scrim: 'rgba(0, 0, 0, 0.5)',
     scrimStrong: 'rgba(0, 0, 0, 0.75)',
+    // Toast: an elevated grey bar (white 13.9:1, action 5.6:1) with a hairline, since the bar is
+    // close to the dark background
+    toastBackground: '#2C2C2E',
+    toastText: '#FFFFFF',
+    toastAction: '#FF7A8F',
+    toastBorder: '#48484A',
   },
 };
 

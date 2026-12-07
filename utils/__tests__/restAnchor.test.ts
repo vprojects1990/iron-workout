@@ -1,4 +1,4 @@
-import { resolveRestAnchor, adjustAnchorAfterSetDelete } from '../restAnchor';
+import { resolveRestAnchor, adjustAnchorAfterSetDelete, anchorAfterUndo } from '../restAnchor';
 
 const exercises = [
   {
@@ -65,5 +65,24 @@ describe('adjustAnchorAfterSetDelete', () => {
     expect(adjustAnchorAfterSetDelete(anchor, 'bench-1', 4)).toBe(anchor);
     expect(adjustAnchorAfterSetDelete(anchor, 'row-1', 1)).toBe(anchor);
     expect(adjustAnchorAfterSetDelete(null, 'bench-1', 1)).toBeNull();
+  });
+});
+
+describe('anchorAfterUndo', () => {
+  const saved = { exerciseInstanceId: 'a', setNumber: 3 };
+  const moved = { exerciseInstanceId: 'a', setNumber: 2 };
+
+  it('puts the timer back under its set when nothing has moved it since', () => {
+    expect(anchorAfterUndo(moved, moved, saved)).toBe(saved);
+  });
+
+  it('goes back to the fallback (null) when that is where it was', () => {
+    const fallbackMoved = { exerciseInstanceId: 'a', setNumber: 1 };
+    expect(anchorAfterUndo(fallbackMoved, fallbackMoved, null)).toBeNull();
+  });
+
+  it('leaves a newer rest alone (a set logged after the delete)', () => {
+    const newer = { exerciseInstanceId: 'b', setNumber: 1 };
+    expect(anchorAfterUndo(newer, moved, saved)).toBe(newer);
   });
 });

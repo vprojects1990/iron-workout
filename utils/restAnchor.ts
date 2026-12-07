@@ -45,3 +45,15 @@ export function adjustAnchorAfterSetDelete(
   if (deletedSetNumber < anchor.setNumber) return { ...anchor, setNumber: anchor.setNumber - 1 };
   return anchor;
 }
+
+/**
+ * Where the timer goes when a set delete is undone: back to `saved` if it is still where the
+ * delete moved it (`moved`). If anything has re-anchored it since (a set logged), that wins.
+ */
+export function anchorAfterUndo(
+  current: RestAnchor | null,
+  moved: RestAnchor | null,
+  saved: RestAnchor | null
+): RestAnchor | null {
+  return current === moved ? saved : current;
+}

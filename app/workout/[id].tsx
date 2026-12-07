@@ -8,7 +8,7 @@ import { useNextSessionProgress } from '@/hooks/useNextSessionProgress';
 import { suggestNextWeight } from '@/utils/progression';
 import { ExercisePickerModal, ExerciseCard } from '@/components/workout';
 import { useSettings, convertToKg, convertWeight, WeightUnit } from '@/hooks/useSettings';
-import { useActiveWorkoutContext, WorkoutExercise } from '@/contexts/ActiveWorkoutContext';
+import { useActiveWorkoutContext, WorkoutExercise, type RemovedSet } from '@/contexts/ActiveWorkoutContext';
 import { Ionicons } from '@expo/vector-icons';
 import { db } from '@/db';
 import { workoutTemplates } from '@/db/schema';
@@ -17,7 +17,7 @@ import { findNextWorkout, formatNextWorkout } from '@/utils/nextWorkout';
 import { eq } from 'drizzle-orm';
 import * as Haptics from 'expo-haptics';
 import { Audio } from 'expo-av';
-import { Button, SegmentedControl, Skeleton, Bone, CardBones } from '@/components/ui';
+import { Button, SegmentedControl, Skeleton, Bone, CardBones, Toast, useToast, TOAST_SPACE } from '@/components/ui';
 import { Typography, TextStyles } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
 import { logError } from '@/utils/errorLog';
@@ -33,7 +33,7 @@ import { isSettled } from '@/components/workout/ExerciseCard';
 import { pickHint, HINT_TEXT } from '@/utils/workoutHints';
 import { workingSetProgress, sessionRecords, volumeComparison, type SessionRecord, type VolumeComparison } from '@/utils/sessionSummary';
 import { buildRestInfo } from '@/utils/restActivityInfo';
-import { resolveRestAnchor, adjustAnchorAfterSetDelete, type RestAnchor } from '@/utils/restAnchor';
+import { resolveRestAnchor, adjustAnchorAfterSetDelete, anchorAfterUndo, type RestAnchor } from '@/utils/restAnchor';
 
 /** Route id used by "Start Empty Workout": a session with no template. */
 const EMPTY_WORKOUT_ID = 'empty';
@@ -71,6 +71,7 @@ export default function ActiveWorkoutScreen() {
     completeSet: contextCompleteSet,
     addSet: contextAddSet,
     removeSet: contextRemoveSet,
+    restoreSet: contextRestoreSet,
     updateSet: contextUpdateSet,
     setEffort: contextSetEffort,
     setWarmup: contextSetWarmup,
@@ -98,6 +99,8 @@ export default function ActiveWorkoutScreen() {
   const [initialized, setInitialized] = useState(false);
   // Which set the running rest follows: the timer shows directly under it
   const [restAnchor, setRestAnchor] = useState<RestAnchor | null>(null);
+  // "Set 3 deleted · Undo" (one at a time; a new one replaces it)
+  const { toast, show: showToast, hide: hideToast } = useToast();
   const [previousBests, setPreviousBests] = useState<Map<string, Bests> | null>(null);
   const [celebration, setCelebration] = useState<{
     /** Each PR mounts its own card, so it gets its own haptic, announcement and timer. */
@@ -368,13 +371,40 @@ export default function ActiveWorkoutScreen() {
     } else if (next !== shown) {
       setRestAnchor(next);
     }
+    let removed: RemovedSet | null;
     try {
-      await contextRemoveSet(exerciseInstanceId, setNumber);
+      removed = await contextRemoveSet(exerciseInstanceId, setNumber);
     } catch {
       // The set is back where it was; so is the timer's place (a rest that was ended stays ended)
       if (!endsRest) setRestAnchor(savedAnchor);
       Alert.alert('Couldn’t delete set', 'The set is still saved. Please try again.');
+      return;
     }
+    if (!removed) return;
+    const undo = removed;
+    showToast(`Set ${setNumber} deleted`, {
+      label: 'Undo',
+      onPress: () => void handleUndoRemoveSet(undo, next !== shown && !endsRest ? { moved: next, saved: savedAnchor } : null),
+    });
+  };
+
+  // Put a deleted set back, and the rest timer under the same set as before (a rest the delete
+  // ended stays ended). Only onto the state the delete left: the context refuses otherwise.
+  const handleUndoRemoveSet = async (removed: RemovedSet, anchor: { moved: RestAnchor | null; saved: RestAnchor | null } | null) => {
+    let result: 'restored' | 'changed' | 'ended';
+    try {
+      result = await contextRestoreSet(removed);
+    } catch {
+      Alert.alert('Couldn’t undo', 'The set is still deleted. Please try again.');
+      return;
+    }
+    if (result === 'changed') {
+      Alert.alert('Couldn’t undo', 'That exercise has changed since the set was deleted.');
+      return;
+    }
+    if (result === 'ended') return;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (anchor) setRestAnchor(cur => anchorAfterUndo(cur, anchor.moved, anchor.saved));
   };
 
   // Remember the choice for future workouts; the current workout already has it
@@ -619,7 +649,8 @@ export default function ActiveWorkoutScreen() {
       <KeyboardAvoidingView behavior="padding" style={styles.flex} keyboardVerticalOffset={100}>
         <ScrollView
           style={styles.flex}
-          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.xxl }]}
+          // Room for the toast while it's up, so it never covers Finish Workout (or a tap meant for it)
+          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.xxl + (toast ? TOAST_SPACE : 0) }]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
         >
@@ -690,6 +721,8 @@ export default function ActiveWorkoutScreen() {
           )}
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <Toast toast={toast} onHide={hideToast} bottom={insets.bottom + Spacing.md} />
 
       {celebration ? (
         <PRCelebration
