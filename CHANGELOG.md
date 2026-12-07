@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.28.0] - 2026-12-07
+
+### Changed
+- **Easier to tap the weight and reps boxes.** Each box responds across the full height of the set row, not just the box you see
+- **Easier to read logged sets.** The set number and tick on a logged set are darker, so they stand out from the green background
+- **The rest countdown is easier to read** in both light and dark mode, and its −15, +15 and Skip buttons sit further apart
+- **Bigger switches.** The kg/lbs, rest time and other segmented switches are taller and easier to hit
+- **Edit Split:** the weekday and day-name fields are easier to tap
+- **Exercise options:** Done sits further from Remove Exercise
+
+### Fixed
+- **VoiceOver:** buttons are announced as buttons (and as busy while saving), switches say which option is selected, and every control in an exercise's options sheet can be reached
+
 ## [1.27.0] - 2026-12-07
 
 ### Added

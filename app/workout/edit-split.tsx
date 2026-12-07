@@ -357,17 +357,19 @@ export default function EditSplitScreen() {
                   </RNView>
                   <Pressable
                     onPress={() => chooseWeekday(day)}
-                    style={({ pressed }) => [
-                      styles.weekday,
-                      { backgroundColor: pressed ? colors.fillSecondary : colors.fillTertiary },
-                    ]}
+                    // A 44 pt tap area around the 32 pt pill (hitSlop would be clipped by the swipe row)
+                    style={styles.weekdayTarget}
                     accessibilityRole="button"
                     accessibilityLabel={`${dayLabel(day)}, weekday: ${day.dayOfWeek === null ? 'any day' : FULL_DAYS[day.dayOfWeek]}`}
                     accessibilityHint="Choose the weekday"
                   >
-                    <Text style={[styles.weekdayText, { color: colors.text }]}>
-                      {day.dayOfWeek === null ? 'Any' : SHORT_DAYS[day.dayOfWeek]}
-                    </Text>
+                    {({ pressed }) => (
+                      <RNView style={[styles.weekday, { backgroundColor: pressed ? colors.fillSecondary : colors.fillTertiary }]}>
+                        <Text style={[styles.weekdayText, { color: colors.text }]}>
+                          {day.dayOfWeek === null ? 'Any' : SHORT_DAYS[day.dayOfWeek]}
+                        </Text>
+                      </RNView>
+                    )}
                   </Pressable>
                   {day.id ? (
                     <Pressable
@@ -441,8 +443,14 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   dayMain: { flex: 1, paddingVertical: Spacing.sm },
-  dayName: { ...Typography.headline, paddingVertical: Spacing.xxs },
+  // 44 pt to tap, reaching into the row's padding above and the gap below, so the row keeps
+  // its height (the name sits where it did)
+  dayName: { ...Typography.headline, minHeight: 44, marginTop: -Spacing.sm, marginBottom: -(Spacing.md - Spacing.xxs) },
   footnote: { ...Typography.footnote },
+  weekdayTarget: {
+    height: 44,
+    justifyContent: 'center',
+  },
   weekday: {
     minWidth: 52,
     height: 32,

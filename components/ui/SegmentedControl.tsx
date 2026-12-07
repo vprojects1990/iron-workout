@@ -38,36 +38,41 @@ export function SegmentedControl<T extends string>({
 
   return (
     <View
-      style={[
-        styles.container,
-        { backgroundColor: colors.fillTertiary },
-        style,
-      ]}
+      style={[styles.container, { backgroundColor: colors.fillTertiary }, style]}
+      // iOS has no tab-list trait for a plain view; the tab bar trait makes VoiceOver count the
+      // segments ("1 of 2"). Each segment is a button with a selected state, like UISegmentedControl
+      accessibilityRole="tabbar"
     >
-      {options.map((option, index) => {
+      {options.map(option => {
         const isSelected = option.value === selectedValue;
         return (
+          // The whole 44 pt segment takes the tap; the visible thumb is drawn 2 pt inside it
           <Pressable
             key={option.value}
             onPress={() => handleSelect(option.value)}
-            style={({ pressed }) => [
-              styles.option,
-              isSelected && [
-                styles.selectedOption,
-                { backgroundColor: colors.card },
-              ],
-              pressed && { opacity: 0.7 },
-            ]}
+            accessibilityRole="button"
+            accessibilityState={{ selected: isSelected }}
+            style={styles.option}
           >
-            <Text
-              style={[
-                styles.optionText,
-                { color: isSelected ? colors.text : colors.textSecondary },
-                isSelected && styles.selectedOptionText,
-              ]}
-            >
-              {option.label}
-            </Text>
+            {({ pressed }) => (
+              <View
+                style={[
+                  styles.thumb,
+                  isSelected && [styles.selectedOption, { backgroundColor: colors.card }],
+                  pressed && { opacity: 0.7 },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.optionText,
+                    { color: isSelected ? colors.text : colors.textSecondary },
+                    isSelected && styles.selectedOptionText,
+                  ]}
+                >
+                  {option.label}
+                </Text>
+              </View>
+            )}
           </Pressable>
         );
       })}
@@ -79,13 +84,17 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     borderRadius: Radius.medium,
+  },
+  // A full 44 pt tap target (DESIGN.md); the 2 pt padding is the frame around the thumb
+  option: {
+    flex: 1,
+    minHeight: 44,
     padding: 2,
   },
-  option: {
+  thumb: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: Spacing.sm,
     paddingHorizontal: Spacing.md,
     borderRadius: Radius.small,
   },

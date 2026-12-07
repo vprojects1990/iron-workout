@@ -176,6 +176,11 @@ export function Button({
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
       disabled={disabled || loading}
+      // VoiceOver hears "Finish Workout, button", "dimmed" when disabled and busy while saving.
+      // The label stays the title even while the spinner replaces it
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
       style={[
         styles.container,
         sizeStyles.container,

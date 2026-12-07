@@ -202,7 +202,8 @@ export function SetInput({
         onAccessibilityAction={onWarmupAction}
         testID={`logged-set-${set.setNumber}`}
       >
-        {numberCell(warmup ? colors.textSecondary : colors.success, editable ? onStartEdit : undefined)}
+        {/* Text-safe mint: Done Mint itself is only 1.8:1 on the mint wash */}
+        {numberCell(warmup ? colors.textSecondary : colors.successText, editable ? onStartEdit : undefined)}
         <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.value, { color: warmup ? colors.textSecondary : colors.text }]}>
           {set.weight !== null ? shownWeight(set.weight, weightUnit) : '-'}
         </Text>
@@ -223,18 +224,19 @@ export function SetInput({
         </View>
         <View style={styles.actionCol}>
           <View style={[styles.doneBadge, { backgroundColor: warmup ? colors.textTertiary : colors.success }]}>
-            <Ionicons name="checkmark" size={16} color={colors.textOnFill} />
+            {/* Navy ink on mint (white on mint is under 2:1); white stays on the grey warm-up badge */}
+            <Ionicons name="checkmark" size={16} color={warmup ? colors.textOnFill : colors.textOnLightFill} />
           </View>
         </View>
       </Pressable>
     );
   }
 
-  const inputStyle = (field: 'weight' | 'reps') => [
-    styles.input,
+  // The box you see is 32 pt; the field you tap fills the row's full 44 pt around it
+  const boxStyle = (field: 'weight' | 'reps') => [
+    styles.inputBox,
     {
       backgroundColor: colors.inputBackground,
-      color: colors.text,
       borderColor: missing.includes(field) ? colors.error : colors.inputBorder,
       borderWidth: missing.includes(field) ? 1.5 : StyleSheet.hairlineWidth,
     },
@@ -245,31 +247,37 @@ export function SetInput({
     <View style={[styles.row, editing && [styles.completedRow, { backgroundColor: warmup ? colors.fillTertiary : colors.success + '14' }]]}>
       {numberCell(colors.textSecondary)}
       <View style={styles.inputCol}>
-        <TextInput
-          maxFontSizeMultiplier={Layout.maxNumericFontScale}
-          style={inputStyle('weight')}
-          value={weight}
-          onChangeText={(t) => { setWeight(t); if (missing.length) setMissing(m => m.filter(f => f !== 'weight')); }}
-          // While correcting, an empty box is an error, so don't suggest last time's value
-          placeholder={previousInUnit && !editing ? String(previousInUnit.weight) : weightUnit}
-          placeholderTextColor={colors.textTertiary}
-          keyboardType="decimal-pad"
-          selectTextOnFocus
-          accessibilityLabel={`${spokenSet} weight in ${weightUnit}${previousInUnit && !editing ? `, ${fallbackWord} ${previousInUnit.weight}` : ''}`}
-        />
+        <View style={styles.inputTarget}>
+          <View pointerEvents="none" style={boxStyle('weight')} testID={`set-weight-box-${set.setNumber}`} />
+          <TextInput
+            maxFontSizeMultiplier={Layout.maxNumericFontScale}
+            style={[styles.input, { color: colors.text }]}
+            value={weight}
+            onChangeText={(t) => { setWeight(t); if (missing.length) setMissing(m => m.filter(f => f !== 'weight')); }}
+            // While correcting, an empty box is an error, so don't suggest last time's value
+            placeholder={previousInUnit && !editing ? String(previousInUnit.weight) : weightUnit}
+            placeholderTextColor={colors.textTertiary}
+            keyboardType="decimal-pad"
+            selectTextOnFocus
+            accessibilityLabel={`${spokenSet} weight in ${weightUnit}${previousInUnit && !editing ? `, ${fallbackWord} ${previousInUnit.weight}` : ''}`}
+          />
+        </View>
       </View>
       <View style={styles.inputCol}>
-        <TextInput
-          maxFontSizeMultiplier={Layout.maxNumericFontScale}
-          style={inputStyle('reps')}
-          value={reps}
-          onChangeText={(t) => { setReps(t); if (missing.length) setMissing(m => m.filter(f => f !== 'reps')); }}
-          placeholder={previousInUnit && !editing ? String(previousInUnit.reps) : 'reps'}
-          placeholderTextColor={colors.textTertiary}
-          keyboardType="number-pad"
-          selectTextOnFocus
-          accessibilityLabel={`${spokenSet} reps${previousInUnit && !editing ? `, ${fallbackWord} ${previousInUnit.reps}` : ''}`}
-        />
+        <View style={styles.inputTarget}>
+          <View pointerEvents="none" style={boxStyle('reps')} testID={`set-reps-box-${set.setNumber}`} />
+          <TextInput
+            maxFontSizeMultiplier={Layout.maxNumericFontScale}
+            style={[styles.input, { color: colors.text }]}
+            value={reps}
+            onChangeText={(t) => { setReps(t); if (missing.length) setMissing(m => m.filter(f => f !== 'reps')); }}
+            placeholder={previousInUnit && !editing ? String(previousInUnit.reps) : 'reps'}
+            placeholderTextColor={colors.textTertiary}
+            keyboardType="number-pad"
+            selectTextOnFocus
+            accessibilityLabel={`${spokenSet} reps${previousInUnit && !editing ? `, ${fallbackWord} ${previousInUnit.reps}` : ''}`}
+          />
+        </View>
       </View>
       <Pressable
         onPress={handleComplete}
@@ -282,7 +290,7 @@ export function SetInput({
         {({ pressed }) =>
           editing ? (
             <View style={[styles.logButton, { backgroundColor: colors.success, borderColor: colors.success, opacity: pressed ? 0.6 : 1 }]}>
-              <Ionicons name="checkmark" size={18} color={colors.textOnFill} />
+              <Ionicons name="checkmark" size={18} color={colors.textOnLightFill} />
             </View>
           ) : (
             <View style={[styles.logButton, { backgroundColor: colors.fillTertiary, borderColor: colors.separatorOpaque, opacity: pressed ? 0.6 : 1 }]}>
@@ -344,17 +352,31 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.xs,
     paddingBottom: Spacing.xs,
   },
-  // Each box sits centred in a flexible column, so it lines up under the KG / REPS headers
+  // Each box sits centred in a flexible column, so it lines up under the KG / REPS headers.
+  // The column reaches into the row's padding so the field is a full 44 pt tall to tap
   inputCol: {
     flex: 1,
     alignItems: 'center',
+    height: 44,
+    marginVertical: -ROW_PADDING,
   },
   // Compact, but grows with its column (up to 88 pt) so "1000.5" fits at large text sizes
-  input: {
+  inputTarget: {
     width: '100%',
     maxWidth: 88,
-    height: BOX_HEIGHT,
+    height: 44,
+  },
+  // The 32 pt box drawn behind the field
+  inputBox: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: ROW_PADDING,
+    bottom: ROW_PADDING,
     borderRadius: Radius.small,
+  },
+  input: {
+    height: 44,
     textAlign: 'center',
     ...TextStyles.numericMedium,
     fontSize: 17,

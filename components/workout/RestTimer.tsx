@@ -76,7 +76,7 @@ export function RestTimer({ seconds, afterSetNumber, afterSetLabel, onAdjust, on
         accessibilityLabel={`Rest after ${spokenSet}, ${seconds} seconds left`}
       >
         <Text style={[styles.label, { color: colors.textSecondary }]}>Rest</Text>
-        <Text style={[styles.time, { color: colors.accent }]}>{formatRest(seconds)}</Text>
+        <Text style={[styles.time, { color: colors.restTimerText }]}>{formatRest(seconds)}</Text>
       </View>
       <View style={styles.controls}>
         {control('−15', 'Remove 15 seconds', () => onAdjust(-15))}
@@ -116,9 +116,10 @@ const styles = StyleSheet.create({
     fontSize: 20,
     lineHeight: 24,
   },
+  // 8 pt apart so a sweaty thumb doesn't hit Skip for +15
   controls: {
     flexDirection: 'row',
-    gap: Spacing.xs,
+    gap: Spacing.sm,
   },
   control: {
     minWidth: 48,
