@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { StyleSheet, ScrollView, Pressable, Alert, ActivityIndicator } from 'react-native';
+import { StyleSheet, ScrollView, Pressable, Alert } from 'react-native';
 import { Text, View, useColors } from '@/components/Themed';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTemplateExercises, useWorkoutMutations } from '@/hooks/useWorkoutTemplates';
@@ -8,7 +8,7 @@ import { workoutTemplates } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { Card, Badge, SheetHeader } from '@/components/ui';
+import { Card, Badge, SheetHeader, Skeleton, CardBones } from '@/components/ui';
 import { ExercisePickerModal, EQUIPMENT_LABELS, TargetsSheet } from '@/components/workout';
 import { DEFAULT_TARGETS, formatTargets, hasTargets, toSaveRows, type TemplateTargets } from '@/utils/templateTargets';
 import { Typography, TextStyles } from '@/constants/Typography';
@@ -16,6 +16,8 @@ import { Spacing, Radius } from '@/constants/Spacing';
 import { logError } from '@/utils/errorLog';
 
 type EditableExercise = {
+  /** A stable row key, made when the row is created: moving or removing rows keeps each card's state with it. */
+  key: string;
   exerciseId: string;
   name: string;
   equipment: string;
@@ -63,7 +65,8 @@ export default function EditTemplateScreen() {
   useEffect(() => {
     if (!loading && loadedExercises.length >= 0 && !initialized) {
       setEditedExercises(
-        loadedExercises.map(ex => ({
+        loadedExercises.map((ex, i) => ({
+          key: `loaded-${i}-${ex.exerciseId}`,
           exerciseId: ex.exerciseId,
           name: ex.name,
           equipment: ex.equipment,
@@ -80,6 +83,7 @@ export default function EditTemplateScreen() {
   const handleAddExercise = (exercise: { id: string; name: string; equipment: string; primaryMuscle: string }) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setEditedExercises([...editedExercises, {
+      key: `added-${Date.now()}-${exercise.id}`,
       exerciseId: exercise.id,
       name: exercise.name,
       equipment: exercise.equipment,
@@ -135,7 +139,7 @@ export default function EditTemplateScreen() {
   const handleCancel = () => {
     if (isDirty) {
       Alert.alert(
-        'Discard Changes?',
+        'Discard changes?',
         'You have unsaved changes. Are you sure you want to discard them?',
         [
           { text: 'Keep Editing', style: 'cancel' },
@@ -150,8 +154,10 @@ export default function EditTemplateScreen() {
   if (loading || !initialized) {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={colors.textSecondary} />
+        <View style={styles.skeleton}>
+          <Skeleton>
+            <CardBones header rows={4} />
+          </Skeleton>
         </View>
       </View>
     );
@@ -178,7 +184,7 @@ export default function EditTemplateScreen() {
           </View>
         ) : (
           editedExercises.map((exercise, index) => (
-            <Card key={`${exercise.exerciseId}-${index}`} variant="filled" style={styles.exerciseCard} padding="md">
+            <Card key={exercise.key} variant="filled" style={styles.exerciseCard} padding="md">
               <View style={styles.exerciseRow}>
                 <View style={styles.exerciseNumber}>
                   <Text style={[styles.numberText, { color: colors.textTertiary }]}>{index + 1}</Text>
@@ -243,6 +249,7 @@ export default function EditTemplateScreen() {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             setShowPicker(true);
           }}
+          accessibilityRole="button"
         >
           <Ionicons name="add-circle-outline" size={24} color={colors.primary} />
           <Text style={[styles.addButtonText, { color: colors.primary }]}>Add Exercise</Text>
@@ -282,10 +289,8 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+  skeleton: {
+    padding: Spacing.lg,
   },
   scrollView: {
     flex: 1,

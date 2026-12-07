@@ -66,7 +66,7 @@ export function TemplateGroup({
   title: string;
   description?: string | null;
   templates: TemplateWithDetails[];
-  onDeleteTemplate: (id: string) => void;
+  onDeleteTemplate: (template: { id: string; name: string }) => void;
   /** Opens Edit Split, where a day or the whole split is changed (and the split deleted). */
   onEdit: () => void;
   editLabel: string;
@@ -129,7 +129,7 @@ export function TemplateGroup({
             <SwipeableRow
               key={template.id}
               itemId={template.id}
-              onDelete={() => onDeleteTemplate(template.id)}
+              onDelete={() => onDeleteTemplate(template)}
               deleteLabel={`Delete ${template.name}`}
               style={styles.flatSwipe}
               variant="flat"
@@ -191,14 +191,26 @@ export default function WorkoutScreen() {
     refetchDashboard();
   };
 
-  const handleDeleteTemplate = async (templateId: string) => {
-    try {
-      await deleteWorkoutTemplate(templateId);
-      reload();
-    } catch (e) {
-      logError('delete-template', e);
-      Alert.alert('Couldn’t delete workout', 'Please try again.');
-    }
+  // A swipe asks first, like deleting a logged workout in History or a meal
+  const handleDeleteTemplate = (template: { id: string; name: string }) => {
+    Alert.alert(`Delete ${template.name}?`, 'The workout and its exercises are removed from your splits. Workouts you’ve already logged stay in History.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          void (async () => {
+            try {
+              await deleteWorkoutTemplate(template.id);
+              reload();
+            } catch (e) {
+              logError('delete-template', e);
+              Alert.alert('Couldn’t delete workout', 'Please try again.');
+            }
+          })();
+        },
+      },
+    ]);
   };
 
   if (!hasLoadedRef.current) {

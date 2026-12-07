@@ -51,6 +51,8 @@ jest.mock('@/components/Themed', () => {
 jest.mock('@/components/ui', () => {
   const { View, Pressable, Text } = require('react-native');
   return {
+    Skeleton: ({ children }: any) => <View accessibilityLabel="Loading">{children}</View>,
+    CardBones: () => <View />,
     SheetHeader: ({ left, right }: any) => (
       <View>
         <Pressable onPress={left.onPress} accessibilityRole="button"><Text>{left.label}</Text></Pressable>

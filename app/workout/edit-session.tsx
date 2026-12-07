@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, ScrollView, TextInput, Pressable, Alert, ActivityIndicator, AccessibilityInfo, View as RNView } from 'react-native';
+import { StyleSheet, ScrollView, TextInput, Pressable, Alert, AccessibilityInfo, View as RNView } from 'react-native';
 import { useLocalSearchParams, useRouter, useNavigation } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -9,7 +9,7 @@ import { setLogs, workoutSessions } from '@/db/schema';
 import { fetchExercisesByIds } from '@/db/queries';
 import { applySessionDiff } from '@/db/sessionEdits';
 import { Text, View, useColors } from '@/components/Themed';
-import { SheetHeader, SwipeableRow } from '@/components/ui';
+import { SheetHeader, SwipeableRow, Skeleton, CardBones } from '@/components/ui';
 import { useSettings, convertWeight, convertToKg, type WeightUnit } from '@/hooks/useSettings';
 import { diffSessionSets, isEmptyDiff, parseRow, weightText, type EditRow, type ParsedRow, type StoredSet } from '@/utils/sessionEdit';
 import { formatSessionDate } from '@/components/history/groupSessionsByWeek';
@@ -216,7 +216,12 @@ export default function EditSessionScreen() {
         right={{ label: 'Save', emphasis: true, busy: saving, disabled: !original, onPress: handleSave }}
       />
       {!original ? (
-        <ActivityIndicator style={styles.loading} color={colors.textSecondary} />
+        <View style={styles.loading}>
+          <Skeleton>
+            <CardBones header rows={3} />
+            <CardBones header rows={3} />
+          </Skeleton>
+        </View>
       ) : (
         <ScrollView
           style={styles.container}
@@ -306,7 +311,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   loading: {
-    marginTop: Spacing.section,
+    padding: Spacing.lg,
   },
   content: {
     padding: Spacing.lg,

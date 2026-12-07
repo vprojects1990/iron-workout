@@ -106,7 +106,8 @@ const Colors = {
 
     // Input
     inputBackground: '#FFFFFF',
-    inputPlaceholder: '#8E8E93',
+    // 5.2:1 on white (system grey was 3.3:1)
+    inputPlaceholder: '#6C6C70',
     inputBorder: '#E5E5EA',
 
     // Button states
@@ -146,6 +147,9 @@ const Colors = {
     restTimer: BrandColors.accent.light,
     // The rest countdown as text: deep coral, 5:1 on the rest row's fill
     restTimerText: '#C0283F',
+    // Dims behind a bottom sheet / a full-screen moment: navy ink, never pure black
+    scrim: 'rgba(15, 15, 20, 0.45)',
+    scrimStrong: 'rgba(15, 15, 20, 0.75)',
   },
   dark: {
     // Base colors
@@ -239,6 +243,8 @@ const Colors = {
     restTimer: BrandColors.accent.dark,
     // Brand coral is only 3.4:1 on the dark rest row; this lighter coral is about 5:1
     restTimerText: '#FF7A8F',
+    scrim: 'rgba(0, 0, 0, 0.5)',
+    scrimStrong: 'rgba(0, 0, 0, 0.75)',
   },
 };
 

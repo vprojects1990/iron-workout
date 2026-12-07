@@ -1,5 +1,15 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { searchFoods, FoodItem } from '@/utils/foodSearch';
+import { searchFoods, FoodItem, OFFLINE_NO_CACHE } from '@/utils/foodSearch';
+
+/**
+ * Plain words for a failed search. Only the offline case is worth spelling out; anything else
+ * (an HTTP status, a database error) becomes one sentence, never raw technical text.
+ */
+export function searchErrorMessage(e: unknown): string {
+  const message = e instanceof Error ? e.message : '';
+  if (message === OFFLINE_NO_CACHE) return 'No internet connection, and nothing saved for this search yet';
+  return 'Food search isn’t working right now';
+}
 
 export function useFoodSearch() {
   const [query, setQuery] = useState('');
@@ -40,7 +50,7 @@ export function useFoodSearch() {
         }
       } catch (e) {
         if (latestQueryRef.current === text) {
-          setError(e instanceof Error ? e.message : 'Search failed');
+          setError(searchErrorMessage(e));
           setResults([]);
         }
       } finally {

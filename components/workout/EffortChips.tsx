@@ -23,7 +23,7 @@ export function EffortChips({ value, onChange, setLabel }: EffortChipsProps) {
   const colors = useColors();
   return (
     <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel={`How hard was ${setLabel}?`}>
-      <Text style={[styles.prompt, { color: colors.textSecondary }]} importantForAccessibility="no" accessibilityElementsHidden>
+      <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.prompt, { color: colors.textSecondary }]} importantForAccessibility="no" accessibilityElementsHidden>
         How hard?
       </Text>
       <View style={styles.chips}>
@@ -71,10 +71,11 @@ const styles = StyleSheet.create({
   prompt: {
     ...Typography.footnote,
   },
+  // 6 pt: room between chips without cutting "2 left" at large text on a 375 pt screen
   chips: {
     flex: 1,
     flexDirection: 'row',
-    gap: Spacing.xs,
+    gap: Spacing.sm - 2,
   },
   chip: {
     flex: 1,

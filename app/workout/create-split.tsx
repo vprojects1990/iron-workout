@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   StyleSheet,
   ScrollView,
@@ -42,6 +42,7 @@ export default function CreateSplitScreen() {
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
 
   // Step 1: Split details
+  const descriptionRef = useRef<TextInput>(null);
   const [splitName, setSplitName] = useState('');
   const [splitDescription, setSplitDescription] = useState('');
 
@@ -249,6 +250,10 @@ export default function CreateSplitScreen() {
               onChangeText={setSplitName}
               placeholder="e.g., Push/Pull/Legs"
               placeholderTextColor={colors.textTertiary}
+              accessibilityLabel="Split name, required"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => descriptionRef.current?.focus()}
             />
           </View>
 
@@ -256,10 +261,13 @@ export default function CreateSplitScreen() {
             <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>Description (optional)</Text>
             <TextInput
               style={[styles.input, { backgroundColor: colors.inputBackground, color: colors.text }]}
+              ref={descriptionRef}
               value={splitDescription}
               onChangeText={setSplitDescription}
               placeholder="e.g., 3-day split for strength"
               placeholderTextColor={colors.textTertiary}
+              accessibilityLabel="Description, optional"
+              returnKeyType="done"
             />
           </View>
         </>
@@ -307,6 +315,9 @@ export default function CreateSplitScreen() {
                     Haptics.selectionAsync();
                     setSelectedDayId(day.id);
                   }}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
+                  accessibilityLabel={`${day.displayName}, ${hasExercises ? `${exerciseCount} ${exerciseCount === 1 ? 'exercise' : 'exercises'}` : 'needs exercises'}`}
                 >
                   <Text style={[styles.dayTabText, { color: isSelected ? colors.textOnFill : colors.text }]}>
                     {day.displayName}
@@ -363,6 +374,8 @@ export default function CreateSplitScreen() {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                   setShowExercisePicker(true);
                 }}
+                accessibilityRole="button"
+                accessibilityLabel={`Add exercise to ${selectedDay.displayName}`}
               >
                 <Ionicons name="add-circle-outline" size={24} color={colors.primary} />
                 <Text style={[styles.addExerciseText, { color: colors.primary }]}>Add Exercise</Text>

@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.30.0] - 2026-12-07
+
+### Changed
+- **Deleting a workout from your splits asks first**, like deleting a meal or a logged workout
+- **Screens load into their shape** in Settings, Edit Workout, Edit Split and Edit Past Workout, instead of a spinner
+- **Try Again** when Settings or a lift's history can't load, and Settings keeps its Done button while loading
+- **Food search says what went wrong in plain words** instead of technical error text
+- **Easier to read:** placeholder text in light mode, the tap-to-dismiss hint on a PR, and the History date filter in dark mode
+- **Easier to tap:** the History date filter and its clear button, and the effort chips (more space between them)
+- **VoiceOver:** exercise picker rows, New Split's fields and day tabs (with which one is selected and which still need exercises), and the Add Exercise buttons are all named
+- **New Split:** Next on the name moves on to the description
+- Dimmed backgrounds behind sheets use the app's navy instead of black, and the New Split step tick is navy on green
+- Alert wording matches the rest of the app ("Couldn't export your data", "Discard changes?")
+
 ## [1.29.0] - 2026-12-07
 
 ### Fixed

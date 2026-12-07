@@ -7,6 +7,9 @@ const USDA_BASE_URL = 'https://api.nal.usda.gov/fdc/v1/foods/search';
 const CACHE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 const NUTRIENT_IDS = { calories: 1008, protein: 1003, carbs: 1005, fat: 1004 } as const;
 
+/** Thrown when the request fails (no connection) and nothing is cached for the search. */
+export const OFFLINE_NO_CACHE = 'No internet connection and no cached results';
+
 export type FoodItem = {
   fdcId: number;
   description: string;
@@ -154,13 +157,18 @@ export async function searchFoods(query: string): Promise<FoodItem[]> {
     return cached.items;
   }
 
+  let fresh: FoodItem[];
   try {
-    const fresh = await fetchFromUSDA(query);
-    await cacheResults(query, fresh);
-    return fresh;
-  } catch {
-    // Network failure: return stale cache if available
+    fresh = await fetchFromUSDA(query);
+  } catch (e) {
+    // Any failure: stale cache is better than nothing
     if (cached) return cached.items;
-    throw new Error('No internet connection and no cached results');
+    // Only a failed request (fetch throws TypeError) means offline; an HTTP status or a missing
+    // key is a different problem and keeps its own error
+    if (e instanceof TypeError) throw new Error(OFFLINE_NO_CACHE);
+    throw e;
   }
+  // Saving to the cache is best effort: the results are good either way
+  await cacheResults(query, fresh).catch(() => {});
+  return fresh;
 }

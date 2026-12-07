@@ -1,5 +1,56 @@
 [
   {
+    "version": "1.30.0",
+    "date": "2026-12-07",
+    "groups": [
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "Deleting a workout from your splits asks first, like deleting a meal or a logged workout",
+            "sub": []
+          },
+          {
+            "text": "Screens load into their shape in Settings, Edit Workout, Edit Split and Edit Past Workout, instead of a spinner",
+            "sub": []
+          },
+          {
+            "text": "Try Again when Settings or a lift's history can't load, and Settings keeps its Done button while loading",
+            "sub": []
+          },
+          {
+            "text": "Food search says what went wrong in plain words instead of technical error text",
+            "sub": []
+          },
+          {
+            "text": "Easier to read: placeholder text in light mode, the tap-to-dismiss hint on a PR, and the History date filter in dark mode",
+            "sub": []
+          },
+          {
+            "text": "Easier to tap: the History date filter and its clear button, and the effort chips (more space between them)",
+            "sub": []
+          },
+          {
+            "text": "VoiceOver: exercise picker rows, New Split's fields and day tabs (with which one is selected and which still need exercises), and the Add Exercise buttons are all named",
+            "sub": []
+          },
+          {
+            "text": "New Split: Next on the name moves on to the description",
+            "sub": []
+          },
+          {
+            "text": "Dimmed backgrounds behind sheets use the app's navy instead of black, and the New Split step tick is navy on green",
+            "sub": []
+          },
+          {
+            "text": "Alert wording matches the rest of the app (\"Couldn't export your data\", \"Discard changes?\")",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.29.0",
     "date": "2026-12-07",
     "groups": [

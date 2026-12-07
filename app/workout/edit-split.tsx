@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActionSheetIOS,
-  ActivityIndicator,
   Alert,
   Pressable,
   ScrollView,
@@ -12,7 +11,7 @@ import {
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Text, View, useColors } from '@/components/Themed';
-import { Button, SheetHeader, SwipeableRow } from '@/components/ui';
+import { Button, SheetHeader, SwipeableRow, Skeleton, CardBones } from '@/components/ui';
 import { FULL_DAYS } from '@/constants/Labels';
 import { Typography } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
@@ -274,8 +273,10 @@ export default function EditSplitScreen() {
     return (
       <View style={[styles.container, { backgroundColor: colors.groupedBackground }]}>
         <SheetHeader title={title} left={{ label: 'Cancel', onPress: () => router.back() }} />
-        <View style={styles.centered}>
-          <ActivityIndicator color={colors.textSecondary} />
+        <View style={styles.skeleton}>
+          <Skeleton>
+            <CardBones rows={4} />
+          </Skeleton>
         </View>
       </View>
     );
@@ -414,6 +415,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   flex: { flex: 1 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent' },
+  skeleton: { padding: Spacing.lg },
   content: { padding: Spacing.lg, paddingBottom: Spacing.xxxl },
   sectionLabel: {
     ...Typography.footnote,
