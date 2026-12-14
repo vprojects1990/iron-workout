@@ -339,16 +339,25 @@ export default function ActiveWorkoutScreen() {
           text: 'Remove',
           style: 'destructive',
           onPress: () => {
-            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
             setActiveExerciseMenu(null);
-            // The rest is shown under this exercise's set: don't leave it running with nowhere to show.
-            // Check where the timer actually is (it may be on the fallback set).
+            // Check where the timer is before the card goes (it may be on the fallback set)
             const shown = resolveRestAnchor(activeWorkout?.exercises ?? [], restAnchor);
+            try {
+              if (contextRemoveExercise(exerciseId) === 'saving') {
+                Alert.alert('Still saving a set', 'Try removing this exercise again in a moment.');
+                return;
+              }
+            } catch (e) {
+              logError('remove-exercise', e);
+              Alert.alert('Couldn’t remove exercise', 'Its sets are still saved. Please try again.');
+              return;
+            }
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            // The rest was shown under this exercise's set: don't leave it running with nowhere to show
             if (shown?.exerciseInstanceId === exerciseId) {
               dismissRestTimer();
               setRestAnchor(null);
             }
-            contextRemoveExercise(exerciseId);
           },
         },
       ]

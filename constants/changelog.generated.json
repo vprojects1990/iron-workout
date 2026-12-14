@@ -1,5 +1,30 @@
 [
   {
+    "version": "1.32.0",
+    "date": "2026-12-07",
+    "groups": [
+      {
+        "title": "Fixed",
+        "items": [
+          {
+            "text": "A workout comes back exactly as you left it if the app is closed or restarts mid-workout. Before, it was rebuilt from the split, so:",
+            "sub": [
+              "an exercise you'd removed came back;",
+              "one you'd added but not logged yet disappeared;",
+              "a replaced exercise went back to the split's number of sets;",
+              "warm-up rows and per-exercise rest or units reset;",
+              "a running rest timer was lost."
+            ]
+          },
+          {
+            "text": "Removing an exercise now deletes its logged sets, as its confirmation says. Before, they stayed saved and still counted in History and Insights",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.31.0",
     "date": "2026-12-07",
     "groups": [

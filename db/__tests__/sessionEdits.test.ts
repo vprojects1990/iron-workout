@@ -1,6 +1,6 @@
 jest.mock('@/db', () => ({ db: {} }));
 
-import { applySessionDiff, applySetRemoval, applySetRestore, applySetUpdate, applyExerciseSwaps, applySetMeta } from '../sessionEdits';
+import { applySessionDiff, applySetRemoval, applySetRestore, applySessionState, applyExerciseRemoval, applySetUpdate, applyExerciseSwaps, applySetMeta } from '../sessionEdits';
 
 const savedRow = { id: 'set-2', sessionId: 'sess1', exerciseId: 'ex1', setNumber: 2, reps: 8, weight: 60, restSeconds: 90, rir: 2, isWarmup: false };
 
@@ -195,3 +195,38 @@ describe('applyExerciseSwaps', () => {
   });
 });
 
+
+describe('applySessionState', () => {
+  it('writes the saved shape, or clears it with null', () => {
+    const set = jest.fn(() => ({ where: () => ({ run: () => undefined }) }));
+    const database = { update: () => ({ set }) };
+    applySessionState('sess1', '{"v":1}', database as never);
+    applySessionState('sess1', null, database as never);
+    expect(set.mock.calls).toEqual([[{ sessionState: '{"v":1}' }], [{ sessionState: null }]]);
+  });
+
+  it('only writes an unfinished session, so a late save never lands on a finished workout', () => {
+    const where = jest.fn((_cond: unknown) => ({ run: () => undefined }));
+    applySessionState('sess1', '{}', { update: () => ({ set: () => ({ where }) }) } as never);
+    const { SQLiteSyncDialect } = require('drizzle-orm/sqlite-core');
+    const q = new SQLiteSyncDialect().sqlToQuery(where.mock.calls[0][0]);
+    expect(q.sql).toMatch(/"completed_at" is null/);
+  });
+});
+
+describe('applyExerciseRemoval', () => {
+  it("deletes the card's logged sets by id within the session, and does nothing when it has none", () => {
+    const run = jest.fn();
+    const where = jest.fn((_cond: unknown) => ({ run }));
+    const del = jest.fn(() => ({ where }));
+    applyExerciseRemoval('sess1', [], { delete: del } as never);
+    expect(del).not.toHaveBeenCalled();
+    applyExerciseRemoval('sess1', ['s1', 's2'], { delete: del } as never);
+    expect(run).toHaveBeenCalledTimes(1);
+    // The condition names the session and the ids (rendered by Drizzle's SQL builder)
+    const { SQLiteSyncDialect } = require('drizzle-orm/sqlite-core');
+    const q = new SQLiteSyncDialect().sqlToQuery(where.mock.calls[0][0]);
+    expect(q.sql).toMatch(/"session_id" = \? and "set_logs"\."id" in \(\?, \?\)/);
+    expect(q.params).toEqual(['sess1', 's1', 's2']);
+  });
+});

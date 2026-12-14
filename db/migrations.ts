@@ -55,7 +55,8 @@ export async function runMigrations() {
       started_at INTEGER NOT NULL,
       completed_at INTEGER,
       duration_seconds INTEGER,
-      exercise_swaps TEXT
+      exercise_swaps TEXT,
+      session_state TEXT
     )
   `);
 
@@ -198,6 +199,10 @@ export async function runMigrations() {
   const sessionCols = await db.all<{ name: string }>(sql`PRAGMA table_info(workout_sessions)`);
   if (!sessionCols.some(col => col.name === 'exercise_swaps')) {
     await db.run(sql`ALTER TABLE workout_sessions ADD COLUMN exercise_swaps TEXT`);
+  }
+  // Migration: the shape of a workout in progress, so a restart restores it exactly (v1.32.0)
+  if (!sessionCols.some(col => col.name === 'session_state')) {
+    await db.run(sql`ALTER TABLE workout_sessions ADD COLUMN session_state TEXT`);
   }
 
   // Migration: Add day_of_week column to workout_templates if it doesn't exist
