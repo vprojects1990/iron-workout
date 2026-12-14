@@ -117,6 +117,7 @@ export function DateRangeSheet({ visible, range, earliest, onClose, onApply }: P
                   minimumDate={minDate}
                   maximumDate={maxDate}
                   onChange={onFrom}
+                  accentColor={colors.tint}
                   accessibilityLabel="From date"
                 />
               </View>
@@ -130,6 +131,7 @@ export function DateRangeSheet({ visible, range, earliest, onClose, onApply }: P
                   minimumDate={minDate}
                   maximumDate={maxDate}
                   onChange={onTo}
+                  accentColor={colors.tint}
                   accessibilityLabel="To date"
                 />
               </View>

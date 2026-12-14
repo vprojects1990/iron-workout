@@ -287,3 +287,56 @@ export function fetchTemplateSchedule(): {
     .from(workoutTemplates)
     .all();
 }
+
+/**
+ * The exercises logged most recently, newest first, one entry each (finished workouts only).
+ * For the picker's Recent group.
+ */
+export function fetchRecentExerciseIds(limit: number): string[] {
+  const lastDone = sql<number>`max(${workoutSessions.completedAt})`;
+  return db
+    .select({ exerciseId: setLogs.exerciseId, lastDone })
+    .from(setLogs)
+    .innerJoin(workoutSessions, eq(setLogs.sessionId, workoutSessions.id))
+    .where(isNotNull(workoutSessions.completedAt))
+    .groupBy(setLogs.exerciseId)
+    // Within one workout every exercise has the same finish time: the one logged last comes first
+    .orderBy(desc(lastDone), desc(sql`max(${setLogs}.rowid)`))
+    .limit(limit)
+    .all()
+    .map(r => r.exerciseId);
+}
+
+/** How long the last few finished sessions of a workout took, in seconds, newest first. */
+export function fetchRecentDurations(templateId: string, limit: number): number[] {
+  return db
+    .select({ durationSeconds: workoutSessions.durationSeconds })
+    .from(workoutSessions)
+    .where(and(eq(workoutSessions.templateId, templateId), isNotNull(workoutSessions.completedAt), isNotNull(workoutSessions.durationSeconds)))
+    .orderBy(desc(workoutSessions.completedAt))
+    .limit(limit)
+    .all()
+    .map(r => r.durationSeconds)
+    .filter((d): d is number => d !== null && d > 0);
+}
+
+/**
+ * Working sets logged the last time a workout was finished (warm-ups don't count), or null if
+ * it never has been.
+ */
+export function fetchLastWorkingSetCount(templateId: string): number | null {
+  const last = db
+    .select({ id: workoutSessions.id })
+    .from(workoutSessions)
+    .where(and(eq(workoutSessions.templateId, templateId), isNotNull(workoutSessions.completedAt)))
+    .orderBy(desc(workoutSessions.completedAt))
+    .limit(1)
+    .get();
+  if (!last) return null;
+  const row = db
+    .select({ count: sql<number>`COUNT(*)` })
+    .from(setLogs)
+    .where(and(eq(setLogs.sessionId, last.id), eq(setLogs.isWarmup, false)))
+    .get();
+  return row && row.count > 0 ? row.count : null;
+}

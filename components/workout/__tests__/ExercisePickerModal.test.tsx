@@ -57,6 +57,9 @@ jest.mock('@/components/Themed', () => {
   return { Text, View, useColors: () => new Proxy({}, { get: () => '#000000' }) };
 });
 
+const mockRecentIds = jest.fn((_limit: number): string[] => []);
+jest.mock('@/db/queries', () => ({ fetchRecentExerciseIds: (limit: number) => mockRecentIds(limit) }));
+
 const renderPicker = () => {
   const onSelect = jest.fn();
   const utils = render(<ExercisePickerModal visible onClose={jest.fn()} onSelect={onSelect} />);
@@ -71,6 +74,50 @@ beforeEach(() => {
   jest.requireMock('@/utils/errorLog').logError.mockClear();
   mockCreate.mockReset();
   mockAddLocal.mockReset();
+  mockRecentIds.mockReset();
+  mockRecentIds.mockReturnValue([]);
+});
+
+describe('Recent and forgiving search', () => {
+  it('lists recently logged exercises first when just browsing, newest first', () => {
+    mockRecentIds.mockReturnValue(['ohp', 'db-bench', 'gone']);
+    const utils = renderPicker();
+    expect(utils.getByText('Recent')).toBeTruthy();
+    // In Recent and again in its muscle group
+    expect(utils.getAllByText('Overhead Press')).toHaveLength(2);
+    // Newest first: Overhead Press, then the dumbbell Bench Press, before the muscle groups
+    const order = utils.getAllByText(/^(Recent|Overhead Press|Bench Press)$/).map(n => n.props.children);
+    expect(order.slice(0, 3)).toEqual(['Recent', 'Overhead Press', 'Bench Press']);
+  });
+
+  it('hides Recent while searching', () => {
+    mockRecentIds.mockReturnValue(['ohp']);
+    const utils = renderPicker();
+    search(utils, 'press');
+    expect(utils.queryByText('Recent')).toBeNull();
+  });
+
+  it('shows no Recent group when nothing has been logged', () => {
+    const utils = renderPicker();
+    expect(utils.queryByText('Recent')).toBeNull();
+  });
+
+  it('finds exercises by short form and in any word order', () => {
+    const utils = renderPicker();
+    search(utils, 'ohp');
+    expect(utils.getByText('Overhead Press')).toBeTruthy();
+    search(utils, 'press db');
+    expect(utils.getAllByText('Bench Press')).toHaveLength(1);
+  });
+
+  it('still works if the recent list cannot be read', () => {
+    mockRecentIds.mockImplementation(() => {
+      throw new Error('db busy');
+    });
+    const utils = renderPicker();
+    expect(utils.getByText('Overhead Press')).toBeTruthy();
+    expect(jest.requireMock('@/utils/errorLog').logError).toHaveBeenCalledWith('recent-exercises', expect.any(Error));
+  });
 });
 
 describe('Create row', () => {

@@ -48,14 +48,20 @@ import {
   type ExerciseLike,
 } from '@/utils/customExercise';
 import { logError } from '@/utils/errorLog';
+import { matchesExercise, matchRank } from '@/utils/exerciseSearch';
+import { fetchRecentExerciseIds } from '@/db/queries';
 import { CreateExerciseForm, type ExistingNotice } from './CreateExerciseForm';
 
 export { EQUIPMENT_LABELS, MUSCLE_LABELS } from '@/constants/Labels';
 
 type SelectedExercise = { id: string; name: string; equipment: string; primaryMuscle: string };
 
-type SectionHeader = { type: 'header'; muscle: string };
-type ExerciseItem = { type: 'exercise' } & PickerExercise;
+type SectionHeader = { type: 'header'; muscle: string; title?: string };
+/** `recent`: a copy in the Recent group (the same exercise is also in its muscle group). */
+type ExerciseItem = { type: 'exercise'; recent?: boolean } & PickerExercise;
+
+/** How many exercises the Recent group shows. */
+export const RECENT_COUNT = 8;
 type CreateItem = { type: 'create'; name: string };
 type EmptyItem = { type: 'empty'; text: string };
 type ListItem = SectionHeader | ExerciseItem | CreateItem | EmptyItem;
@@ -98,6 +104,8 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
 
   const [searchQuery, setSearchQuery] = useState('');
   const [muscleFilter, setMuscleFilter] = useState<string | null>(null);
+  // Exercises logged most recently, newest first (read each time the sheet opens)
+  const [recentIds, setRecentIds] = useState<string[]>([]);
   const [mode, setMode] = useState<'browse' | 'create'>('browse');
   const [name, setName] = useState('');
   const [nameError, setNameError] = useState<string | null>(null);
@@ -139,6 +147,13 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
     resetAll();
     const muscle = similarTo ? allExercisesRef.current.find(ex => ex.id === similarTo)?.primaryMuscle : undefined;
     if (muscle) setMuscleFilter(muscle);
+    try {
+      setRecentIds(fetchRecentExerciseIds(RECENT_COUNT));
+    } catch (e) {
+      // The picker works without it
+      logError('recent-exercises', e);
+      setRecentIds([]);
+    }
     void refetch();
   }, [visible, resetAll, refetch, similarTo]);
 
@@ -155,11 +170,13 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
 
   const listData = useMemo<ListItem[]>(() => {
     const q = query.toLowerCase();
+    // Forgiving: words in any order, short forms, plurals (utils/exerciseSearch.ts)
     const filtered = allExercises.filter(
-      ex =>
-        (activeFilter === null || ex.primaryMuscle === activeFilter) &&
-        (ex.name.toLowerCase().includes(q) || ex.primaryMuscle.toLowerCase().includes(q))
+      ex => (activeFilter === null || ex.primaryMuscle === activeFilter) && matchesExercise(query, ex)
     );
+    // Best names first: the exact name, then names starting with what was typed. Groups follow
+    // the order of their first exercise, so the group holding the best match leads too
+    if (q) filtered.sort((a, b) => matchRank(query, a.name) - matchRank(query, b.name));
 
     // A Map, not an object: a restored backup can hold any muscle string (even "toString")
     const grouped = new Map<string, PickerExercise[]>();
@@ -171,6 +188,15 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
 
     const items: ListItem[] = [];
     if (!q) items.push({ type: 'create', name: '' });
+    // Recent first, when just browsing
+    if (!q && activeFilter === null) {
+      const byId = new Map(allExercises.map(ex => [ex.id, ex]));
+      const recent = recentIds.map(id => byId.get(id)).filter((ex): ex is PickerExercise => !!ex);
+      if (recent.length > 0) {
+        items.push({ type: 'header', muscle: 'recent', title: 'Recent' });
+        for (const ex of recent) items.push({ type: 'exercise', recent: true, ...ex });
+      }
+    }
     if (filtered.length === 0 && activeFilter !== null) {
       const muscle = labelFor(MUSCLE_LABELS, activeFilter).toLowerCase();
       items.push({ type: 'empty', text: q ? `No ${muscle} exercises match “${query}”` : `No ${muscle} exercises` });
@@ -183,7 +209,7 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
     // and the form points at the existing one with "Use it"
     if (q) items.push({ type: 'create', name: query });
     return items;
-  }, [allExercises, query, activeFilter]);
+  }, [allExercises, query, activeFilter, recentIds]);
 
   const handleClose = () => {
     Keyboard.dismiss();
@@ -322,7 +348,7 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
         return (
           <RNView style={styles.sectionHeader}>
             <Text style={[styles.muscleTitle, { color: colors.textTertiary }]}>
-              {labelFor(MUSCLE_LABELS, item.muscle)}
+              {item.title ?? labelFor(MUSCLE_LABELS, item.muscle)}
             </Text>
           </RNView>
         );
@@ -439,10 +465,10 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
                   getItemType={item => item.type}
                   keyExtractor={item =>
                     item.type === 'header'
-                      ? `header-${item.muscle}`
+                      ? `header-${item.title ? 'recent' : 'muscle'}-${item.muscle}`
                       : item.type === 'create' || item.type === 'empty'
                         ? item.type
-                        : item.id
+                        : `${item.recent ? 'recent' : 'all'}-${item.id}`
                   }
                   keyboardShouldPersistTaps="handled"
                   keyboardDismissMode="on-drag"

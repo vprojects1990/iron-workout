@@ -1,5 +1,6 @@
 import type { TemplateWithDetails } from '@/hooks/useWorkoutTemplates';
 import type { NextWorkoutNote } from '@/utils/nextWorkout';
+import { describeWorkoutSize, type WorkoutEstimate } from '@/utils/workoutEstimate';
 
 export type TodayKind =
   | { kind: 'resume'; name: string; templateId: string | null; detail: string }
@@ -15,6 +16,8 @@ interface Input {
   suggestion: { template: TemplateWithDetails; reason: string } | null;
   /** The next scheduled workout, shown once today is logged. */
   nextWorkout?: NextWorkoutNote | null;
+  /** Sets and minutes the workout took recently, shown before you start (null if unknown). */
+  estimateFor?: (templateId: string) => WorkoutEstimate | null;
   now?: Date;
 }
 
@@ -31,7 +34,7 @@ export function formatElapsed(startedAt: Date, now: Date = new Date()): string {
  * Priority: resume an in-progress workout > set up (no templates) > logged today >
  * today's suggestion > first template (fallback when no suggestion is available).
  */
-export function deriveTodayState({ active, templates, workedOutToday, suggestion, nextWorkout = null, now = new Date() }: Input): TodayKind {
+export function deriveTodayState({ active, templates, workedOutToday, suggestion, nextWorkout = null, estimateFor, now = new Date() }: Input): TodayKind {
   if (active) {
     const elapsed = formatElapsed(active.startedAt, now);
     return {
@@ -45,11 +48,13 @@ export function deriveTodayState({ active, templates, workedOutToday, suggestion
   }
   if (templates.length === 0) return { kind: 'setup' };
   if (workedOutToday) return { kind: 'done', next: nextWorkout };
+  // What you're signing up for, before you start: exercises, sets and time
+  const size = (t: TemplateWithDetails) => describeWorkoutSize(t.exerciseCount, estimateFor?.(t.id) ?? null);
   if (suggestion) {
-    return { kind: 'start', template: suggestion.template, detail: `${suggestion.reason} · ${suggestion.template.exerciseCount} exercises` };
+    return { kind: 'start', template: suggestion.template, detail: `${suggestion.reason} · ${size(suggestion.template)}` };
   }
   const first = templates[0];
-  return { kind: 'start', template: first, detail: `${first.exerciseCount} exercises` };
+  return { kind: 'start', template: first, detail: size(first) };
 }
 
 /**

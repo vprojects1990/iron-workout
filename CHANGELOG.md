@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.33.0] - 2026-12-14
+
+### Added
+- **Recent exercises** at the top of Add Exercise: the last 8 you've logged, newest first, so you rarely need to search
+- **The size of today's workout before you start:** the Today card shows "6 exercises · 18 sets · about 55 min". The sets are what you logged last time, and the time is typical of your last few sessions
+- **Finish in the top bar** during a workout, so you don't have to scroll to the bottom to end it
+
+### Changed
+- **Exercise search is forgiving:**
+  - Words can be in any order ("press bench").
+  - Hyphens and spaces don't matter ("pullup" finds Pull-Up), and plurals match.
+  - Gym short forms work: db, bb, kb, ohp, rdl, sldl, ez, bw, bp.
+  - Names that start with what you typed come first.
+- The History date pickers are coral like the rest of the app, instead of iOS blue
+
 ## [1.32.0] - 2026-12-07
 
 ### Fixed

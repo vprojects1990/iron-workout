@@ -19,6 +19,8 @@ import { Spacing, Radius, Layout } from '@/constants/Spacing';
 import { haptics } from '@/utils/haptics';
 import { formatLastPerformed, getGreeting } from '@/utils/dates';
 import { logError } from '@/utils/errorLog';
+import { estimateMinutes, type WorkoutEstimate } from '@/utils/workoutEstimate';
+import { fetchLastWorkingSetCount, fetchRecentDurations } from '@/db/queries';
 
 const DAY_ABBREVIATIONS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -152,6 +154,26 @@ export default function WorkoutScreen() {
   // Only the first load shows a full-screen spinner; refetches on focus keep the content
   const hasLoadedRef = useRef(false);
   if (!loading && !dashboardLoading) hasLoadedRef.current = true;
+  // Sets and time each workout took recently, read once per dashboard load (after a workout is
+  // finished the dashboard reloads, so this does too)
+  const estimateFor = useMemo(() => {
+    const cache = new Map<string, WorkoutEstimate | null>();
+    return (templateId: string): WorkoutEstimate | null => {
+      if (!cache.has(templateId)) {
+        try {
+          cache.set(templateId, {
+            sets: fetchLastWorkingSetCount(templateId),
+            minutes: estimateMinutes(fetchRecentDurations(templateId, 3)),
+          });
+        } catch (e) {
+          logError('workout-estimate', e);
+          cache.set(templateId, null);
+        }
+      }
+      return cache.get(templateId) ?? null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dashboardData]);
   const { deleteWorkoutTemplate } = useWorkoutMutations();
   const { hasActiveWorkout, activeWorkout } = useActiveWorkoutContext();
   const { settings, refetch: refetchSettings } = useSettings();
@@ -242,6 +264,7 @@ export default function WorkoutScreen() {
 
   // The single primary action at the top of the screen
   const derived = deriveTodayState({
+    estimateFor,
     active: hasActiveWorkout && activeWorkout
       ? {
           templateName: activeWorkout.templateName,

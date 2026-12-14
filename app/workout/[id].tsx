@@ -644,13 +644,29 @@ export default function ActiveWorkoutScreen() {
       <View style={[styles.headerWrap, { borderBottomColor: colors.separator }]}>
         <View style={styles.header}>
           <Pressable onPress={handleClose} style={({ pressed }) => [styles.headerSide, pressed && { opacity: 0.5 }]} accessibilityRole="button" accessibilityLabel="Leave workout">
-            <Text style={[styles.headerAction, { color: colors.tint }]}>Close</Text>
+            <Text style={[styles.headerAction, { color: colors.tint }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.4}>
+              Close
+            </Text>
           </Pressable>
           <View style={styles.headerCenter} accessible accessibilityLabel={`${activeWorkout.templateName}, ${formatTime(elapsedSeconds)} elapsed`}>
             <Text style={[styles.headerTitle, { color: colors.text }]} numberOfLines={1}>{activeWorkout.templateName}</Text>
             <Text style={[styles.headerTimer, { color: colors.textSecondary }]}>{formatTime(elapsedSeconds)}</Text>
           </View>
-          <View style={styles.headerSide} />
+          {/* Finish is always in reach, not only at the bottom of a long list (same confirm) */}
+          {activeWorkout.exercises.length > 0 ? (
+            <Pressable
+              onPress={handleFinish}
+              style={({ pressed }) => [styles.headerSide, styles.headerSideRight, pressed && { opacity: 0.5 }]}
+              accessibilityRole="button"
+              accessibilityLabel="Finish workout"
+            >
+              <Text style={[styles.headerAction, styles.headerFinish, { color: colors.tint }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.4}>
+                Finish
+              </Text>
+            </Pressable>
+          ) : (
+            <View style={styles.headerSide} />
+          )}
         </View>
         <WorkoutProgress {...workingSetProgress(activeWorkout.exercises)} />
       </View>
@@ -854,6 +870,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.sm,
   },
   headerAction: { ...Typography.body },
+  headerSideRight: { alignItems: 'flex-end' },
+  headerFinish: { fontWeight: '600' },
   headerCenter: { flex: 1, alignItems: 'center' },
   headerTitle: { ...Typography.headline },
   headerTimer: { ...TextStyles.numericSmall, marginTop: Spacing.xxs },

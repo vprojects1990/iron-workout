@@ -1,5 +1,46 @@
 [
   {
+    "version": "1.33.0",
+    "date": "2026-12-14",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Recent exercises at the top of Add Exercise: the last 8 you've logged, newest first, so you rarely need to search",
+            "sub": []
+          },
+          {
+            "text": "The size of today's workout before you start: the Today card shows \"6 exercises · 18 sets · about 55 min\". The sets are what you logged last time, and the time is typical of your last few sessions",
+            "sub": []
+          },
+          {
+            "text": "Finish in the top bar during a workout, so you don't have to scroll to the bottom to end it",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "Exercise search is forgiving:",
+            "sub": [
+              "Words can be in any order (\"press bench\").",
+              "Hyphens and spaces don't matter (\"pullup\" finds Pull-Up), and plurals match.",
+              "Gym short forms work: db, bb, kb, ohp, rdl, sldl, ez, bw, bp.",
+              "Names that start with what you typed come first."
+            ]
+          },
+          {
+            "text": "The History date pickers are coral like the rest of the app, instead of iOS blue",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.32.0",
     "date": "2026-12-07",
     "groups": [
