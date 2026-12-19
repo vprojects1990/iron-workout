@@ -7,16 +7,18 @@ import { Spacing, Layout } from '@/constants/Spacing';
 interface WorkoutProgressProps {
   done: number;
   total: number;
+  minutes?: number;
 }
 
 /**
  * "12 of 18 sets" with a thin mint bar, under the active workout's header. Seeing the finish line
  * get closer is what keeps you going (goal-gradient). Working sets only, the same as the summary.
  */
-export function WorkoutProgress({ done, total }: WorkoutProgressProps) {
+export function WorkoutProgress({ done, total, minutes }: WorkoutProgressProps) {
   const colors = useColors();
-  if (total === 0) return null;
-  const fraction = Math.min(1, done / total);
+  if (total === 0 && !minutes) return null;
+  const label = [total ? `${done} of ${total} sets` : '', minutes ? `~${minutes} min left` : ''].filter(Boolean).join(' · ');
+  const fraction = Math.min(1, done / Math.max(1, total));
 
   return (
     <View
@@ -24,14 +26,14 @@ export function WorkoutProgress({ done, total }: WorkoutProgressProps) {
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel="Working sets"
-      accessibilityValue={{ min: 0, max: total, now: done, text: `${done} of ${total} sets` }}
+      accessibilityValue={{ min: 0, max: total, now: done, text: label }}
       testID="workout-progress"
     >
       <View style={[styles.track, { backgroundColor: colors.fillTertiary }]}>
         <View style={[styles.fill, { width: `${fraction * 100}%`, backgroundColor: colors.success }]} testID="workout-progress-fill" />
       </View>
       <Text style={[styles.label, { color: colors.textSecondary }]} maxFontSizeMultiplier={Layout.maxNumericFontScale}>
-        {done} of {total} sets
+        {label}
       </Text>
     </View>
   );

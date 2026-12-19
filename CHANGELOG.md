@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.34.0] - 2026-12-19
+
+### Added
+- See roughly how many minutes remain beside your working sets. The estimate includes warm-ups and rest.
+- After logging a set, look for the coloured marker on the next open row. It scrolls into view when needed.
+- Tap Reorder exercises and drag the handles to change the order for this session. Your saved split stays the same.
+
 ## [1.33.0] - 2026-12-14
 
 ### Added

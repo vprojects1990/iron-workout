@@ -22,7 +22,7 @@ export function buildRestInfo(
     !completed && !(ex.id === exerciseInstanceId && n === setNumber);
 
   const index = exercises.findIndex(ex => ex.id === exerciseInstanceId);
-  const ordered = index >= 0 ? exercises.slice(index) : [];
+  const ordered = index >= 0 ? [...exercises.slice(index), ...exercises.slice(0, index)] : [];
 
   for (const ex of ordered) {
     const at = ex.sets.findIndex(s => isOpen(ex, s.setNumber, s.completed));

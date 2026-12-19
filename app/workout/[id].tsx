@@ -27,6 +27,8 @@ import { startingRows } from '@/utils/templateTargets';
 import { detectPR, e1rm, roundHalf, type Bests, type PRKind } from '@/utils/records';
 import { PRCelebration } from '@/components/animations/PRCelebration';
 import { PulseConfirm } from '@/components/animations/PulseConfirm';
+import { ExerciseOrder } from '@/components/workout/ExerciseOrder';
+import { nextOpenSet, remainingMinutes } from '@/utils/workoutFlow';
 import { WorkoutProgress } from '@/components/workout/WorkoutProgress';
 import { SummaryHighlights } from '@/components/workout/SummaryHighlights';
 import { isSettled } from '@/components/workout/ExerciseCard';
@@ -63,6 +65,7 @@ export default function ActiveWorkoutScreen() {
 
   const {
     activeWorkout,
+    reorderExercises,
     hasActiveWorkout,
     isLoading: contextLoading,
     elapsedSeconds,
@@ -94,6 +97,29 @@ export default function ActiveWorkoutScreen() {
   const [replaceTarget, setReplaceTarget] = useState<{ id: string; name: string; exerciseId: string } | null>(null);
   // Replace waits for the options sheet to finish closing: iOS can't present two modals at once
   const pendingReplaceRef = useRef<string | null>(null);
+  const [ordering, setOrdering] = useState(false);
+  const scroll = useRef<ScrollView>(null);
+  const nextRow = useRef<RNView>(null);
+  const scrollY = useRef(0);
+  const [follow, setFollow] = useState<{ card: string } | null>(null);
+  const next = nextOpenSet(activeWorkout?.exercises ?? [], follow?.card);
+  useEffect(() => {
+    if (!follow) return;
+    // Wait for the inline rest control to lay out. Leave room above the next row for it.
+    const frame = requestAnimationFrame(() => {
+      const viewport = scroll.current;
+      if (!viewport) return;
+      viewport.getNativeScrollRef()?.measureInWindow((_, top, __, height) => {
+        nextRow.current?.measureInWindow((_, y, __, rowHeight) => {
+          if (height && rowHeight && (y < top || y + rowHeight > top + height - 24)) {
+            viewport.scrollTo({ y: Math.max(0, scrollY.current + y - top - height * 0.55), animated: true });
+          }
+        });
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [follow]);
+
   // The logged set (by row id) open for correcting; one at a time across the workout
   const [editingSetId, setEditingSetId] = useState<string | null>(null);
   const [initialized, setInitialized] = useState(false);
@@ -473,6 +499,7 @@ export default function ActiveWorkoutScreen() {
     if (!pr) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     try {
       await contextCompleteSet(exercise.id, setNumber, reps, weightKg, rest);
+      setFollow({ card: exercise.id });
       setRestAnchor({ exerciseInstanceId: exercise.id, setNumber });
       startRestTimer(
         rest,
@@ -668,11 +695,17 @@ export default function ActiveWorkoutScreen() {
             <View style={styles.headerSide} />
           )}
         </View>
-        <WorkoutProgress {...workingSetProgress(activeWorkout.exercises)} />
+        <WorkoutProgress {...workingSetProgress(activeWorkout.exercises)}
+          minutes={remainingMinutes(activeWorkout.exercises, defaultRestSeconds, restSeconds)} />
       </View>
 
       <KeyboardAvoidingView behavior="padding" style={styles.flex} keyboardVerticalOffset={100}>
+        {ordering && <ExerciseOrder cards={activeWorkout.exercises} close={() => setOrdering(false)}
+          save={ids => { reorderExercises(ids); setOrdering(false); setFollow(null); }} />}
         <ScrollView
+          ref={scroll}
+          onScroll={event => { scrollY.current = event.nativeEvent.contentOffset.y; }}
+          scrollEventThrottle={16}
           style={styles.flex}
           // Room for the toast while it's up, so it never covers Finish Workout (or a tap meant for it)
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.xxl + (toast ? TOAST_SPACE : 0) }]}
@@ -685,9 +718,18 @@ export default function ActiveWorkoutScreen() {
             </Text>
           )}
 
+          {activeWorkout.exercises.length > 1 && (
+            <Pressable accessibilityRole="button" onPress={() => { Keyboard.dismiss(); setOrdering(true); }}
+              style={{ flexDirection: 'row', alignSelf: 'flex-end', alignItems: 'center', gap: 6, minHeight: 44 }}>
+              <Ionicons name="reorder-three" size={22} color={colors.tint} />
+              <Text style={{ color: colors.tint }}>Reorder exercises</Text>
+            </Pressable>
+          )}
           {activeWorkout.exercises.map(exercise => (
             <ExerciseCard
               key={exercise.id}
+              nextId={next?.cardId === exercise.id ? next.setId : undefined}
+              nextRef={nextRow}
               exercise={exercise}
               weightUnit={exercise.settings.weightUnitOverride ?? weightUnit}
               previousSets={previousSets.get(exercise.exerciseId)}

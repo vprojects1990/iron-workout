@@ -18,6 +18,8 @@ import { matchPreviousSets, setLabels } from '@/utils/previousSets';
 export type { WorkoutExercise } from '@/types';
 
 interface ExerciseCardProps {
+  nextId?: string;
+  nextRef?: React.Ref<View>;
   exercise: WorkoutExercise;
   weightUnit: WeightUnit;
   /** Last session's sets for this exercise, weights in kg (warm-ups flagged). */
@@ -61,6 +63,7 @@ export function isSettled(exercise: WorkoutExercise): boolean {
 }
 
 export function ExerciseCard({
+  nextId, nextRef,
   exercise,
   weightUnit,
   previousSets = [],
@@ -153,6 +156,7 @@ export function ExerciseCard({
           // Keyed by id, not number: after a delete the sets below renumber, and their typed values must move with them
           <React.Fragment key={set.id}>
             {/* Swipe left to delete any set (logged sets too); an exercise always keeps one */}
+            <View ref={set.id === nextId ? nextRef : undefined} collapsable={false}>
             <SwipeableRow
               variant="flat"
               itemId={set.id}
@@ -181,6 +185,10 @@ export function ExerciseCard({
                 onUpdate={onUpdateSet ? (reps, weight) => onUpdateSet(set.setNumber, reps, weight) : undefined}
               />
             </SwipeableRow>
+            {set.id === nextId && (
+              <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 6, bottom: 6, width: 3, borderRadius: 2, backgroundColor: colors.tint }} />
+            )}
+            </View>
             {rest && rest.afterSetNumber === set.setNumber ? (
               <RestTimer
                 seconds={rest.seconds}

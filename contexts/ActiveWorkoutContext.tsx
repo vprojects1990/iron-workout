@@ -83,6 +83,7 @@ type ActiveWorkoutContextType = {
    * Remove a card and delete its logged sets. 'saving' (changing nothing) while one of its sets
    * is still being saved. Throws if deleting the sets fails, changing nothing.
    */
+  reorderExercises: (ids: string[]) => void;
   removeExercise: (exerciseInstanceId: string) => 'ok' | 'saving';
   /**
    * Swap an exercise with no logged sets for another, in the same slot, for this workout only.
@@ -615,6 +616,23 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
     []
   );
 
+  const reorderExercises = useCallback((ids: string[]) => {
+    const workout = activeWorkoutRef.current;
+    if (!workout || ids.length !== workout.exercises.length || new Set(ids).size !== ids.length) return;
+    const byId = new Map(workout.exercises.map(card => [card.id, card]));
+    if (!ids.every(id => byId.has(id))) return;
+    const exercises = ids.map(id => byId.get(id)!);
+    activeWorkoutRef.current = { ...workout, exercises };
+    setActiveWorkout(prev => {
+      if (!prev || prev.sessionId !== workout.sessionId) return prev;
+      const current = new Map(prev.exercises.map(card => [card.id, card]));
+      if (current.size !== ids.length || !ids.every(id => current.has(id))) return prev;
+      return { ...prev, exercises: ids.map(id => current.get(id)!) };
+    });
+    const info = restInfoBuilderRef.current?.(exercises);
+    if (info) setRestMeta(meta => meta ? { ...meta, info } : null);
+  }, []);
+
   const removeExercise = useCallback((exerciseInstanceId: string) => {
     const workout = activeWorkoutRef.current;
     const removed = workout?.exercises.find(e => e.id === exerciseInstanceId);
@@ -819,6 +837,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
     setEffort,
     setWarmup,
     addExercise,
+    reorderExercises,
     removeExercise,
     replaceExercise,
     updateExerciseSettings,
