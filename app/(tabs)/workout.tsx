@@ -412,7 +412,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: Spacing.lg,
     paddingBottom: Spacing.xxxl,
-    gap: Spacing.xl,
+    gap: Spacing.lg,
   },
   centered: {
     flex: 1,
@@ -427,7 +427,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: -Spacing.sm,
   },
-  title: { ...TextStyles.screenTitle },
+  title: { ...TextStyles.screenTitle, flex: 1, marginRight: Spacing.sm },
   iconButton: {
     width: 44,
     height: 44,
@@ -452,7 +452,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginTop: Spacing.xs,
-    marginBottom: -Spacing.md,
+    marginBottom: -Spacing.sm,
   },
   libraryTitle: { ...Typography.title3, paddingLeft: Spacing.xs },
   newSplit: {
@@ -476,7 +476,7 @@ const styles = StyleSheet.create({
     paddingLeft: Spacing.xs,
   },
   groupName: { ...Typography.headline },
-  groupDescription: { ...Typography.footnote, marginTop: 2 },
+  groupDescription: { ...Typography.footnote, marginTop: Spacing.xs },
   groupBody: {
     borderRadius: Radius.large,
     borderWidth: StyleSheet.hairlineWidth,
@@ -497,7 +497,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.md,
   },
   templateName: { ...Typography.body, fontWeight: '600' },
-  templateMeta: { ...Typography.footnote, marginTop: 2 },
+  templateMeta: { ...Typography.footnote, marginTop: Spacing.xs },
   rowSeparator: {
     position: 'absolute',
     left: Spacing.lg,

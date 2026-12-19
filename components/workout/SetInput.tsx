@@ -338,15 +338,11 @@ const styles = StyleSheet.create({
   },
   repsValue: {
     ...TextStyles.numericMedium,
-    fontSize: 17,
-    lineHeight: 22,
   },
   effortTag: {
     ...TextStyles.statLabel,
     textTransform: 'none',
     letterSpacing: 0,
-    fontSize: 11,
-    lineHeight: 13,
   },
   editEffort: {
     paddingHorizontal: Spacing.xs,
@@ -360,10 +356,10 @@ const styles = StyleSheet.create({
     height: 44,
     marginVertical: -ROW_PADDING,
   },
-  // Compact, but grows with its column (up to 88 pt) so "1000.5" fits at large text sizes
+  // Compact, but grows with its column (up to 104 pt) so "1000.5" fits at large text sizes
   inputTarget: {
     width: '100%',
-    maxWidth: 88,
+    maxWidth: 104,
     height: 44,
   },
   // The 32 pt box drawn behind the field
@@ -378,8 +374,7 @@ const styles = StyleSheet.create({
   input: {
     height: 44,
     textAlign: 'center',
-    ...TextStyles.numericMedium,
-    fontSize: 17,
+    ...TextStyles.numericInput,
     lineHeight: undefined,
     paddingVertical: 0,
     paddingHorizontal: Spacing.xxs,
@@ -388,8 +383,6 @@ const styles = StyleSheet.create({
     flex: 1,
     textAlign: 'center',
     ...TextStyles.numericMedium,
-    fontSize: 17,
-    lineHeight: 22,
   },
   // A full 44 pt square: it reaches into the row's padding so the layout doesn't move
   // (hitSlop wouldn't work here, SwipeableRow clips it)

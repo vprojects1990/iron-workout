@@ -1,8 +1,8 @@
 // Brand Colors - "The Training Log" (see DESIGN.md)
 const BrandColors = {
   // Tint - the one interactive colour (buttons, links, header actions, selection).
-  // Deep coral in light mode and brand coral in dark so it passes 4.5:1 as text in both.
-  primary: { light: '#C0283F', dark: '#E94560' },
+  // Deep coral in light mode and brighter coral in dark so it passes 4.5:1 as text in both.
+  primary: { light: '#C0283F', dark: '#FF7186' },
   // Accent - brand Effort Coral (PR tags, rest countdown, decorative fills; not body text in light mode)
   accent: { light: '#E94560', dark: '#E94560' },
   // Success - Done Mint (completed sets, progress)
@@ -68,6 +68,8 @@ const Colors = {
 
     // Surfaces
     card: '#FFFFFF',
+    chartBar: '#53647C',
+    chartBarText: '#FFFFFF',
     cardElevated: '#FFFFFF',
     groupedBackground: '#F8F9FA',
 
@@ -160,7 +162,7 @@ const Colors = {
     // Base colors
     text: '#FFFFFF',
     textSecondary: '#EBEBF5',
-    textTertiary: 'rgba(235, 235, 245, 0.6)',
+    textTertiary: '#B6B6C3',
     textQuaternary: 'rgba(235, 235, 245, 0.3)',
 
     // Backgrounds - near black with slight blue tint
@@ -170,6 +172,8 @@ const Colors = {
 
     // Surfaces - elevated cards
     card: '#1A1A24',
+    chartBar: '#99AAC3',
+    chartBarText: '#101420',
     cardElevated: '#252530',
     groupedBackground: '#0F0F14',
 
@@ -208,7 +212,7 @@ const Colors = {
 
     // Input
     inputBackground: 'rgba(118, 118, 128, 0.24)',
-    inputPlaceholder: 'rgba(235, 235, 245, 0.6)',
+    inputPlaceholder: '#ABABBA',
     inputBorder: '#38383A',
 
     // Button states

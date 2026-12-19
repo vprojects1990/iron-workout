@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { useColors } from '@/components/Themed';
 import { Typography, TextStyles } from '@/constants/Typography';
@@ -26,6 +26,7 @@ function MacroRing({
   label,
   unit,
   bgColor,
+  spacious,
 }: {
   current: number;
   target: number;
@@ -35,13 +36,14 @@ function MacroRing({
   label: string;
   unit: string;
   bgColor: string;
+  spacious: boolean;
 }) {
   const colors = useColors();
   const progress = target > 0 ? Math.min(current / target, 1) : 0;
   const strokeDashoffset = CIRCUMFERENCE * (1 - progress);
 
   return (
-    <View style={styles.ringItem}>
+    <View style={[styles.ringItem, { width: spacious ? '50%' : '25%' }]}>
       <Svg width={RING_SIZE} height={RING_SIZE}>
         {/* Background ring */}
         <Circle
@@ -79,6 +81,9 @@ function MacroRing({
 export function MacroRings({ totals, targets }: MacroRingsProps) {
   const colors = useColors();
 
+  const { width, fontScale } = useWindowDimensions();
+  const spacious = (width - 32) / Math.max(1, fontScale) < 320;
+
   // Rings keep the bright fills; labels use text-safe shades (blue and orange fail as text in light mode)
   const macros: { key: MacroKey; label: string; color: string; textColor: string; unit: string }[] = [
     { key: 'calories', label: 'Calories', color: colors.text, textColor: colors.text, unit: 'kcal' },
@@ -92,6 +97,7 @@ export function MacroRings({ totals, targets }: MacroRingsProps) {
       {macros.map(({ key, label, color, textColor, unit }) => (
         <MacroRing
           key={key}
+          spacious={spacious}
           current={totals[key]}
           target={targets[key]}
           color={color}
@@ -108,9 +114,9 @@ export function MacroRings({ totals, targets }: MacroRingsProps) {
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
+    flexWrap: 'wrap',
+    rowGap: Spacing.lg,
     paddingVertical: Spacing.lg,
-    paddingHorizontal: Spacing.sm,
   },
   ringItem: {
     alignItems: 'center',
@@ -122,7 +128,7 @@ const styles = StyleSheet.create({
   },
   macroValues: {
     alignItems: 'center',
-    marginTop: 2,
+    marginTop: Spacing.xs,
   },
   currentValue: {
     ...TextStyles.statValueSmall,
@@ -131,5 +137,7 @@ const styles = StyleSheet.create({
   },
   targetValue: {
     ...Typography.caption2,
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
   },
 });

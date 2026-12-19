@@ -29,12 +29,12 @@ const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: Spacing.section,
+    paddingVertical: Spacing.xxl,
     gap: Spacing.sm,
   },
   title: {
     ...Typography.title3,
-    marginTop: Spacing.md,
+    marginTop: Spacing.xs,
   },
   subtitle: {
     ...Typography.subhead,

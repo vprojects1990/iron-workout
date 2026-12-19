@@ -470,7 +470,7 @@ const styles = StyleSheet.create({
   note: { ...Typography.footnote },
   section: { gap: Spacing.sm },
   sectionHeader: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingRight: Spacing.xs },
-  sectionTitle: { ...Typography.headline, paddingHorizontal: Spacing.xs },
+  sectionTitle: { ...TextStyles.sectionTitle, paddingHorizontal: Spacing.xs },
   sectionCount: { ...Typography.footnote, fontVariant: ['tabular-nums'] },
   sectionNote: { ...Typography.footnote, fontWeight: '600', paddingHorizontal: Spacing.xs, marginTop: -Spacing.xs },
   group: { borderRadius: Radius.large, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
@@ -487,6 +487,6 @@ const styles = StyleSheet.create({
   liftText: { flex: 1 },
   liftName: { ...Typography.body, fontWeight: '600' },
   // A logged weight × reps: Space Mono, as DESIGN.md's Logged-Number Rule asks
-  liftDetail: { ...TextStyles.numericSmall, fontSize: 13, lineHeight: 18 },
+  liftDetail: { ...TextStyles.numericSmall, ...Typography.footnote },
   liftVerdict: { ...Typography.subhead, fontWeight: '600' },
 });

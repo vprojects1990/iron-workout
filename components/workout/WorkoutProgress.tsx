@@ -1,8 +1,8 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, useColors } from '@/components/Themed';
-import { TextStyles } from '@/constants/Typography';
-import { Spacing, Layout } from '@/constants/Spacing';
+import { Typography } from '@/constants/Typography';
+import { Spacing } from '@/constants/Spacing';
 
 interface WorkoutProgressProps {
   done: number;
@@ -17,38 +17,42 @@ interface WorkoutProgressProps {
 export function WorkoutProgress({ done, total, minutes }: WorkoutProgressProps) {
   const colors = useColors();
   if (total === 0 && !minutes) return null;
-  const label = [total ? `${done} of ${total} sets` : '', minutes ? `~${minutes} min left` : ''].filter(Boolean).join(' · ');
+  const count = total ? `${done} of ${total} sets` : '';
+  const estimate = minutes ? `~${minutes} min left` : '';
+  const label = [count, estimate].filter(Boolean).join(' · ');
   const fraction = Math.min(1, done / Math.max(1, total));
 
   return (
     <View
       style={styles.wrap}
       accessible
-      accessibilityRole="progressbar"
-      accessibilityLabel="Working sets"
-      accessibilityValue={{ min: 0, max: total, now: done, text: label }}
+      accessibilityRole={total ? 'progressbar' : 'text'}
+      accessibilityLabel={total ? 'Working sets' : estimate}
+      accessibilityValue={total ? { min: 0, max: total, now: done, text: label } : undefined}
       testID="workout-progress"
     >
-      <View style={[styles.track, { backgroundColor: colors.fillTertiary }]}>
-        <View style={[styles.fill, { width: `${fraction * 100}%`, backgroundColor: colors.success }]} testID="workout-progress-fill" />
+      <View style={styles.labels}>
+        {count ? <Text style={[styles.label, { color: colors.text }]}>{count}</Text> : null}
+        {estimate ? <Text style={[styles.label, { color: colors.textSecondary }]}>{estimate}</Text> : null}
       </View>
-      <Text style={[styles.label, { color: colors.textSecondary }]} maxFontSizeMultiplier={Layout.maxNumericFontScale}>
-        {label}
-      </Text>
+      {total > 0 && (
+        <View style={[styles.track, { backgroundColor: colors.fillTertiary }]}>
+          <View style={[styles.fill, { width: `${fraction * 100}%`, backgroundColor: colors.success }]} testID="workout-progress-fill" />
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: {
+  wrap: { gap: Spacing.xs, paddingHorizontal: Spacing.lg, paddingTop: Spacing.xs },
+  labels: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.xs,
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    columnGap: Spacing.sm,
   },
   track: {
-    flex: 1,
     height: 4,
     borderRadius: 2,
     overflow: 'hidden',
@@ -58,7 +62,7 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
   label: {
-    ...TextStyles.numericSmall,
+    ...Typography.footnote,
     fontVariant: ['tabular-nums'],
   },
 });

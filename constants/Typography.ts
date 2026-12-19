@@ -16,7 +16,7 @@ export const FontFamilies = {
     semibold: 'DMSans-SemiBold',
     bold: 'DMSans-Bold',
   },
-  // Monospace font - for numbers and stats
+  // Reserve monospaced digits for clocks
   mono: 'SpaceMono',
 };
 
@@ -34,8 +34,8 @@ const fontWeights = {
 export const Typography = {
   // Large Title - Navigation bars, prominent headers
   largeTitle: {
-    fontSize: 34,
-    lineHeight: 41,
+    fontSize: 32,
+    lineHeight: 39,
     fontFamily: FontFamilies.display.bold,
     fontWeight: fontWeights.bold,
     letterSpacing: 0.37,
@@ -52,17 +52,17 @@ export const Typography = {
 
   // Title 2 - Secondary section headers
   title2: {
-    fontSize: 22,
-    lineHeight: 28,
-    fontFamily: FontFamilies.display.bold,
-    fontWeight: fontWeights.bold,
-    letterSpacing: 0.35,
+    fontSize: 20,
+    lineHeight: 26,
+    fontFamily: FontFamilies.display.semibold,
+    fontWeight: fontWeights.semibold,
+    letterSpacing: 0.1,
   } as TextStyle,
 
   // Title 3 - Tertiary headers
   title3: {
-    fontSize: 20,
-    lineHeight: 25,
+    fontSize: 18,
+    lineHeight: 24,
     fontFamily: FontFamilies.display.semibold,
     fontWeight: fontWeights.semibold,
     letterSpacing: 0.38,
@@ -106,8 +106,8 @@ export const Typography = {
 
   // Footnote - Small supporting text
   footnote: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 19,
     fontFamily: FontFamilies.body.regular,
     fontWeight: fontWeights.regular,
     letterSpacing: -0.08,
@@ -115,8 +115,8 @@ export const Typography = {
 
   // Caption 1 - Labels, timestamps
   caption1: {
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 13,
+    lineHeight: 17,
     fontFamily: FontFamilies.body.regular,
     fontWeight: fontWeights.regular,
     letterSpacing: 0,
@@ -124,8 +124,8 @@ export const Typography = {
 
   // Caption 2 - Smallest readable text
   caption2: {
-    fontSize: 11,
-    lineHeight: 13,
+    fontSize: 13,
+    lineHeight: 17,
     fontFamily: FontFamilies.body.regular,
     fontWeight: fontWeights.regular,
     letterSpacing: 0.07,
@@ -136,7 +136,7 @@ export const Typography = {
 export const TextStyles = {
   // Headers
   screenTitle: Typography.largeTitle,
-  sectionTitle: Typography.title2,
+  sectionTitle: Typography.title3,
   cardTitle: Typography.headline,
   listHeader: Typography.headline,
 
@@ -173,7 +173,7 @@ export const TextStyles = {
   error: Typography.footnote,
   helper: Typography.caption1,
 
-  // Data display - using monospace for consistent number alignment
+  // Data display - tabular digits keep values aligned
   statValue: {
     fontSize: 28,
     lineHeight: 34,
@@ -202,37 +202,43 @@ export const TextStyles = {
     ...Typography.caption1,
     fontFamily: FontFamilies.body.medium,
     fontWeight: fontWeights.medium,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    letterSpacing: 0.1,
   } as TextStyle,
 
   // Numeric displays (weights, reps, etc.)
   numericInput: {
-    fontSize: 24,
-    lineHeight: 32,
-    fontFamily: FontFamilies.mono,
+    fontSize: 20,
+    lineHeight: 25,
+    fontFamily: FontFamilies.body.medium,
     fontWeight: fontWeights.medium,
     fontVariant: ['tabular-nums'],
   } as TextStyle,
   numericMedium: {
     fontSize: 20,
     lineHeight: 25,
-    fontFamily: FontFamilies.mono,
+    fontFamily: FontFamilies.body.medium,
     fontWeight: fontWeights.medium,
     fontVariant: ['tabular-nums'],
   } as TextStyle,
   numericLarge: {
     fontSize: 32,
     lineHeight: 40,
-    fontFamily: FontFamilies.mono,
+    fontFamily: FontFamilies.body.medium,
     fontWeight: fontWeights.medium,
     fontVariant: ['tabular-nums'],
   } as TextStyle,
   numericSmall: {
     fontSize: 16,
     lineHeight: 20,
-    fontFamily: FontFamilies.mono,
+    fontFamily: FontFamilies.body.regular,
     fontWeight: fontWeights.regular,
+    fontVariant: ['tabular-nums'],
+  } as TextStyle,
+
+  clock: {
+    fontFamily: FontFamilies.mono,
+    fontSize: 16,
+    lineHeight: 20,
     fontVariant: ['tabular-nums'],
   } as TextStyle,
 

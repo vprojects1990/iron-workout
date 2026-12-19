@@ -8,8 +8,7 @@ import { Spacing, Radius, Layout } from '@/constants/Spacing';
 /**
  * Insights chart building blocks, matching the Stitch mock "Insights (Refined)". The only place
  * that uses react-native-gifted-charts, so the library can be swapped or mocked in one spot.
- * Bars are the fixed coral fill (`buttonPrimary`): time, sets, rest and weekly workouts are effort
- * measures under DESIGN.md's Signal Rule, and white numbers on it pass contrast in both modes.
+ * Routine bars use a neutral fill paired with a legible value colour in each theme.
  * Progression keeps mint (progressing) and amber (stalled).
  */
 
@@ -20,7 +19,7 @@ const INSIDE_LABEL_MIN = 24;
 const INSIDE_LABEL_SHIFT = 20;
 
 /**
- * A chart card: an uppercase label, the headline number with a short caption on its baseline,
+ * A chart card: a short label, the headline number with a short caption on its baseline,
  * then the chart. The label is a heading for VoiceOver's rotor; the rest is one element that
  * reads `accessibilityLabel` instead of the bars.
  */
@@ -114,9 +113,9 @@ function fitsWidth(count: number, slot: number, width: number): boolean {
   return count * slot <= width + 1;
 }
 
-/** Roughly how wide a value label is at the current text size (12pt bold, capped like the label). */
+/** Roughly how wide a value label is at the current text size (13pt bold, capped like the label). */
 function labelWidth(text: string): number {
-  return text.length * 7.4 * Math.min(PixelRatio.getFontScale(), Layout.maxNumericFontScale);
+  return text.length * 8.1 * Math.min(PixelRatio.getFontScale(), Layout.maxNumericFontScale);
 }
 
 /** Settings every chart shares: no y axis, a hairline baseline, two faint rules, no animation. */
@@ -207,14 +206,14 @@ export function DayBarChart({
             const inside = (b.value / max) * CHART_HEIGHT >= INSIDE_LABEL_MIN && labelWidth(b.valueLabel) <= barWidth - 4;
             return {
               value: b.value,
-              frontColor: colors.buttonPrimary,
+              frontColor: colors.chartBar,
               // gifted 1.4.83 never renders barInnerComponent, so the top label is shifted down into the bar
               topLabelContainerStyle: {
                 width: barWidth + spacing,
                 marginLeft: -spacing / 2,
                 ...(inside ? { transform: [{ translateY: INSIDE_LABEL_SHIFT }], zIndex: 2 } : null),
               },
-              topLabelComponent: () => <Value text={b.valueLabel} color={inside ? colors.buttonPrimaryText : colors.text} />,
+              topLabelComponent: () => <Value text={b.valueLabel} color={inside ? colors.chartBarText : colors.text} />,
               labelComponent: () => <XLabel text={b.label} width={barWidth + spacing} />,
             };
           })}
@@ -318,7 +317,7 @@ export function WeeklyBarChart({ weeks, plan }: { weeks: readonly WeekBar[]; pla
           data={weeks.map(w => ({
             value: w.value,
             // Every week the same solid coral; the label says this week is still going ("This week so far")
-            frontColor: colors.buttonPrimary,
+            frontColor: colors.chartBar,
             // Only labelled weeks get a label component: "All" can hold hundreds of weeks
             ...(w.label
               ? {
@@ -436,15 +435,15 @@ const styles = StyleSheet.create({
     padding: Spacing.lg,
     gap: Spacing.xs,
   },
-  cardLabel: { ...TextStyles.statLabel },
+  cardLabel: { ...Typography.subhead, fontFamily: FontFamilies.body.medium },
   headline: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: Spacing.sm },
   headlineValue: { ...TextStyles.statValue },
-  heroValue: { ...TextStyles.statValue, fontSize: 34, lineHeight: 41 },
+  heroValue: { ...TextStyles.statValue, fontSize: 32, lineHeight: 39 },
   headlineCaption: { ...Typography.footnote, fontVariant: ['tabular-nums'], flexShrink: 1 },
   chartArea: { marginTop: Spacing.md },
   footnote: { ...Typography.footnote, marginTop: Spacing.xs },
   empty: { ...Typography.footnote, marginTop: Spacing.md },
-  value: { fontFamily: FontFamilies.display.bold, fontSize: 12, lineHeight: 14, fontVariant: ['tabular-nums'], textAlign: 'center' },
+  value: { fontFamily: FontFamilies.display.bold, fontSize: 13, lineHeight: 16, fontVariant: ['tabular-nums'], textAlign: 'center' },
   xLabel: { alignItems: 'center' },
   xLabelText: { ...Typography.caption1 },
   weekLabel: { ...Typography.caption2, width: 120 },

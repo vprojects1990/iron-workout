@@ -216,8 +216,8 @@ export default function NutritionScreen() {
         )}
       </ScrollView>
 
-      {/* FAB */}
-      {canLog && (
+      {/* Empty days already have a labelled Log a Meal action. */}
+      {canLog && meals.length > 0 && (
         <Pressable
           testID="fab-add-meal"
           onPress={handleAddMeal}
@@ -233,7 +233,7 @@ export default function NutritionScreen() {
       {/* No onRequestClose: iOS keeps these sheets from being swiped away (they bounce back), so
           leaving is always Cancel or Save, which clean up a new photo and can't interrupt a save */}
       <Modal visible={mealFormVisible} animationType="slide" presentationStyle="pageSheet">
-        <RNView style={[styles.modalContainer, { backgroundColor: colors.background }]}>
+        <RNView style={{ flex: 1, backgroundColor: colors.background }}>
           <MealForm
             onSubmit={handleMealSubmit}
             onCancel={closeMealForm}
@@ -296,15 +296,15 @@ const styles = StyleSheet.create({
     paddingBottom: Layout.fabClearance,
   },
   mealList: {
-    gap: Spacing.sm,
+    gap: Layout.cardGap,
   },
   weeklyCard: {
-    marginTop: Spacing.xl,
+    marginTop: Layout.sectionGap,
     padding: Spacing.lg,
     borderRadius: Radius.large,
   },
   weeklyTitle: {
-    ...Typography.headline,
+    ...Typography.title3,
     marginBottom: Spacing.md,
   },
   weeklyRow: {

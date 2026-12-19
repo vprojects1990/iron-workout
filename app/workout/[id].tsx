@@ -722,7 +722,7 @@ export default function ActiveWorkoutScreen() {
             <Pressable accessibilityRole="button" onPress={() => { Keyboard.dismiss(); setOrdering(true); }}
               style={{ flexDirection: 'row', alignSelf: 'flex-end', alignItems: 'center', gap: 6, minHeight: 44 }}>
               <Ionicons name="reorder-three" size={22} color={colors.tint} />
-              <Text style={{ color: colors.tint }}>Reorder exercises</Text>
+              <Text style={[TextStyles.buttonSmall, { color: colors.tint }]}>Reorder exercises</Text>
             </Pressable>
           )}
           {activeWorkout.exercises.map(exercise => (
@@ -916,9 +916,10 @@ const styles = StyleSheet.create({
   headerFinish: { fontWeight: '600' },
   headerCenter: { flex: 1, alignItems: 'center' },
   headerTitle: { ...Typography.headline },
-  headerTimer: { ...TextStyles.numericSmall, marginTop: Spacing.xxs },
+  headerTimer: { ...TextStyles.clock, marginTop: Spacing.xxs },
   content: {
-    padding: Spacing.lg,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.xs,
     gap: Spacing.md,
   },
   emptyHint: {
@@ -937,7 +938,7 @@ const styles = StyleSheet.create({
   },
   completeIconWrap: { marginBottom: Spacing.xl },
   completeTitle: { ...Typography.title1 },
-  completeTime: { ...TextStyles.numericLarge, marginTop: Spacing.sm },
+  completeTime: { ...TextStyles.numericLarge, fontFamily: TextStyles.clock.fontFamily, fontWeight: '400', marginTop: Spacing.sm },
   completeStats: { ...Typography.subhead, marginTop: Spacing.xs },
   nextBlock: { marginTop: Spacing.xl, alignItems: 'center', gap: Spacing.xxs },
   nextText: { ...Typography.body, textAlign: 'center' },

@@ -144,11 +144,11 @@ export function ExerciseCard({
 
       <View style={dimmed ? styles.dimmed : undefined} testID="exercise-card-body">
         <View style={styles.columns} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Text style={[styles.columnLabel, styles.setColumn, { color: colors.textTertiary }]}>SET</Text>
+          <Text style={[styles.columnLabel, styles.setColumn, { color: colors.textTertiary }]}>Set</Text>
           <Text style={[styles.columnLabel, styles.flexColumn, { color: colors.textTertiary }]}>
-            {weightUnit.toUpperCase()}
+            {weightUnit}
           </Text>
-          <Text style={[styles.columnLabel, styles.flexColumn, { color: colors.textTertiary }]}>REPS</Text>
+          <Text style={[styles.columnLabel, styles.flexColumn, { color: colors.textTertiary }]}>Reps</Text>
           <View style={styles.actionColumn} />
         </View>
   

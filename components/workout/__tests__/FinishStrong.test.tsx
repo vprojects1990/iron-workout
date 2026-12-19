@@ -17,6 +17,19 @@ describe('WorkoutProgress', () => {
     expect(utils.getByTestId('workout-progress-fill')).toHaveStyle({ width: '66.66666666666666%' });
   });
 
+  it('separates count and estimate visually but announces them together', () => {
+    const ui = render(<WorkoutProgress done={3} total={12} minutes={20} />);
+    expect(ui.getByText('3 of 12 sets')).toBeTruthy();
+    expect(ui.getByText('~20 min left')).toBeTruthy();
+    expect(ui.getByRole('progressbar').props.accessibilityValue.text).toBe('3 of 12 sets · ~20 min left');
+  });
+
+  it('shows a warm-up estimate without an empty progress track', () => {
+    const ui = render(<WorkoutProgress done={0} total={0} minutes={2} />);
+    expect(ui.getByText('~2 min left')).toBeTruthy();
+    expect(ui.queryByRole('progressbar')).toBeNull();
+  });
+
   it('is hidden when there are no working sets', () => {
     expect(render(<WorkoutProgress done={0} total={0} />).queryByTestId('workout-progress')).toBeNull();
   });

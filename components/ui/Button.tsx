@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useColors } from '@/components/Themed';
-import { Typography } from '@/constants/Typography';
+import { TextStyles } from '@/constants/Typography';
 import { Radius, Layout, Spacing } from '@/constants/Spacing';
 import { haptics } from '@/utils/haptics';
 import { usePressScale } from '@/hooks/usePressScale';
@@ -133,35 +133,35 @@ export function Button({
       case 'sm':
         return {
           container: {
-            height: Layout.buttonHeightSmall,
+            minHeight: Layout.buttonHeightSmall,
             paddingHorizontal: Spacing.md,
             borderRadius: Radius.medium,
           },
           text: {
-            fontSize: Typography.subhead.fontSize,
+            ...TextStyles.buttonSmall,
           },
         };
       case 'lg':
         return {
           container: {
-            height: Layout.buttonHeightLarge,
+            minHeight: Layout.buttonHeightLarge,
             paddingHorizontal: Spacing.xxl,
             borderRadius: Radius.large,
           },
           text: {
-            fontSize: Typography.body.fontSize,
+            ...TextStyles.button,
           },
         };
       case 'md':
       default:
         return {
           container: {
-            height: Layout.buttonHeight,
+            minHeight: Layout.buttonHeight,
             paddingHorizontal: Spacing.xl,
             borderRadius: Radius.large,
           },
           text: {
-            fontSize: Typography.body.fontSize,
+            ...TextStyles.button,
           },
         };
     }
@@ -222,12 +222,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    paddingVertical: Spacing.sm,
   },
   fullWidth: {
     width: '100%',
   },
   text: {
-    fontWeight: '600',
+    flexShrink: 1,
+    textAlign: 'center',
   },
   textWithIconLeft: {
     marginLeft: Spacing.sm,

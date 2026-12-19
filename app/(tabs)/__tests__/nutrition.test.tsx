@@ -193,7 +193,9 @@ describe('NutritionScreen', () => {
   });
 
   it('offers Log a Meal in the empty state for today', () => {
-    expect(render(<NutritionScreen />).getByText('Log a Meal')).toBeTruthy();
+    const ui = render(<NutritionScreen />);
+    expect(ui.getByText('Log a Meal')).toBeTruthy();
+    expect(ui.queryByTestId('fab-add-meal')).toBeNull();
   });
 
   it('renders without crashing', () => {
@@ -218,12 +220,15 @@ describe('NutritionScreen', () => {
     expect(getByText('No meals logged')).toBeTruthy();
   });
 
-  it('renders the FAB add button', () => {
-    const { getByTestId } = render(<NutritionScreen />);
-    expect(getByTestId('fab-add-meal')).toBeTruthy();
+  it('uses the floating add button once a meal is logged', () => {
+    mockMealState.meals = [{ id: '1', name: 'Lunch', calories: 400, protein: 30, fat: 20, carbs: 25 }];
+    const ui = render(<NutritionScreen />);
+    expect(ui.getByTestId('fab-add-meal')).toBeTruthy();
+    expect(ui.queryByText('Log a Meal')).toBeNull();
   });
 
   it('opens meal form when FAB is pressed', () => {
+    mockMealState.meals = [{ id: '1', name: 'Lunch', calories: 400, protein: 30, fat: 20, carbs: 25 }];
     const { getByTestId, getByLabelText } = render(<NutritionScreen />);
     fireEvent.press(getByTestId('fab-add-meal'));
     expect(getByLabelText('Meal name')).toBeTruthy();

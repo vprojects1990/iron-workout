@@ -3,6 +3,7 @@ import { render, fireEvent } from '@testing-library/react-native';
 import { MealForm } from '../MealForm';
 
 jest.mock('@/components/Themed', () => ({
+  Text: require('react-native').Text,
   useColors: () => ({
     text: '#000',
     textSecondary: '#666',
@@ -58,18 +59,18 @@ describe('MealForm', () => {
 
   it('shows a missing name under the name field, and a missing calories under calories', () => {
     const utils = render(<MealForm {...defaultProps} />);
-    fireEvent.press(utils.getByText('Save Meal'));
+    fireEvent.press(utils.getByLabelText('Save Meal'));
     expect(utils.getByText('Give the meal a name')).toBeTruthy();
     expect(mockOnSubmit).not.toHaveBeenCalled();
     fireEvent.changeText(utils.getByLabelText('Meal name'), 'Oats');
     expect(utils.queryByText('Give the meal a name')).toBeNull();
-    fireEvent.press(utils.getByText('Save Meal'));
+    fireEvent.press(utils.getByLabelText('Save Meal'));
     expect(utils.getByText('Enter the calories')).toBeTruthy();
   });
 
   it('renders save and cancel buttons', () => {
-    const { getByText } = render(<MealForm {...defaultProps} />);
-    expect(getByText('Save Meal')).toBeTruthy();
+    const { getByText, getByLabelText } = render(<MealForm {...defaultProps} />);
+    expect(getByLabelText('Save Meal')).toBeTruthy();
     expect(getByText('Cancel')).toBeTruthy();
   });
 

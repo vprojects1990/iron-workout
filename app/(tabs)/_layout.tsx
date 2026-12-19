@@ -2,6 +2,7 @@ import React from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 
+import { TextStyles } from '@/constants/Typography';
 import Colors from '@/constants/Colors';
 import { useColorScheme } from '@/components/useColorScheme';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
@@ -18,6 +19,8 @@ export default function TabLayout() {
     <ErrorBoundary>
       <Tabs
         screenOptions={{
+          tabBarLabelStyle: TextStyles.tabLabel,
+          tabBarInactiveTintColor: Colors[colorScheme ?? 'light'].textTertiary,
           tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
           headerShown: false,
         }}

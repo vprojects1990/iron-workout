@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing, useReducedMotion } from 'react-native-reanimated';
 import { Text, useColors } from '@/components/Themed';
-import { Typography } from '@/constants/Typography';
+import { TextStyles } from '@/constants/Typography';
 import { Spacing, Radius, Layout } from '@/constants/Spacing';
 
 interface ChipProps {
@@ -58,12 +58,11 @@ const styles = StyleSheet.create({
   chip: {
     minHeight: Layout.listItemMinHeight,
     justifyContent: 'center',
-    paddingHorizontal: Spacing.lg,
+    paddingHorizontal: Spacing.md,
     borderRadius: Radius.medium,
   },
   label: {
-    ...Typography.subhead,
-    fontWeight: '600',
+    ...TextStyles.buttonSmall,
   },
 });
 

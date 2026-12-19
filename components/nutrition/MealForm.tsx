@@ -1,8 +1,9 @@
 import React, { useRef, useState } from 'react';
-import { View, Text, TextInput, Image, Pressable, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, AccessibilityInfo, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, Image, Pressable, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, AccessibilityInfo } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/components/Themed';
 import { Typography } from '@/constants/Typography';
+import { SheetHeader } from '@/components/ui/SheetHeader';
 import { Spacing, Radius, Layout } from '@/constants/Spacing';
 import { haptics } from '@/utils/haptics';
 import { pickMealPhoto, saveMealPhoto, getMealPhotoUri, deleteMealPhoto } from '@/utils/mealImage';
@@ -137,11 +138,12 @@ export function MealForm({ onSubmit, onCancel, initialValues, loading }: MealFor
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.container}
     >
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-        <Text style={[styles.title, { color: colors.text }]}>
-          {initialValues ? 'Edit Meal' : 'Add Meal'}
-        </Text>
-
+      <SheetHeader
+        title={initialValues ? 'Edit Meal' : 'Add Meal'}
+        left={{ label: 'Cancel', onPress: handleCancel, disabled: loading }}
+        right={{ label: 'Save', accessibilityLabel: 'Save Meal', testID: 'save-meal', onPress: handleSubmit, busy: loading, emphasis: true }}
+      />
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
         <Pressable
           onPress={() => setFoodSearchVisible(true)}
           style={({ pressed }) => [styles.searchButton, { borderColor: colors.tint }, pressed && { backgroundColor: colors.fillPrimary }]}
@@ -262,34 +264,6 @@ export function MealForm({ onSubmit, onCancel, initialValues, loading }: MealFor
           </Pressable>
         )}
 
-        {/* Actions */}
-        <View style={styles.actions}>
-          {/* Off while saving: cancelling mid-save would delete a new photo the saved meal points to */}
-          <Pressable
-            onPress={handleCancel}
-            disabled={loading}
-            style={({ pressed }) => [styles.button, { backgroundColor: colors.buttonSecondary }, pressed && { opacity: 0.7 }, loading && { opacity: 0.5 }]}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !!loading }}
-          >
-            <Text style={[styles.buttonText, { color: colors.buttonSecondaryText }]}>Cancel</Text>
-          </Pressable>
-          <Pressable
-            onPress={handleSubmit}
-            disabled={loading}
-            style={({ pressed }) => [styles.button, styles.primaryButton, { backgroundColor: colors.buttonPrimary }, pressed && { opacity: 0.85 }]}
-            accessibilityRole="button"
-            accessibilityLabel="Save Meal"
-            accessibilityState={{ disabled: !!loading, busy: !!loading }}
-            testID="save-meal"
-          >
-            {loading ? (
-              <ActivityIndicator color={colors.buttonPrimaryText} />
-            ) : (
-              <Text style={[styles.buttonText, { color: colors.buttonPrimaryText }]}>Save Meal</Text>
-            )}
-          </Pressable>
-        </View>
         <FoodSearchModal
           visible={foodSearchVisible}
           onClose={() => setFoodSearchVisible(false)}
@@ -306,10 +280,6 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: Spacing.lg,
-  },
-  title: {
-    ...Typography.title2,
-    marginBottom: Spacing.lg,
   },
   searchButton: {
     flexDirection: 'row',
@@ -379,22 +349,5 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: Spacing.sm,
     right: Spacing.sm,
-  },
-  actions: {
-    flexDirection: 'row',
-    gap: Spacing.md,
-    marginTop: Spacing.sm,
-  },
-  button: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: Spacing.md,
-    borderRadius: Radius.medium,
-    minHeight: Layout.buttonHeight,
-  },
-  primaryButton: {},
-  buttonText: {
-    ...Typography.headline,
   },
 });

@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.35.0] - 2026-12-19
+
+### Changed
+- Larger supporting text, clearer dark mode labels and consistent spacing across tabs.
+- Weights and reps use DM Sans with aligned digits. Timers keep Space Mono.
+- Workout progress has a full-width bar with separate set and time labels.
+- Nutrition totals adapt to larger text. Empty days show one Log a Meal action. Save and Cancel stay in the meal header while typing. Neutral chart bars leave coral for actions and selections.
+
 ## [1.34.0] - 2026-12-19
 
 ### Added

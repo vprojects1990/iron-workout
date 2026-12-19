@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text, useColors } from '@/components/Themed';
 import { Typography } from '@/constants/Typography';
 import { Spacing, Radius, Layout } from '@/constants/Spacing';
@@ -21,12 +21,14 @@ const CHIP_HIT_SLOP = { top: 6, bottom: 6 };
 /** "How hard?" with Easy · 2 left · 1 left · Max. One tap, optional. */
 export function EffortChips({ value, onChange, setLabel }: EffortChipsProps) {
   const colors = useColors();
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = width < 375 || fontScale > 1.15;
   return (
-    <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel={`How hard was ${setLabel}?`}>
+    <View style={stacked ? styles.stacked : styles.row} accessibilityRole="radiogroup" accessibilityLabel={`How hard was ${setLabel}?`}>
       <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.prompt, { color: colors.textSecondary }]} importantForAccessibility="no" accessibilityElementsHidden>
         How hard?
       </Text>
-      <View style={styles.chips}>
+      <View style={[styles.chips, !stacked && { flex: 1 }]}>
         {EFFORT_OPTIONS.map(o => {
           const selected = value === o.rir;
           return (
@@ -63,6 +65,7 @@ export function EffortChips({ value, onChange, setLabel }: EffortChipsProps) {
 }
 
 const styles = StyleSheet.create({
+  stacked: { gap: Spacing.sm },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -73,7 +76,6 @@ const styles = StyleSheet.create({
   },
   // 6 pt: room between chips without cutting "2 left" at large text on a 375 pt screen
   chips: {
-    flex: 1,
     flexDirection: 'row',
     gap: Spacing.sm - 2,
   },

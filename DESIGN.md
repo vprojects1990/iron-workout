@@ -4,6 +4,9 @@ description: A personal iPhone training and nutrition log, native iOS with a lig
 colors:
   ink-navy: "#1A1A2E"
   tint: "#C0283F"
+  tint-dark: "#FF7186"
+  chart-bar: "#53647C"
+  chart-bar-dark: "#99AAC3"
   effort-coral: "#E94560"
   done-mint: "#06D6A0"
   warning-amber: "#FF9500"
@@ -28,16 +31,16 @@ colors:
 typography:
   display:
     fontFamily: "DM Sans, -apple-system, system-ui, sans-serif"
-    fontSize: "34px"
+    fontSize: "32px"
     fontWeight: 700
-    lineHeight: "41px"
+    lineHeight: "39px"
     letterSpacing: "0.37px"
   headline:
     fontFamily: "DM Sans, -apple-system, system-ui, sans-serif"
-    fontSize: "22px"
-    fontWeight: 700
-    lineHeight: "28px"
-    letterSpacing: "0.35px"
+    fontSize: "20px"
+    fontWeight: 600
+    lineHeight: "26px"
+    letterSpacing: "0.1px"
   title:
     fontFamily: "DM Sans, -apple-system, system-ui, sans-serif"
     fontSize: "17px"
@@ -52,21 +55,21 @@ typography:
     letterSpacing: "-0.41px"
   footnote:
     fontFamily: "DM Sans, -apple-system, system-ui, sans-serif"
-    fontSize: "13px"
+    fontSize: "14px"
     fontWeight: 400
-    lineHeight: "18px"
+    lineHeight: "19px"
     letterSpacing: "-0.08px"
   label:
     fontFamily: "DM Sans, -apple-system, system-ui, sans-serif"
-    fontSize: "12px"
+    fontSize: "13px"
     fontWeight: 500
-    lineHeight: "16px"
-    letterSpacing: "0.5px"
+    lineHeight: "17px"
+    letterSpacing: "0.1px"
   numeric:
-    fontFamily: "Space Mono, ui-monospace, monospace"
-    fontSize: "24px"
+    fontFamily: "DM Sans, -apple-system, system-ui, sans-serif"
+    fontSize: "20px"
     fontWeight: 500
-    lineHeight: "32px"
+    lineHeight: "25px"
     fontFeature: "tnum"
   timer:
     fontFamily: "Space Mono, ui-monospace, monospace"
@@ -118,7 +121,7 @@ components:
     padding: "0 20px"
   button-small:
     rounded: "{rounded.medium}"
-    height: "36px"
+    height: "44px"
     padding: "0 12px"
   card:
     backgroundColor: "{colors.surface}"
@@ -151,12 +154,12 @@ components:
 
 Iron Workout is a notebook you keep at the gym, not a hype machine. Its job is to take a number (reps, weight, a meal) in a couple of seconds and give it back later in a form you can read. Surfaces are calm and factual. Numbers carry the weight of the page, and colour only shows up to say something: a set is done, a PR was hit, rest is counting down.
 
-The visual stance is **native iOS, lightly branded**. Structure, navigation and controls behave like an Apple app: a bottom tab bar for the four sections (Workout, History, Nutrition, Insights), stacks for drilling in, sheets for focused tasks, and system haptics. The brand only lives in a few precise places: the coral tint, DM Sans for text, Space Mono for logged numbers, and the navy ink that replaces pure black.
+The visual stance is **native iOS, lightly branded**. Structure, navigation and controls behave like an Apple app: a bottom tab bar for the four sections (Workout, History, Nutrition, Insights), stacks for drilling in, sheets for focused tasks, and system haptics. The brand only lives in a few precise places: the coral tint, DM Sans for text, Space Mono for clocks, and the navy ink that replaces pure black.
 
 The component feel is **crisp and minimal**: hairline separators, flat surfaces, grouped lists before bespoke cards. The log should read clearly at arm's length, so hierarchy comes from size and weight, not from boxes and shadows. Generic fitness-app hype, web-ported UI and dense spreadsheet tables are all explicit anti-references.
 
 **Key Characteristics:**
-- Numbers are the hero: tabular, monospaced, large where they're logged.
+- Numbers are the hero: tabular and large where they're logged.
 - Colour is a state signal, never decoration.
 - Native iOS structure; brand in tint, type and ink only.
 - Flat, hairline-separated surfaces over floating cards.
@@ -168,7 +171,7 @@ A cool, near-neutral canvas carrying one warm signal colour (coral) and one comp
 
 ### Primary
 - **Ink Navy** (`ink-navy`): the ink of the light theme. Primary text and structural emphasis use it in place of pure black, which gives the light UI its slightly blue, printed feel.
-- **Tint** (`tint`, light) / **Effort Coral** (`effort-coral`, dark): the one interactive colour. Primary button fills (always `tint`, with white labels at 5.8:1 in both modes), links, header actions, tab-bar selection and selected days. Light mode uses the deeper `tint` so coral text passes 4.5:1; dark mode uses Effort Coral.
+- **Tint** (`tint`, light) / **Tint Dark** (`tint-dark`, dark): the one interactive colour. Primary button fills (always `tint`, with white labels at 5.8:1 in both modes), links, header actions, tab-bar selection and selected days. Light mode uses the deeper `tint` so coral text passes 4.5:1; dark mode uses the brighter #FF7186. Routine single-series bars use slate with white values in light mode and blue-grey with dark values in dark mode.
 - **Effort Coral** (`effort-coral`): the brand coral for effort and achievement: PR tags (as a tinted fill with `tint`-coloured text in light mode) and the rest countdown (large digits). As text it is only allowed at large sizes (≥ 24 pt or ≥ 19 pt bold), where 3:1 suffices; smaller coral text uses `tint`.
 
 ### Secondary
@@ -188,7 +191,7 @@ Mint and amber are fills and icons. As text on light surfaces they fail contrast
 - **Elevated Surface, dark** (`surface-elevated-dark`): raised rows and secondary buttons in dark mode.
 - **Fill** (`fill`): secondary-button background and tinted wells (iOS systemGray6).
 - **Separator** (`separator`) / **Border, dark** (`border-dark`): hairlines and input outlines.
-- **Text Secondary / Tertiary / Quaternary** (`text-secondary`, `text-tertiary`, `text-quaternary`): supporting text, from labels down to placeholders. In dark mode these are white at 92%, 60% and 30% opacity (`Colors.ts`).
+- **Text Secondary / Tertiary / Quaternary** (`text-secondary`, `text-tertiary`, `text-quaternary`): supporting text, from labels down to placeholders. Dark mode uses #EBEBF5, #B6B6C3 and a 30% wash respectively.
 
 ### Chart points
 A lift's progress chart draws the line only, with a dot just on **personal record** sessions (larger, Effort Coral). Ordinary sessions get no dot: on a light line they read as noise. Dragging along the chart shows a guide line and a dot on the session being read (coral if it's a PR, ink otherwise). The legend names "Personal record" and the window ("Past 12 months").
@@ -206,30 +209,21 @@ The iOS system palette (`systemBlue`, `systemGreen` and the rest) is still defin
 ## Typography
 
 **Display / Body Font:** DM Sans (Regular, Medium, SemiBold, Bold), bundled in `assets/fonts/`.
-**Numeric Font:** Space Mono Regular, with tabular figures.
-
-**Character:** a friendly geometric sans for everything you read, plus a typewriter mono for everything you log. The mono is what makes it feel like a training log: weights, reps and timers look like entries, not like UI.
+**Numeric Font** uses DM Sans with tabular digits for logged values and Space Mono for running clocks.
 
 ### Hierarchy
-The scale mirrors the iOS text styles one for one (`constants/Typography.ts`):
-- **Display** (Bold 700, 34/41): large screen titles.
-- **Headline** (Bold 700, 22/28): section titles (iOS Title 2). Title 1 (28/34) and Title 3 (20/25, SemiBold) sit either side.
-- **Title** (SemiBold 600, 17/22): card titles, list headers, exercise names, button labels.
-- **Body** (Regular 400, 17/22): default text and inputs. Callout (16) and Subhead (15) step down from here.
-- **Footnote** (Regular 400, 13/18): supporting text and error messages.
-- **Label** (Medium 500, 12/16, +0.5 tracking, UPPERCASE): stat labels under numbers.
-- **Numeric** (Space Mono, 24/32, tabular): weight and rep inputs. The small version is 16/20.
-- **Timer** (Space Mono Bold, 64/72, -1 tracking, tabular): the rest timer.
-- Stat values (DM Sans Bold, tabular, at 48, 28 or 20) are used for computed figures such as weekly counts.
-
-The floor is Caption 2 at 11 pt.
-
-### Named Rules
-**The Logged-Number Rule.** Any number the user entered or will enter (weight, reps, time remaining) uses Space Mono with tabular figures. Any number the app computed for display (stats, counts) uses DM Sans Bold, also tabular.
+- Screen headings use DM Sans Bold at 32/39.
+- Featured card titles use Semibold at 20/26. Section titles use 18/24.
+- Exercise names and primary actions use Semibold at 17/22.
+- Body text uses Regular at 17/22, supporting copy at 15/20 and footnotes at 14/19.
+- Captions and tab labels start at 13/17. Use sentence case for chart headings.
+- Weight and repetition inputs use Medium at 20/25. Small numeric comparisons use 16/20.
+- Elapsed and rest timers use Space Mono at 16 and 20 pt respectively.
+- The workout header places set count and time remaining above a full-width progress bar. The labels can wrap independently.
 
 ## Layout
 
-Everything sits on a 4 pt grid (2, 4, 8, 12, 16, 20, 24, 32, plus 40 between sections and 48 at screen scale). Screens have 16 pt of horizontal padding and 20 pt vertically. Cards have 16 pt of internal padding and 12 pt gaps between them, and sections are 24 pt apart. The minimum tap target and row height is 44 pt, and buttons are 50 pt tall (36 small, 56 large). Content is capped at 428 pt wide, and the app is portrait only. Sizes are fixed in points today: Dynamic Type is not wired up (see drift below).
+Everything sits on a 4 pt grid (2, 4, 8, 12, 16, 20, 24, 32, plus 40 between sections and 48 at screen scale). Screens have 16 pt of horizontal padding and 20 pt vertically. Cards have 16 pt of internal padding and 12 pt gaps between them, and sections are 24 pt apart. The minimum tap target and row height is 44 pt, and buttons have a minimum height of 50 pt (44 small, 52 large). Content is capped at 428 pt wide, and the app is portrait only. Test larger text sizes on each screen. The macro list wraps into two columns when four no longer fit.
 
 ## Elevation & Depth
 
@@ -279,12 +273,12 @@ Quiet and solid, with feedback carried by motion and haptics, not colour shifts.
 - **Empty:** an Ionicon, a headline and one line of guidance, plus one secondary button when there's a clear next step ("Start a Workout", "Log a Meal"). A filtered or narrowed view gets guidance only.
 
 ### Navigation
-The standard expo-router bottom tab bar with four tabs: Workout, History, Nutrition, Insights. Selected icons use Effort Coral and unselected ones are 8E8E93 grey. Icons are FontAwesome today. Settings opens as a sheet from Workout.
+The standard expo-router bottom tab bar with four tabs: Workout, History, Nutrition, Insights. Selected icons use the theme tint. Inactive icons use tertiary text. Ionicons sit above 13 pt DM Sans labels. Settings opens as a sheet from Workout.
 
 ### Set Row (signature)
 The heart of the app, and the place logging speed is won or lost. The target spec (implemented in `components/workout/SetInput.tsx`):
 - A row holds the set number, a weight input, a reps input and a complete button.
-- **Inputs:** a 32 pt box (8 pt corners, input background, Space Mono with tabular figures, centred) drawn inside a field that is a full 44 pt tall to tap. The field reaches into the row's padding, because the swipe row clips hitSlop.
+- **Inputs:** a 32 pt box (8 pt corners, input background, DM Sans with tabular figures, centred) drawn inside a field that is a full 44 pt tall to tap. The field reaches into the row's padding, because the swipe row clips hitSlop.
 - **Previous values:** each set's placeholders show the matching set from the last session (`80`, `8`), so an unchanged set needs no typing.
 - **Complete button:** circular, 44 pt hit area, Done Mint. Its check is navy ink (`textOnLightFill`), never white: white on mint is under 2:1.
 - **Completed state:** the row takes a faint mint wash, the number turns Success Text (Done Mint itself is 1.8:1 on the wash), a mint check badge with a navy check appears at once, and a success haptic fires. No entrance animation: logging a set is the most frequent action in the app (see the Motion Budget Rule).
@@ -306,7 +300,7 @@ A compact countdown directly under the set just completed, so it reads as the re
 A one-line message at the bottom of the screen, used to undo something just done ("Set 3 deleted · Undo"), never for errors (those are alerts) or for news nobody acts on (`components/ui/Toast.tsx`). It is a flat bar with 12 pt corners: Ink Navy in light mode, elevated grey #2C2C2E with a hairline in dark, white subhead text (13.9:1 or better) and a 44 pt action in light coral `toastAction` #FF7A8F (5.6:1 or better). It fades in over 180 ms (no slide, by the Motion Budget Rule), or just appears with Reduce Motion. It hides after 5 s, or 10 s with VoiceOver on, and VoiceOver reads it out. One toast at a time: a new one replaces it. It is mounted by the screen that shows it, because a toast at the app root would sit behind modal screens.
 
 ### Badge
-A small 4 pt-cornered pill with 2/4 pt padding and SemiBold 11 pt text. It comes in primary, success, warning, error, teal and neutral (Fill) variants.
+A small 4 pt-cornered pill with 2/4 pt padding and SemiBold 13 pt text. It comes in primary, success, warning, error, teal and neutral (Fill) variants.
 
 ### App Icon
 A side-on loaded barbell (two large plates, one small plate and an end cap each side), flat Effort Coral on Ink Navy, with no text, gradient or shadow. It replaced the blue check in v1.14.1. It must read as a barbell at 29 pt. iOS 18 variants:
@@ -320,7 +314,7 @@ The splash screen and the Android adaptive icon background are Ink Navy, to matc
 ### Do:
 - **Do** use iOS-native structure: the tab bar for top-level sections, push for drill-down, sheets for self-contained tasks, and system haptics on every commit action.
 - **Do** keep every tappable control at 44 pt or larger (`Layout.listItemMinHeight`).
-- **Do** set logged numbers in Space Mono with tabular figures, and make them the largest thing in their row.
+- **Do** set logged numbers in DM Sans with tabular figures, and make them the largest thing in their row.
 - **Do** use Done Mint only for completion, the tint only for things you can tap, Effort Coral only for effort and PRs, and amber only for things that need attention.
 - **Do** separate content with a tonal step or a 1 pt hairline before you reach for a shadow.
 - **Do** design and check both Light and Dark Mode for every screen.

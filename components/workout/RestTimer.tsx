@@ -100,6 +100,8 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.sm,
     alignItems: 'center',
     justifyContent: 'space-between',
   },
@@ -112,7 +114,7 @@ const styles = StyleSheet.create({
     ...TextStyles.statLabel,
   },
   time: {
-    ...TextStyles.numericInput,
+    ...TextStyles.clock,
     fontSize: 20,
     lineHeight: 24,
   },
@@ -123,7 +125,7 @@ const styles = StyleSheet.create({
   },
   control: {
     minWidth: 48,
-    height: 32,
+    minHeight: 32,
     borderRadius: Radius.small,
     alignItems: 'center',
     justifyContent: 'center',

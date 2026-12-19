@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, View, Pressable, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Text, useColors } from '@/components/Themed';
-import { Typography } from '@/constants/Typography';
+import { Typography, TextStyles } from '@/constants/Typography';
 import { Spacing } from '@/constants/Spacing';
 
 export interface SheetAction {
@@ -14,6 +14,7 @@ export interface SheetAction {
   /** Confirming actions (Save, Done, Create) are bold, like iOS. */
   emphasis?: boolean;
   accessibilityLabel?: string;
+  testID?: string;
   /** Shows a back chevron before the label, for a view that behaves like an iOS push. */
   back?: boolean;
 }
@@ -32,6 +33,7 @@ export function SheetHeader({ title, left, right }: SheetHeaderProps) {
     <View style={[styles.side, align === 'right' && styles.sideRight]}>
       {a && (
         <Pressable
+          testID={a.testID}
           onPress={a.onPress}
           disabled={a.disabled || a.busy}
           hitSlop={8}
@@ -108,7 +110,7 @@ const styles = StyleSheet.create({
     ...Typography.body,
   },
   emphasis: {
-    fontWeight: '600',
+    ...TextStyles.button,
   },
   title: {
     ...Typography.headline,

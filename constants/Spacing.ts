@@ -69,8 +69,8 @@ export const Layout = {
   // Form elements
   inputHeight: 44,
   buttonHeight: 50,
-  buttonHeightSmall: 36,
-  buttonHeightLarge: 56,
+  buttonHeightSmall: 44,
+  buttonHeightLarge: 52,
 
   // Floating action button and the scroll space that keeps content clear of it
   fabSize: FAB_SIZE,
@@ -80,7 +80,7 @@ export const Layout = {
   weekCalendarMinWidth: 6 * 24 + 28 + Spacing.xs * 2,
 
   // Set row: set-number column and the largest text scale for fixed-width numbers
-  setNumberColumn: 28,
+  setNumberColumn: 36,
   maxNumericFontScale: 1.3,
   // Short trailing text buttons ("Edit") stop growing here so they don't squeeze the row's title
   maxLabelFontScale: 1.6,
