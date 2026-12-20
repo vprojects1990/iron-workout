@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.39.1] - 2026-12-20
+
+### Added
+- Open Log a Meal and tap a recent meal to log it on the selected day.
+- Use the copy icon to review and edit a duplicate before saving. Copies have their own photos.
+- Choose 50, 100, 150 or 200 g in food search, or type a custom weight.
+
 ## [1.39.0] - 2026-12-20
 
 ### Changed

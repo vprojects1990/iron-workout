@@ -8,6 +8,7 @@ import { Spacing, Radius, Layout } from '@/constants/Spacing';
 import { haptics } from '@/utils/haptics';
 import { pickMealPhoto, saveMealPhoto, getMealPhotoUri, deleteMealPhoto } from '@/utils/mealImage';
 import { FoodSearchModal } from './FoodSearchModal';
+import type { MealLog } from '@/db/schema';
 import type { EstimatedMacros } from '@/utils/foodSearch';
 
 export type MealFormData = {
@@ -20,13 +21,16 @@ export type MealFormData = {
 };
 
 interface MealFormProps {
-  onSubmit: (data: MealFormData) => void;
+  onSubmit: (data: MealFormData, recent?: boolean) => void;
+  recentMeals?: MealLog[];
+  duplicating?: boolean;
+  dateLabel?: string;
   onCancel: () => void;
   initialValues?: Partial<MealFormData>;
   loading?: boolean;
 }
 
-export function MealForm({ onSubmit, onCancel, initialValues, loading }: MealFormProps) {
+export function MealForm({ onSubmit, onCancel, initialValues, loading, recentMeals = [], duplicating, dateLabel }: MealFormProps) {
   const colors = useColors();
   const caloriesRef = useRef<TextInput>(null);
   const [name, setName] = useState(initialValues?.name ?? '');
@@ -144,11 +148,33 @@ export function MealForm({ onSubmit, onCancel, initialValues, loading }: MealFor
       style={styles.container}
     >
       <SheetHeader
-        title={initialValues ? 'Edit Meal' : 'Add Meal'}
+        title={duplicating ? 'Duplicate Meal' : initialValues ? 'Edit Meal' : 'Add Meal'}
         left={{ label: 'Cancel', onPress: handleCancel, disabled: loading }}
         right={{ label: 'Save', accessibilityLabel: 'Save Meal', testID: 'save-meal', onPress: handleSubmit, busy: loading, emphasis: true }}
       />
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+        {!initialValues && recentMeals.length > 0 && !name && !calories && !protein && !carbs && !fat && !photoFilename && (
+          <View style={styles.recent}>
+            <Text style={[Typography.headline, { color: colors.text }]}>Recent meals</Text>
+            <Text style={[Typography.footnote, { color: colors.textSecondary }]}>Tap to log · {dateLabel}</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+              contentContainerStyle={styles.cards}>
+              {recentMeals.map(meal => (
+                <Pressable key={meal.id} disabled={loading} accessibilityRole="button"
+                  accessibilityLabel={`Log ${meal.name}, ${meal.calories} kcal, ${dateLabel}`}
+                  onPress={() => onSubmit(meal, true)}
+                  style={({ pressed }) => [styles.recentCard, { backgroundColor: pressed ? colors.fillPrimary : colors.card, borderColor: colors.separator }]}>
+                  <View style={styles.recentHeading}>
+                    <Text style={[styles.recentName, { color: colors.text }]} numberOfLines={2}>{meal.name}</Text>
+                    <Ionicons name="add-circle-outline" size={20} color={colors.tint} />
+                  </View>
+                  <Text style={[Typography.footnote, { color: colors.textSecondary }]}>{meal.calories} kcal · {Math.round(meal.protein)}g protein</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        )}
+        {duplicating && <Text style={[styles.field, Typography.subhead, { color: colors.textSecondary }]}>Save a new entry · {dateLabel}</Text>}
         <Pressable
           onPress={() => setFoodSearchVisible(true)}
           style={({ pressed }) => [styles.searchButton, { borderColor: colors.tint }, pressed && { backgroundColor: colors.fillPrimary }]}
@@ -167,7 +193,7 @@ export function MealForm({ onSubmit, onCancel, initialValues, loading }: MealFor
             value={name}
             onChangeText={(t) => { setName(t); setError(null); }}
             maxLength={100}
-            autoFocus
+            autoFocus={!duplicating && (initialValues !== undefined || !recentMeals.length)}
             // Return moves on to Calories (the number pads after it have no Return key)
             returnKeyType="next"
             submitBehavior="submit"
@@ -286,6 +312,11 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: Spacing.lg,
   },
+  recent: { gap: Spacing.xs, marginBottom: Spacing.lg },
+  cards: { gap: Spacing.sm, paddingTop: Spacing.xs },
+  recentCard: { width: 164, padding: Spacing.md, gap: Spacing.xs, justifyContent: 'space-between', borderRadius: Radius.medium, borderWidth: StyleSheet.hairlineWidth },
+  recentHeading: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.xs },
+  recentName: { flex: 1, ...Typography.subhead, fontWeight: '600' },
   searchButton: {
     flexDirection: 'row',
     alignItems: 'center',

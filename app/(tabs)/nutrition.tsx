@@ -44,6 +44,7 @@ export default function NutritionScreen() {
   const dateKey = formatDateKey(selectedDate);
   const {
     meals,
+    recentMeals,
     targets,
     totals,
     weekSummary,
@@ -62,6 +63,7 @@ export default function NutritionScreen() {
   // Modal state
   const [mealFormVisible, setMealFormVisible] = useState(false);
   const [targetsFormVisible, setTargetsFormVisible] = useState(false);
+  const [duplicating, setDuplicating] = useState(false);
   const [editingMeal, setEditingMeal] = useState<MealLog | null>(null);
   // A save in progress: its button shows a spinner and can't be tapped twice
   const [saving, setSaving] = useState(false);
@@ -85,21 +87,26 @@ export default function NutritionScreen() {
     setMealFormVisible(true);
   };
 
-  const handleEditMeal = (meal: MealLog) => {
+  const handleEditMeal = (meal: MealLog, duplicate = false) => {
+    setDuplicating(duplicate);
     setEditingMeal(meal);
     setMealFormVisible(true);
   };
 
   const closeMealForm = () => {
     setMealFormVisible(false);
+    setDuplicating(false);
     setEditingMeal(null);
   };
 
   // A failed save keeps the sheet open, with what you typed, and says so
-  const handleMealSubmit = async (data: MealFormData) => {
+  const handleMealSubmit = async (data: MealFormData, recent = false) => {
     if (saving) return;
     setSaving(true);
-    const saved = editingMeal ? await updateMeal(editingMeal.id, data) : await addMeal(data);
+    const copyPhoto = recent || (duplicating && !!data.photoFilename && data.photoFilename === editingMeal?.photoFilename);
+    const saved = editingMeal && !duplicating
+      ? await updateMeal(editingMeal.id, data)
+      : await addMeal(data, copyPhoto);
     setSaving(false);
     if (saved) {
       haptics.success();
@@ -190,7 +197,7 @@ export default function NutritionScreen() {
             {canLog && <Button title="Log a Meal" fullWidth variant="primary" onPress={handleAddMeal} />}
             {meals.map((meal) => (
               <SwipeableRow key={meal.id} onDelete={() => handleDeleteMeal(meal)} deleteLabel={`Delete ${meal.name}`}>
-                <MealCard meal={meal} onPress={() => handleEditMeal(meal)} />
+                <MealCard meal={meal} onPress={() => handleEditMeal(meal)} onDuplicate={() => handleEditMeal(meal, true)} />
               </SwipeableRow>
             ))}
           </RNView>
@@ -208,6 +215,9 @@ export default function NutritionScreen() {
         <RNView style={{ flex: 1, backgroundColor: colors.background }}>
           <MealForm
             onSubmit={handleMealSubmit}
+            recentMeals={recentMeals}
+            duplicating={duplicating}
+            dateLabel={isToday(selectedDate) ? 'Today' : selectedDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
             onCancel={closeMealForm}
             loading={saving}
             initialValues={editingMeal ? {

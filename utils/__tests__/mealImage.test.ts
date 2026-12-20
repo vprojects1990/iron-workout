@@ -36,6 +36,7 @@ jest.mock('expo-image-manipulator', () => ({
 }));
 
 import {
+  copyMealPhoto,
   saveMealPhoto,
   getMealPhotoUri,
   deleteMealPhoto,
@@ -47,6 +48,15 @@ describe('mealImage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockExists.mockReturnValue(true);
+  });
+
+  it('gives a copied photo a new filename and leaves the original alone', () => {
+    const copy = copyMealPhoto('original.jpg');
+    expect(copy).toMatch(/^meal-.*\.jpg$/);
+    expect(mockCopy).toHaveBeenCalledTimes(1);
+    expect(mockDelete).not.toHaveBeenCalled();
+    mockExists.mockReturnValue(false);
+    expect(copyMealPhoto('missing.jpg')).toBeNull();
   });
 
   describe('MEAL_PHOTOS_DIR', () => {

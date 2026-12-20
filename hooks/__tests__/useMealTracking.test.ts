@@ -1,4 +1,4 @@
-import { computeMacroTotals, getAdherenceStatus } from '@/hooks/useMealTracking';
+import { recentMealsFrom, computeMacroTotals, getAdherenceStatus } from '@/hooks/useMealTracking';
 import type { MacroTotals, MealInput, WeekDaySummary } from '@/hooks/useMealTracking';
 
 describe('useMealTracking', () => {
@@ -71,5 +71,16 @@ describe('useMealTracking', () => {
     it('returns "no-data" when target is 0', () => {
       expect(getAdherenceStatus(500, 2, 0)).toBe('no-data');
     });
+  });
+});
+
+describe('recent meals', () => {
+  const meal = { id: 'a', name: 'Oats', date: '2026-12-01', calories: 300, protein: 10, carbs: 42, fat: 4, photoFilename: null, createdAt: new Date() };
+  it('keeps the newest repeat and preserves different portions', () => {
+    const rows = [meal, { ...meal, name: ' oats ', id: 'b' }, { ...meal, calories: 450, id: 'c' }];
+    expect(recentMealsFrom(rows).map(m => m.id)).toEqual(['a', 'c']);
+  });
+  it('limits the list to eight choices', () => {
+    expect(recentMealsFrom(Array.from({ length: 10 }, (_, i) => ({ ...meal, name: String(i) })))).toHaveLength(8);
   });
 });

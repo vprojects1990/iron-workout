@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, Keyboard, TextInput, Pressable, StyleSheet } from 'react-native';
 import { useColors } from '@/components/Themed';
 import { Typography } from '@/constants/Typography';
 import { Spacing, Radius, Layout } from '@/constants/Spacing';
@@ -26,7 +26,7 @@ export function WeightInputPanel({ food, onUse, onBack }: WeightInputPanelProps)
   };
 
   return (
-    <View style={styles.container}>
+    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
       <Pressable style={({ pressed }) => [pressed && { opacity: 0.5 }]} onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to results">
         <Text style={[styles.backText, { color: colors.tint }]}>Back to results</Text>
       </Pressable>
@@ -47,6 +47,17 @@ export function WeightInputPanel({ food, onUse, onBack }: WeightInputPanelProps)
           accessibilityLabel="Weight in grams"
         />
         <Text style={[styles.unit, { color: colors.textSecondary }]}>grams</Text>
+      </View>
+
+      <View style={styles.portions}>
+        {[50, 100, 150, 200].map(grams => (
+          <Pressable key={grams} accessibilityRole="button" accessibilityState={{ selected: weight === grams }}
+            accessibilityLabel={`${grams} grams`}
+            onPress={() => { Keyboard.dismiss(); haptics.selection(); setWeightText(String(grams)); }}
+            style={({ pressed }) => [styles.portion, { backgroundColor: weight === grams ? colors.buttonPrimary : colors.fillTertiary, opacity: pressed ? 0.6 : 1 }]}>
+            <Text style={[Typography.subhead, { color: weight === grams ? colors.textOnFill : colors.text }]}>{grams} g</Text>
+          </Pressable>
+        ))}
       </View>
 
       <View style={[styles.preview, { backgroundColor: colors.backgroundTertiary }]}>
@@ -70,7 +81,7 @@ export function WeightInputPanel({ food, onUse, onBack }: WeightInputPanelProps)
           Use this food
         </Text>
       </Pressable>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -96,6 +107,8 @@ const styles = StyleSheet.create({
   foodName: {
     ...Typography.headline,
   },
+  portions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
+  portion: { minHeight: 44, flexGrow: 1, paddingHorizontal: Spacing.sm, borderRadius: Radius.medium, alignItems: 'center', justifyContent: 'center' },
   weightRow: {
     flexDirection: 'row',
     alignItems: 'center',

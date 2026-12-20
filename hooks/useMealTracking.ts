@@ -2,9 +2,9 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { db } from '@/db';
 import { mealTargets, mealLogs } from '@/db/schema';
 import type { MealTarget, MealLog } from '@/db/schema';
-import { eq, and, gte, lte, sql } from 'drizzle-orm';
+import { desc, eq, and, gte, lte, sql } from 'drizzle-orm';
 import { formatDateKey, getDaysOfWeek, isFutureDate } from '@/utils/mealDates';
-import { deleteMealPhoto } from '@/utils/mealImage';
+import { copyMealPhoto, deleteMealPhoto } from '@/utils/mealImage';
 import * as Crypto from 'expo-crypto';
 import { logError } from '@/utils/errorLog';
 
@@ -68,7 +68,22 @@ export function getAdherenceStatus(
 
 // ── Hook ───────────────────────────────────────────────────────────
 
+// Keep different portions of the same food, but collapse repeat entries.
+export function recentMealsFrom(rows: MealLog[]): MealLog[] {
+  const seen = new Set<string>();
+  const result: MealLog[] = [];
+  for (const row of rows) {
+    const key = JSON.stringify([row.name.trim().toLowerCase(), row.calories, row.protein, row.carbs, row.fat]);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(row);
+    if (result.length === 8) break;
+  }
+  return result;
+}
+
 export function useMealTracking(selectedDate: string, weekOffset: number = 0) {
+  const [recentMeals, setRecentMeals] = useState<MealLog[]>([]);
   const [meals, setMeals] = useState<MealLog[]>([]);
   const [targets, setTargets] = useState<MealTarget | null>(null);
   const [weekSummary, setWeekSummary] = useState<WeekDaySummary[]>([]);
@@ -101,6 +116,14 @@ export function useMealTracking(selectedDate: string, weekOffset: number = 0) {
         .orderBy(mealLogs.createdAt);
       setMeals(result);
       setError(null);
+      try {
+        const recent = await db.select().from(mealLogs)
+          .orderBy(desc(mealLogs.createdAt), sql`rowid DESC`).limit(80);
+        setRecentMeals(recentMealsFrom(recent));
+      } catch (e) {
+        setRecentMeals([]);
+        logError('recent-meals', e);
+      }
     } catch (e) {
       setError(e instanceof Error ? e : new Error('Failed to fetch meals'));
     } finally {
@@ -177,8 +200,10 @@ export function useMealTracking(selectedDate: string, weekOffset: number = 0) {
   // Each returns whether it was saved, so the screen can keep its sheet open and say so when it
   // wasn't. A failed write is logged, not turned into the screen's load error.
 
-  const addMeal = useCallback(async (input: MealInput): Promise<boolean> => {
+  const addMeal = useCallback(async (input: MealInput, copyPhoto = false): Promise<boolean> => {
+    let copied: string | null = null;
     try {
+      if (copyPhoto && input.photoFilename) copied = copyMealPhoto(input.photoFilename);
       const id = `meal-${Crypto.randomUUID()}`;
       await db.insert(mealLogs).values({
         id,
@@ -188,13 +213,14 @@ export function useMealTracking(selectedDate: string, weekOffset: number = 0) {
         protein: input.protein,
         carbs: input.carbs,
         fat: input.fat,
-        photoFilename: input.photoFilename ?? null,
+        photoFilename: copyPhoto ? copied : input.photoFilename ?? null,
         createdAt: new Date(),
       });
       await fetchMeals();
       await fetchWeekSummary();
       return true;
     } catch (e) {
+      if (copied) await deleteMealPhoto(copied).catch(err => logError('copy-meal-photo', err));
       logError('add-meal', e);
       return false;
     }
@@ -269,6 +295,7 @@ export function useMealTracking(selectedDate: string, weekOffset: number = 0) {
 
   return {
     meals,
+    recentMeals,
     targets,
     totals,
     weekSummary,

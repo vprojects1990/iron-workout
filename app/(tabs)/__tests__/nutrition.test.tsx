@@ -86,6 +86,7 @@ const mockUpdateTargets = jest.fn((_t: unknown) => Promise.resolve(true));
 jest.mock('@/hooks/useMealTracking', () => ({
   useMealTracking: () => ({
     meals: mockMealState.meals,
+    recentMeals: mockMealState.meals,
     targets: { id: 'default', calories: 2000, protein: 150, carbs: 250, fat: 65, updatedAt: new Date() },
     totals: { calories: 0, protein: 0, carbs: 0, fat: 0 },
     weekSummary: [],
@@ -172,6 +173,27 @@ describe('NutritionScreen', () => {
       buttons.find(b => b.text === 'Delete')?.onPress?.();
       await waitFor(() => expect(mockDeleteMeal).toHaveBeenCalledWith('m1'));
     });
+  });
+
+  it('reviews a duplicate and saves changes as a new entry', async () => {
+    const meal = { id: 'original', name: 'Lunch', calories: 400, protein: 30, fat: 20, carbs: 25 };
+    mockMealState.meals = [meal];
+    const ui = render(<NutritionScreen />);
+    fireEvent.press(ui.getByLabelText('Duplicate Lunch'));
+    expect(ui.getByLabelText('Meal name').props.value).toBe('Lunch');
+    fireEvent.changeText(ui.getByLabelText('Calories'), '500');
+    fireEvent.press(ui.getByTestId('save-meal'));
+    await waitFor(() => expect(mockAddMeal).toHaveBeenCalledWith(expect.objectContaining({ name: 'Lunch', calories: 500 })));
+    expect(meal.calories).toBe(400);
+  });
+
+  it('quick logs a recent meal from the add sheet', async () => {
+    const meal = { id: 'original', name: 'Lunch', calories: 400, protein: 30, fat: 20, carbs: 25 };
+    mockMealState.meals = [meal];
+    const ui = render(<NutritionScreen />);
+    fireEvent.press(ui.getByText('Log a Meal'));
+    fireEvent.press(ui.getByLabelText('Log Lunch, 400 kcal, Today'));
+    await waitFor(() => expect(mockAddMeal).toHaveBeenCalledWith(meal));
   });
 
   it('shows placeholders on the first load, then the meals (never "No meals" while loading)', () => {

@@ -1,5 +1,28 @@
 [
   {
+    "version": "1.39.1",
+    "date": "2026-12-20",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Open Log a Meal and tap a recent meal to log it on the selected day.",
+            "sub": []
+          },
+          {
+            "text": "Use the copy icon to review and edit a duplicate before saving. Copies have their own photos.",
+            "sub": []
+          },
+          {
+            "text": "Choose 50, 100, 150 or 200 g in food search, or type a custom weight.",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.39.0",
     "date": "2026-12-20",
     "groups": [

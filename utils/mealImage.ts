@@ -49,6 +49,17 @@ export async function saveMealPhoto(sourceUri: string): Promise<string> {
   return filename;
 }
 
+// Each log owns its file. Copies need no recompression.
+export function copyMealPhoto(filename: string): string | null {
+  validateFilename(filename);
+  const dir = getPhotosDir();
+  const original = new File(dir, filename);
+  if (!original.exists) return null;
+  const copy = `meal-${Crypto.randomUUID()}.jpg`;
+  original.copy(new File(dir, copy));
+  return copy;
+}
+
 /** Delete a meal photo from the filesystem. */
 export async function deleteMealPhoto(filename: string): Promise<void> {
   validateFilename(filename);
