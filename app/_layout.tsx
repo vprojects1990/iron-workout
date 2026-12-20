@@ -1,3 +1,5 @@
+import { LaunchTransition } from '@/components/animations/LaunchTransition';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { DarkTheme, DefaultTheme, ThemeProvider as NavigationThemeProvider } from '@react-navigation/native';
 import { useFonts } from 'expo-font';
@@ -46,6 +48,7 @@ export default function RootLayout() {
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
     // FontAwesome - for icons
     ...FontAwesome.font,
+    ...Ionicons.font,
   });
 
   useEffect(() => {
@@ -79,7 +82,8 @@ function DatabaseReadyGate() {
   const [slow, setSlow] = useState(false);
 
   useEffect(() => {
-    if (isReady || error) {
+    if (isReady) return;
+    if (error) {
       void SplashScreen.hideAsync();
       return;
     }
@@ -113,7 +117,9 @@ function DatabaseReadyGate() {
     <ThemeProvider>
       <ActiveWorkoutProvider>
         <ErrorBoundary>
-          <RootLayoutNav />
+          <LaunchTransition skip={slow}>
+            <RootLayoutNav />
+          </LaunchTransition>
         </ErrorBoundary>
       </ActiveWorkoutProvider>
     </ThemeProvider>
@@ -126,7 +132,8 @@ function RootLayoutNav() {
   return (
     <NavigationThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="index" options={{ headerShown: false, animation: 'none' }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: 'none' }} />
         <Stack.Screen
           name="workout/[id]"
           options={{

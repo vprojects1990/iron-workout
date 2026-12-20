@@ -291,6 +291,8 @@ The heart of the app, and the place logging speed is won or lost. The target spe
 The last screen is the one you remember (peak-end), so it carries the session's best moments under the time and counts. The records you set this session come first, as a coral "New personal record" heading with a trophy row per lift (heaviest weight, or "est. 1RM"). Then one line comparing working volume with the last time you did those lifts ("Volume 5,240 kg · Up 480 kg on last time", with only "Up …" in Effort Coral text, since more volume is an achievement). Both are worked out from the logged sets when you finish, and both are left out on a first workout (`components/workout/SummaryHighlights.tsx`, `utils/sessionSummary.ts`). Everywhere a PR is marked, including History's set lists, it's Effort Coral, never mint.
 
 ### Motion
+On a cold start, the navy splash stays visible while the Workout tab prepares its first layout. Over 400 ms the barbell shrinks by 8% and fades, the navy surface dissolves and the dashboard rises 8 pt. Direct links, resumes and Reduce Motion skip this animation.
+
 **The Motion Budget Rule.** The more often something happens, the less it moves. Frequent actions (logging a set, ticking, toggling) change instantly and are confirmed by a haptic. Motion is kept for rare moments: a PR celebration, finishing a workout (one ring pulses out from the Workout Logged check, `components/animations/PulseConfirm.tsx`), confetti. Icons that toggle (chevrons, filled/outline swaps) fade and scale in from 60% over 180 ms (`components/ui/IconSwap.tsx`) instead of a hard swap. With Reduce Motion on, nothing moves: the new state just appears.
 
 ### Rest Timer (signature)

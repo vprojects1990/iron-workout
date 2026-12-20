@@ -1,3 +1,4 @@
+import { useLaunchReady } from '@/components/animations/LaunchTransition';
 import { useState, useCallback, useRef, useMemo } from 'react';
 import { StyleSheet, ScrollView, Pressable, Alert, View as RNView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -175,8 +176,8 @@ export default function WorkoutScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dashboardData]);
   const { deleteWorkoutTemplate } = useWorkoutMutations();
-  const { hasActiveWorkout, activeWorkout } = useActiveWorkoutContext();
-  const { settings, refetch: refetchSettings } = useSettings();
+  const { hasActiveWorkout, activeWorkout, isLoading: restoring } = useActiveWorkoutContext();
+  const { settings, loading: settingsLoading, refetch: refetchSettings } = useSettings();
   // A workout in progress is the one to look at; otherwise today's or the next in the split
   const activeTemplateId = activeWorkout?.templateId ?? null;
   const activeTemplateName = activeWorkout?.templateName ?? '';
@@ -192,6 +193,10 @@ export default function WorkoutScreen() {
     loaded: nextUpLoaded,
     refetch: refetchNextUp,
   } = useNextSessionProgress(nextUp?.templateId ?? null);
+  // The lift rows sit above Start Workout. Reveal them and the action in the same frame.
+  useLaunchReady(!loading && !dashboardLoading && (
+    !!error || (!restoring && !settingsLoading && (!nextUp || nextUpLoaded))
+  ));
   const nextUpRows = useMemo(
     // Anything but "lbs" is kg, so a bad stored value can't turn weights into NaN
     // Three at most, so the hero's Start button stays high on the screen

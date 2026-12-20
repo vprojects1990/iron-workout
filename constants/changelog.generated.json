@@ -1,5 +1,24 @@
 [
   {
+    "version": "1.35.1",
+    "date": "2026-12-20",
+    "groups": [
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "The barbell fades into the ready Workout screen on cold launch. The first view includes your saved theme, session and suggested lifts.",
+            "sub": []
+          },
+          {
+            "text": "Returning to the app skips the transition. Reduce Motion opens the ready screen directly.",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.35.0",
     "date": "2026-12-19",
     "groups": [
