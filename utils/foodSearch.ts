@@ -1,6 +1,6 @@
 import { db } from '@/db';
 import { foodCache, foodSearchCache } from '@/db/schema';
-import { eq, inArray } from 'drizzle-orm';
+import { desc, eq, inArray, sql } from 'drizzle-orm';
 import Constants from 'expo-constants';
 import { logError } from '@/utils/errorLog';
 
@@ -69,23 +69,36 @@ function parseUSDAFood(food: USDASearchFood): FoodItem {
   };
 }
 
-async function fetchFromUSDA(query: string): Promise<FoodItem[]> {
+async function fetchFromUSDA(query: string, signal?: AbortSignal): Promise<FoodItem[]> {
   const apiKey = getApiKey();
   if (!apiKey) throw new Error('USDA API key not configured');
 
-  const url = `${USDA_BASE_URL}?query=${encodeURIComponent(query)}&api_key=${apiKey}&pageSize=10&dataType=Foundation,SR%20Legacy`;
-  let response: Response;
-  try {
-    response = await fetch(url);
-  } catch {
-    // Only the request itself failing means no connection (a bad response shape is a different error)
-    throw new OfflineError();
+  const url = `${USDA_BASE_URL}?query=${encodeURIComponent(query)}&pageSize=10&dataType=Foundation,SR%20Legacy`;
+  for (let attempt = 0; ; attempt++) {
+    if (signal?.aborted) throw new Error('Search cancelled');
+    const controller = new AbortController();
+    const cancel = () => controller.abort();
+    signal?.addEventListener('abort', cancel);
+    const timeout = setTimeout(cancel, 6000);
+    try {
+      const response = await fetch(url, { headers: { 'X-Api-Key': apiKey }, signal: controller.signal })
+        .catch(() => { throw new OfflineError(); });
+      if (response.ok) {
+        const data: USDASearchResponse = await response.json();
+        if (!Array.isArray(data?.foods)) throw new Error('Invalid USDA response');
+        return data.foods.map(parseUSDAFood);
+      }
+      if (attempt || ![408, 500, 502, 503, 504].includes(response.status) || response.headers?.get('Retry-After')) {
+        throw new Error(`USDA API error: ${response.status}`);
+      }
+    } catch (error) {
+      if (signal?.aborted || attempt || !(error instanceof OfflineError || controller.signal.aborted)) throw error;
+    } finally {
+      clearTimeout(timeout);
+      signal?.removeEventListener('abort', cancel);
+    }
+    await new Promise(resolve => setTimeout(resolve, 500));
   }
-  if (!response.ok) throw new Error(`USDA API error: ${response.status}`);
-
-  const data = await response.json();
-  if (!data?.foods || !Array.isArray(data.foods)) return [];
-  return (data as USDASearchResponse).foods.map(parseUSDAFood);
 }
 
 type CacheResult = { items: FoodItem[]; stale: boolean };
@@ -158,27 +171,29 @@ async function cacheResults(query: string, foods: FoodItem[]): Promise<void> {
     });
 }
 
-export async function searchFoods(query: string): Promise<FoodItem[]> {
-  if (query.trim().length < 2) return [];
+type SearchResult = { items: FoodItem[]; fallback: boolean };
 
-  const cached = await getCachedResultsInternal(query);
+export async function searchFoods(query: string, signal?: AbortSignal): Promise<SearchResult> {
+  const term = query.trim();
+  if (term.length < 2) return { items: [], fallback: false };
 
-  if (cached && !cached.stale) {
-    return cached.items;
-  }
+  const cached = await getCachedResultsInternal(term).catch(() => null);
+  if (cached && !cached.stale && cached.items.length) return { items: cached.items, fallback: false };
 
   let fresh: FoodItem[];
   try {
-    fresh = await fetchFromUSDA(query);
+    fresh = await fetchFromUSDA(term, signal);
   } catch (e) {
-    // Any failure: stale cache is better than nothing
-    if (cached) return cached.items;
-    // Only a failed request (fetch throws TypeError) means offline; an HTTP status or a missing
-    // key is a different problem and keeps its own error
+    if (signal?.aborted) throw e;
+    if (cached?.items.length) return { items: cached.items, fallback: true };
+    // Match literal text, including % and _, across foods saved by other queries.
+    const matches = await db.select().from(foodCache)
+      .where(sql`instr(lower(${foodCache.description}), ${term.toLowerCase()}) > 0`)
+      .orderBy(desc(foodCache.cachedAt)).limit(10).catch(() => []);
+    if (matches.length) return { items: matches, fallback: true };
     if (e instanceof OfflineError) throw new Error(OFFLINE_NO_CACHE);
     throw e;
   }
-  // Saving to the cache is best effort: the results are good either way
-  await cacheResults(query, fresh).catch(e => logError('food-cache', e));
-  return fresh;
+  await cacheResults(term, fresh).catch(e => logError('food-cache', e));
+  return { items: fresh, fallback: false };
 }

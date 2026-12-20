@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { searchFoods, FoodItem, OFFLINE_NO_CACHE } from '@/utils/foodSearch';
-import { logError } from '@/utils/errorLog';
+import { logEvent } from '@/utils/errorLog';
 
 /**
  * Plain words for a failed search. Only the offline case is worth spelling out; anything else
@@ -18,15 +18,20 @@ export function useFoodSearch() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const latestQueryRef = useRef('');
+  const request = useRef<AbortController | null>(null);
+  const [fallback, setFallback] = useState(false);
 
   useEffect(() => {
     return () => {
+      request.current?.abort();
       if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, []);
 
   const search = useCallback((text: string) => {
+    request.current?.abort();
+    setFallback(false);
+    setResults([]);
     setQuery(text);
     setError(null);
 
@@ -39,38 +44,35 @@ export function useFoodSearch() {
     }
 
     setLoading(true);
-    latestQueryRef.current = text;
+    const controller = new AbortController();
+    request.current = controller;
 
     timerRef.current = setTimeout(async () => {
       try {
-        const items = await searchFoods(text);
+        const { items, fallback } = await searchFoods(text, controller.signal);
         // Only update if this is still the latest query
-        if (latestQueryRef.current === text) {
+        if (!controller.signal.aborted) {
+          setFallback(fallback);
           setResults(items);
           setError(null);
         }
       } catch (e) {
-        if (latestQueryRef.current === text) {
-          // Logged for Settings > Error Log (redact() strips the key and query params)
-          logError('food-search', e);
+        if (!controller.signal.aborted) {
+          // Expected service failures belong in diagnostics, without a developer error overlay.
+          const status = e instanceof Error ? e.message.match(/^USDA API error: (\d{3})$/)?.[1] : undefined;
+          logEvent('food-search', searchErrorMessage(e), status ? { status } : undefined);
           setError(searchErrorMessage(e));
           setResults([]);
         }
       } finally {
-        if (latestQueryRef.current === text) {
+        if (!controller.signal.aborted) {
           setLoading(false);
         }
       }
     }, 400);
   }, []);
 
-  const clear = useCallback(() => {
-    setQuery('');
-    setResults([]);
-    setError(null);
-    setLoading(false);
-    if (timerRef.current) clearTimeout(timerRef.current);
-  }, []);
+  const clear = useCallback(() => search(''), [search]);
 
-  return { query, results, loading, error, search, clear };
+  return { query, results, loading, error, fallback, search, clear };
 }

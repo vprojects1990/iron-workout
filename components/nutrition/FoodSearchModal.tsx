@@ -18,12 +18,13 @@ interface FoodSearchModalProps {
 
 export function FoodSearchModal({ visible, onClose, onSelect }: FoodSearchModalProps) {
   const colors = useColors();
-  const { query, results, loading, error, search, clear } = useFoodSearch();
+  const { query, results, loading, error, fallback, search, clear } = useFoodSearch();
 
   // VoiceOver hears a failed search (iOS ignores live regions)
   useEffect(() => {
     if (error) AccessibilityInfo.announceForAccessibility(`${error}. Try again, or enter the meal yourself.`);
-  }, [error]);
+    if (fallback) AccessibilityInfo.announceForAccessibility('Showing saved foods. Live search is unavailable.');
+  }, [error, fallback]);
   const [selectedFood, setSelectedFood] = useState<FoodItem | null>(null);
 
   const handleClose = () => {
@@ -87,9 +88,17 @@ export function FoodSearchModal({ visible, onClose, onSelect }: FoodSearchModalP
               </View>
             )}
 
+            {fallback && (
+              <Text style={[styles.notice, { color: colors.textSecondary }]}>
+                Showing saved foods · Live search unavailable
+              </Text>
+            )}
+
             {error && (
               <View style={styles.center}>
                 <Text style={[styles.errorText, { color: colors.error }]}>{error}</Text>
+                <Text style={[styles.emptyHint, { color: colors.textSecondary }]}>Return to your meal to enter the details by hand.</Text>
+                <Button title="Back to meal" variant="primary" onPress={handleClose} style={styles.retry} />
                 <Button title="Try Again" variant="secondary" onPress={() => search(query)} style={styles.retry} />
               </View>
             )}
@@ -156,6 +165,7 @@ const styles = StyleSheet.create({
     padding: Spacing.xl,
     alignItems: 'center',
   },
+  notice: { ...Typography.footnote, paddingHorizontal: Spacing.lg, paddingBottom: Spacing.sm },
   retry: {
     marginTop: Spacing.md,
   },

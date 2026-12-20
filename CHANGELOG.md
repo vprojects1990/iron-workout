@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.39.1] - 2026-12-20
 
+### Fixed
+- When live food search fails, Iron shows matching saved foods or lets you return to meal entry. Temporary connection and server errors retry once.
+
 ### Added
 - Open Log a Meal and tap a recent meal to log it on the selected day.
 - Use the copy icon to review and edit a duplicate before saving. Copies have their own photos.

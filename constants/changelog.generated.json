@@ -19,6 +19,15 @@
             "sub": []
           }
         ]
+      },
+      {
+        "title": "Fixed",
+        "items": [
+          {
+            "text": "When live food search fails, Iron shows matching saved foods or lets you return to meal entry. Temporary connection and server errors retry once.",
+            "sub": []
+          }
+        ]
       }
     ]
   },
