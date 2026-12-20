@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.38.0] - 2026-12-20
+
+### Changed
+- Insights shows the selected dates, workout count, working sets and average duration together.
+- Weekly bars show workout counts and highlight weeks that met your plan. Lift progress appears directly below.
+- Switch between time, volume and planned rest in Workout averages. Empty ranges offer a shortcut to all history.
+
 ## [1.37.0] - 2026-12-20
 
 ### Changed

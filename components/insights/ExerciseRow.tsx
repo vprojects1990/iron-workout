@@ -1,4 +1,4 @@
-import { StyleSheet, Pressable, View as RNView } from 'react-native';
+import { StyleSheet, useWindowDimensions, Pressable, View as RNView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Text, useColors } from '@/components/Themed';
@@ -19,8 +19,11 @@ function useToneColor() {
 export function ExerciseRow({ progress, unit, isLast }: { progress: ExerciseProgress; unit: WeightUnit; isLast: boolean }) {
   const colors = useColors();
   const toneColor = useToneColor();
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = width < 360 || fontScale > 1.2;
   const d = describeProgress(progress, unit);
   const router = useRouter();
+  const status = <Text style={[styles.statusLabel, { color: toneColor(d.tone) }]}>{d.label}</Text>;
 
   return (
     <Pressable
@@ -35,12 +38,13 @@ export function ExerciseRow({ progress, unit, isLast }: { progress: ExerciseProg
     >
       <RNView style={styles.exerciseTop}>
         <RNView style={styles.exerciseNameBlock}>
-          <Text style={[styles.exerciseName, { color: colors.text }]} numberOfLines={1}>{progress.exerciseName}</Text>
+          <Text style={[styles.exerciseName, { color: colors.text }]}>{progress.exerciseName}</Text>
           <Text style={[styles.exerciseMeta, { color: colors.textTertiary }]}>
             {EQUIPMENT_LABELS[progress.equipment as keyof typeof EQUIPMENT_LABELS] ?? progress.equipment}
           </Text>
+          {stacked && status}
         </RNView>
-        <Text style={[styles.statusLabel, { color: toneColor(d.tone) }]}>{d.label}</Text>
+        {!stacked && status}
         <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} style={styles.chevron} />
       </RNView>
       {d.trend && <Text style={[styles.trend, { color: colors.text }]}>{d.trend}</Text>}

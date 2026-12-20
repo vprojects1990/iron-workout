@@ -11,7 +11,7 @@ const lastProps = () => barChart.mock.calls[barChart.mock.calls.length - 1]![0];
 beforeEach(() => barChart.mockClear());
 jest.mock('@/components/Themed', () => {
   const { Text } = require('react-native');
-  return { Text, useColors: () => new Proxy({}, { get: () => '#000000' }) };
+  return { Text, useColors: () => new Proxy({}, { get: (_, key) => String(key) }) };
 });
 
 describe('ChartCard', () => {
@@ -82,12 +82,15 @@ describe('DayBarChart', () => {
 });
 
 describe('WeeklyBarChart', () => {
-  it('draws every week solid, labels only labelled weeks, and keys the plan line', () => {
+  it('shows exact weekly counts, highlights the goal and keys the plan line', () => {
     const utils = render(<WeeklyBarChart plan={4} weeks={[{ value: 3, label: '2 Nov' }, { value: 4 }, { value: 2, label: 'This week so far', alignEnd: true }]} />);
     layout(utils, 320);
     const data = lastProps().data;
     expect(data.every((d: { barStyle?: unknown }) => d.barStyle === undefined)).toBe(true);
     expect(data[1].labelComponent).toBeUndefined();
+    expect(data[1].frontColor).toBe('success');
+    expect(data[0].frontColor).toBe('chartBar');
+    expect(render(data[1].topLabelComponent()).getByText('4')).toBeTruthy();
     expect(utils.getByText('Plan: 4 workouts a week')).toBeTruthy();
   });
 });

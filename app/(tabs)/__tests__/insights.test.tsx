@@ -89,14 +89,35 @@ describe('Insights', () => {
   it('leads each card with its number for the default 12 weeks', () => {
     const utils = render(<InsightsScreen />);
     expect(utils.getByLabelText(/^Workout time: average 53 minutes\./)).toBeTruthy();
-    expect(utils.getByLabelText(/^Planned rest: average 2 minutes\./)).toBeTruthy();
+    expect(utils.getByLabelText('Workouts, 2')).toBeTruthy();
+    expect(utils.getByLabelText('Working sets, 2')).toBeTruthy();
+    expect(utils.getByLabelText('Avg time, 53 min')).toBeTruthy();
     expect(utils.getByText('53m')).toBeTruthy();
     expect(utils.getByRole('header', { name: 'Average workout time' })).toBeTruthy();
+  });
+
+  it('switches workout averages without changing the selected range', () => {
+    const utils = render(<InsightsScreen />);
+    fireEvent.press(utils.getByRole('button', { name: 'Range Volume' }));
+    expect(utils.getByLabelText(/^Volume per workout:/)).toBeTruthy();
+    expect(utils.queryByLabelText(/^Workout time:/)).toBeNull();
+    fireEvent.press(utils.getByRole('button', { name: 'Range Rest' }));
+    expect(utils.getByLabelText(/^Planned rest: average 2 minutes\./)).toBeTruthy();
+    expect(utils.getByLabelText('Workouts, 2')).toBeTruthy();
+  });
+
+  it('offers all history instead of empty charts for a quiet range', () => {
+    mockOverride = { ...mockData, sessions: mockData.sessions.slice(2), sets: [] };
+    const utils = render(<InsightsScreen />);
+    expect(utils.queryByLabelText(/^Consistency:/)).toBeNull();
+    fireEvent.press(utils.getByRole('button', { name: 'Show all history' }));
+    expect(utils.getByLabelText('Workouts, 1')).toBeTruthy();
   });
 
   it('includes older workouts when the range is All', () => {
     const utils = render(<InsightsScreen />);
     fireEvent.press(utils.getByRole('button', { name: 'Range All' }));
+    expect(utils.getByLabelText('Workouts, 3')).toBeTruthy();
     expect(utils.getByLabelText(/^Workout time: average 65 minutes\./)).toBeTruthy();
   });
 

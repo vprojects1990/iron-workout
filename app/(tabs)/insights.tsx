@@ -1,5 +1,5 @@
 import { useState, useCallback, useMemo, useRef } from 'react';
-import { StyleSheet, ScrollView, Pressable, Modal, Platform, View as RNView } from 'react-native';
+import { StyleSheet, ScrollView, Pressable, Modal, Platform, useWindowDimensions, View as RNView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, View, useColors } from '@/components/Themed';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -15,7 +15,6 @@ import {
   ChartCard,
   DayBarChart,
   PairedDayBarChart,
-  ProgressLegend,
   ProgressRow,
   WeeklyBarChart,
 } from '@/components/charts/InsightCharts';
@@ -41,13 +40,20 @@ import { Typography, TextStyles } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
 import { haptics } from '@/utils/haptics';
 
+type Metric = 'time' | 'volume' | 'rest';
+const METRICS: { label: string; value: Metric }[] = [
+  { label: 'Time', value: 'time' },
+  { label: 'Volume', value: 'volume' },
+  { label: 'Rest', value: 'rest' },
+];
+
 const RANGES: { label: string; value: InsightRange }[] = [
-  { label: '4W', value: '4w' },
-  { label: '12W', value: '12w' },
+  { label: '4 weeks', value: '4w' },
+  { label: '12 weeks', value: '12w' },
   { label: 'All', value: 'all' },
 ];
 
-/** Lifts to act on: this many, then "Show all". */
+/** Latest recommendations: this many, then "Show all". */
 const ATTENTION_PREVIEW = 5;
 
 const VERDICT_LABEL: Record<Verdict, string> = { progressed: 'Progressing', held: 'Holding', stalled: 'Stalled' };
@@ -67,8 +73,15 @@ export default function InsightsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = width < 360 || fontScale > 1.2;
+  const [metric, setMetric] = useState<Metric>('time');
   const [range, setRange] = useState<InsightRange>('12w');
   const [dayFilter, setDayFilter] = useState<string | null>(null);
+  const changeRange = (value: InsightRange) => {
+    setRange(value);
+    setDayFilter(null);
+  };
   const [openPart, setOpenPart] = useState<BodyPartProgress | null>(null);
   // A lift picked in the body-part sheet opens once the sheet has finished closing: pushing a
   // screen while an iOS page sheet is still dismissing leaves its header back button dead
@@ -102,7 +115,9 @@ export default function InsightsScreen() {
     const sets = data.sets.filter(s => ids.has(s.sessionId));
     return {
       start,
+      now,
       sessions,
+      workingSets: sets.length,
       time: workoutTime(sessions),
       volume: volume(sessions, sets),
       rest: rest(sessions, sets),
@@ -178,11 +193,23 @@ export default function InsightsScreen() {
       );
     }
 
-    const noneInRange = insights.sessions.length === 0;
+    if (!insights.sessions.length) {
+      return (
+        <RNView style={styles.empty}>
+          <Text style={[styles.emptyTitle, { color: colors.text }]}>No workouts in this range</Text>
+          <Button title="Show all history" variant="secondary" onPress={() => changeRange('all')} />
+        </RNView>
+      );
+    }
+    const summary = [
+      { label: 'Workouts', value: String(insights.sessions.length) },
+      { label: 'Working sets', value: String(insights.workingSets) },
+      { label: 'Avg time', value: time.averageMinutes === null ? '—' : `${time.averageMinutes} min` },
+    ];
     const thisWeek = cons.weeks[cons.weeks.length - 1]?.count ?? 0;
     const consCaption = [
       cons.perWeek === null ? 'first full week in progress' : null,
-      cons.plan !== null ? `plan ${cons.plan}` : null,
+      cons.perWeek !== null ? `${thisWeek} this week` : null,
       cons.plan !== null && cons.streak > 0 ? `${cons.streak}-week streak` : null,
     ]
       .filter(Boolean)
@@ -196,33 +223,26 @@ export default function InsightsScreen() {
 
     return (
       <>
-        {noneInRange ? (
-          <Text style={[styles.note, { color: colors.textSecondary }]}>No workouts in this range. Try a longer one.</Text>
-        ) : null}
-
-        {/* Workout time */}
-        <ChartCard
-          empty={time.byDay.length > 0 ? null : 'No timed workouts in this range.'}
-          label="Average workout time"
-          hero
-          value={time.averageMinutes !== null ? `${time.averageMinutes}m` : null}
-          caption={timedCount > 0 ? `avg across ${plural(timedCount, 'workout')}` : null}
-          footnote={time.excluded > 0 ? `${plural(time.excluded, 'workout')} over ${MAX_WORKOUT_SECONDS / 3600}h left out` : null}
-          accessibilityLabel={`Workout time: ${
-            time.averageMinutes !== null ? `average ${time.averageMinutes} minutes. ` : ''
-          }${time.byDay.map(d => `${d.label} ${d.value} minutes`).join(', ')}`}
-        >
-          <DayBarChart
-            bars={time.byDay.map(d => ({ label: d.label, value: d.value, valueLabel: `${d.value}m` }))}
-            average={time.averageMinutes}
-            averageLabel={time.averageMinutes !== null ? `Average ${time.averageMinutes}m` : undefined}
-          />
-        </ChartCard>
+        <RNView style={[styles.summary, { backgroundColor: colors.card, borderColor: colors.separator }]}>
+          <Text style={[styles.date, { color: colors.textSecondary }]}>
+            {insights.start.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: insights.start.getFullYear() === insights.now.getFullYear() ? undefined : 'numeric' })}
+            {' – '}{insights.now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+          </Text>
+          <RNView style={stacked ? styles.summaryStack : styles.summaryRow}>
+            {summary.map(item => (
+              <RNView key={item.label} accessible accessibilityLabel={`${item.label}, ${item.value}`}
+                style={stacked ? styles.statRow : styles.stat}>
+                <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{item.label}</Text>
+                <Text style={[styles.statValue, { color: colors.text }]}>{item.value}</Text>
+              </RNView>
+            ))}
+          </RNView>
+        </RNView>
 
         {/* Consistency */}
         <ChartCard
-          label="Consistency"
-          value={cons.perWeek !== null ? `${cons.perWeek} / week` : `${thisWeek} this week`}
+          label="Weekly workouts"
+          value={cons.perWeek !== null ? `${cons.perWeek} avg` : `${thisWeek} this week`}
           caption={consCaption}
           footnote={cons.plan === null ? 'Give your split days a weekday to see a plan line.' : null}
           accessibilityLabel={`Consistency: ${
@@ -237,55 +257,23 @@ export default function InsightsScreen() {
               value: w.count,
               label:
                 i === cons.weeks.length - 1
-                  ? w.inProgress
-                    ? 'This week so far'
-                    : 'This week'
-                  : // With only a few weeks the first date would collide with "This week so far"
-                    i === 0 && cons.weeks.length > 3
-                    ? shortDate(w.start)
-                    : undefined,
+                  ? 'This week'
+                  : i === 0 && cons.weeks.length > 3 ? shortDate(w.start) : undefined,
               alignEnd: i === cons.weeks.length - 1 && cons.weeks.length > 1,
             }))}
           />
         </ChartCard>
 
-        {/* Volume per workout */}
-        <ChartCard
-          empty={vol.byDay.length > 0 ? null : 'No sets logged in this range.'}
-          label="Volume"
-          value={vol.averageSets !== null ? `${vol.averageSets} sets` : null}
-          caption={volCaption}
-          accessibilityLabel={`Volume per workout: ${
-            vol.averageSets !== null ? `average ${vol.averageSets} sets, ${vol.averageExercises} exercises. ` : ''
-          }${vol.byDay.map(d => `${d.label} ${d.value} sets, ${d.exercises} exercises`).join('; ')}`}
-        >
-          <PairedDayBarChart
-            legend={['Sets', 'Exercises']}
-            pairs={vol.byDay.map(d => ({ label: d.label, a: d.value, b: d.exercises }))}
-          />
-        </ChartCard>
-
-        {/* Progression by body part */}
+        {/* Lift progress */}
         <RNView style={styles.section}>
           <RNView style={styles.sectionHeader}>
             <Text style={[styles.sectionTitle, { color: colors.text }]} accessibilityRole="header">
-              Progression by body part
+              Lift progress
             </Text>
             {liftTotals.total > 0 && (
-              <Text style={[styles.sectionCount, { color: colors.textTertiary }]}>{plural(liftTotals.total, 'lift')}</Text>
+              <Text style={[styles.sectionCount, { color: colors.textSecondary }]}>{plural(liftTotals.total, 'lift')}</Text>
             )}
           </RNView>
-          {liftTotals.total > 0 && (
-            <Text style={[styles.sectionNote, { color: colors.textTertiary }]}>
-              <Text style={{ color: liftTotals.progressed > 0 ? colors.successText : colors.textTertiary, fontWeight: '600' }}>
-                {liftTotals.progressed} progressing
-              </Text>
-              {` · ${liftTotals.held} holding · `}
-              <Text style={{ color: liftTotals.stalled > 0 ? colors.warningText : colors.textTertiary, fontWeight: '600' }}>
-                {liftTotals.stalled} stalled
-              </Text>
-            </Text>
-          )}
           {insights.dayOptions.length >= 2 && (
             <ScrollView
               horizontal
@@ -320,7 +308,18 @@ export default function InsightsScreen() {
           <RNView style={[styles.card, { backgroundColor: colors.card, borderColor: colors.separator }]}>
             {parts.length > 0 ? (
               <>
-                <ProgressLegend />
+                <RNView style={[styles.legend, { borderBottomColor: colors.separator }]}>
+                  {[
+                    { label: 'progressing', count: liftTotals.progressed, color: colors.success },
+                    { label: 'holding', count: liftTotals.held, color: colors.textTertiary },
+                    { label: 'stalled', count: liftTotals.stalled, color: colors.warning },
+                  ].map(item => (
+                    <RNView style={styles.legendItem} key={item.label}>
+                      <RNView style={[styles.dot, { backgroundColor: item.color }]} />
+                      <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{item.count} {item.label}</Text>
+                    </RNView>
+                  ))}
+                </RNView>
                 {parts.map(part => (
                   <ProgressRow
                     key={part.key}
@@ -338,37 +337,19 @@ export default function InsightsScreen() {
               </>
             ) : (
               <Text style={[styles.note, { color: colors.textSecondary }]}>
-                {noneInRange
-                  ? 'No workouts in this range.'
-                  : 'Each lift needs two sessions on the same workout day to compare. Keep logging and this fills in.'}
+                Log a lift twice on the same workout day to compare sessions.
               </Text>
             )}
           </RNView>
         </RNView>
 
-        {/* Rest (planned) */}
-        <ChartCard
-          empty={rst.byDay.length > 0 ? null : 'No rest times in this range.'}
-          label="Rest (planned)"
-          value={rst.averageSeconds !== null ? formatRest(rst.averageSeconds) : null}
-          caption={restCount > 0 ? `avg across ${plural(restCount, 'workout')}` : null}
-          accessibilityLabel={`Planned rest: ${
-            rst.averageSeconds !== null ? `average ${spokenRest(rst.averageSeconds)}. ` : ''
-          }${rst.byDay.map(d => `${d.label} ${spokenRest(d.value)}`).join(', ')}`}
-        >
-          <DayBarChart
-            bars={rst.byDay.map(d => ({ label: d.label, value: d.value, valueLabel: formatRest(d.value) }))}
-            average={rst.averageSeconds}
-            averageLabel={rst.averageSeconds !== null ? `Average ${formatRest(rst.averageSeconds)}` : undefined}
-          />
-        </ChartCard>
-
-        {/* Lifts to act on */}
+        {/* Latest recommendations */}
         {attention.length > 0 && (
           <RNView style={styles.section}>
             <Text style={[styles.sectionTitle, { color: colors.text }]} accessibilityRole="header">
-              Lifts to act on
+              Latest recommendations
             </Text>
+            <Text style={[styles.note, { color: colors.textSecondary }]}>Based on your latest sessions across all dates.</Text>
             {readyCount > 0 && (
               // From every workout, not the range: what to do next session
               <Text style={[styles.sectionNote, { color: colors.successText }]}>
@@ -394,16 +375,74 @@ export default function InsightsScreen() {
             )}
           </RNView>
         )}
+
+        <RNView style={styles.section}>
+          <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>Workout averages</Text>
+          <SegmentedControl<Metric> options={METRICS} selectedValue={metric} onValueChange={setMetric} />
+          <RNView style={styles.metricCard}>
+            {metric === 'time' && (
+              <ChartCard
+                empty={time.byDay.length > 0 ? null : 'No timed workouts in this range.'}
+                label="Average workout time"
+                value={time.averageMinutes !== null ? `${time.averageMinutes}m` : null}
+                caption={timedCount > 0 ? `across ${plural(timedCount, 'workout')}` : null}
+                footnote={time.excluded > 0 ? `${plural(time.excluded, 'workout')} over ${MAX_WORKOUT_SECONDS / 3600}h left out` : null}
+                accessibilityLabel={`Workout time: ${
+                  time.averageMinutes !== null ? `average ${time.averageMinutes} minutes. ` : ''
+                }${time.byDay.map(d => `${d.label} ${d.value} minutes`).join(', ')}`}
+              >
+                <DayBarChart
+                  bars={time.byDay.map(d => ({ label: d.label, value: d.value, valueLabel: `${d.value}m` }))}
+                  average={time.averageMinutes}
+                  averageLabel={time.averageMinutes !== null ? `Average ${time.averageMinutes}m` : undefined}
+                />
+              </ChartCard>
+            )}
+            {metric === 'volume' && (
+              <ChartCard
+                empty={vol.byDay.length > 0 ? null : 'No sets logged in this range.'}
+                label="Volume per workout"
+                value={vol.averageSets !== null ? `${vol.averageSets} sets` : null}
+                caption={volCaption}
+                accessibilityLabel={`Volume per workout: ${
+                  vol.averageSets !== null ? `average ${vol.averageSets} sets, ${vol.averageExercises} exercises. ` : ''
+                }${vol.byDay.map(d => `${d.label} ${d.value} sets, ${d.exercises} exercises`).join('; ')}`}
+              >
+                <PairedDayBarChart
+                  legend={['Sets', 'Exercises']}
+                  pairs={vol.byDay.map(d => ({ label: d.label, a: d.value, b: d.exercises }))}
+                />
+              </ChartCard>
+            )}
+            {metric === 'rest' && (
+              <ChartCard
+                empty={rst.byDay.length > 0 ? null : 'No rest times in this range.'}
+                label="Planned rest"
+                value={rst.averageSeconds !== null ? formatRest(rst.averageSeconds) : null}
+                caption={restCount > 0 ? `across ${plural(restCount, 'workout')}` : null}
+                accessibilityLabel={`Planned rest: ${
+                  rst.averageSeconds !== null ? `average ${spokenRest(rst.averageSeconds)}. ` : ''
+                }${rst.byDay.map(d => `${d.label} ${spokenRest(d.value)}`).join(', ')}`}
+              >
+                <DayBarChart
+                  bars={rst.byDay.map(d => ({ label: d.label, value: d.value, valueLabel: formatRest(d.value) }))}
+                  average={rst.averageSeconds}
+                  averageLabel={rst.averageSeconds !== null ? `Average ${formatRest(rst.averageSeconds)}` : undefined}
+                />
+              </ChartCard>
+            )}
+          </RNView>
+        </RNView>
       </>
     );
   };
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.sm }]}>
+      <ScrollView style={{ marginTop: insets.top }} contentContainerStyle={[styles.content, { paddingTop: Spacing.sm }]}>
         <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">Insights</Text>
 
-        <SegmentedControl<InsightRange> options={RANGES} selectedValue={range} onValueChange={setRange} />
+        <SegmentedControl<InsightRange> options={RANGES} selectedValue={range} onValueChange={changeRange} />
 
         <RNView style={styles.body}>{body()}</RNView>
       </ScrollView>
@@ -437,9 +476,9 @@ export default function InsightsScreen() {
                     accessibilityLabel={`${l.name}, ${weight(l.weight)} ${unit} for ${l.reps} reps, ${VERDICT_LABEL[l.verdict]}`}
                   >
                     <RNView style={styles.liftText}>
-                      <Text style={[styles.liftName, { color: colors.text }]} numberOfLines={1}>{l.name}</Text>
+                      <Text style={[styles.liftName, { color: colors.text }]}>{l.name}</Text>
                       <Text style={[styles.liftDetail, { color: colors.textSecondary }]}>
-                        {weight(l.weight)} × {l.reps}
+                        {weight(l.weight)} {unit} × {l.reps}
                       </Text>
                     </RNView>
                     <Text style={[styles.liftVerdict, { color: tone }]}>{VERDICT_LABEL[l.verdict]}</Text>
@@ -463,13 +502,26 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xxxl, gap: Spacing.lg },
   body: { gap: Spacing.lg },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: Spacing.sm, paddingBottom: Spacing.md, borderBottomWidth: StyleSheet.hairlineWidth },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  summary: { padding: Spacing.lg, gap: Spacing.sm, borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.large },
+  date: { ...Typography.footnote, fontWeight: '600' },
+  // Reserve the plot while the new chart measures its width to keep the scroll position stable.
+  metricCard: { minHeight: 300 },
+  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.xs },
+  summaryStack: { gap: Spacing.xs },
+  stat: { flexShrink: 1, gap: Spacing.xxs },
+  statRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap' },
+  statLabel: { ...Typography.footnote },
+  statValue: { ...Typography.title2, fontVariant: ['tabular-nums'] },
   title: { ...TextStyles.screenTitle },
   card: { borderRadius: Radius.large, borderWidth: StyleSheet.hairlineWidth, padding: Spacing.lg, gap: Spacing.xs },
   chipScroll: { marginHorizontal: -Spacing.lg },
   chips: { paddingHorizontal: Spacing.lg, gap: Spacing.sm },
   note: { ...Typography.footnote },
   section: { gap: Spacing.sm },
-  sectionHeader: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingRight: Spacing.xs },
+  sectionHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', paddingRight: Spacing.xs },
   sectionTitle: { ...TextStyles.sectionTitle, paddingHorizontal: Spacing.xs },
   sectionCount: { ...Typography.footnote, fontVariant: ['tabular-nums'] },
   sectionNote: { ...Typography.footnote, fontWeight: '600', paddingHorizontal: Spacing.xs, marginTop: -Spacing.xs },

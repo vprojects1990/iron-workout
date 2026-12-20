@@ -47,7 +47,7 @@ export function ChartCard({
   const colors = useColors();
   return (
     <RNView style={[styles.card, { backgroundColor: colors.card, borderColor: colors.separator }]}>
-      <Text style={[styles.cardLabel, { color: colors.textTertiary }]} accessibilityRole="header">
+      <Text style={[styles.cardLabel, { color: colors.text }]} accessibilityRole="header">
         {label}
       </Text>
       <RNView accessible accessibilityLabel={empty ? `${label}: ${empty}` : accessibilityLabel}>
@@ -59,7 +59,7 @@ export function ChartCard({
               </Text>
             ) : null}
             {caption ? (
-              <Text style={[styles.headlineCaption, { color: colors.textTertiary }]} numberOfLines={2}>
+              <Text style={[styles.headlineCaption, { color: colors.textSecondary }]}>
                 {caption}
               </Text>
             ) : null}
@@ -93,10 +93,10 @@ function Value({ text, color }: { text: string; color: string }) {
   );
 }
 
-function XLabel({ text, width }: { text: string; width: number }) {
+function XLabel({ text, width, inset = 0 }: { text: string; width: number; inset?: number }) {
   const colors = useColors();
   return (
-    <RNView style={[styles.xLabel, { width }]}>
+    <RNView style={[styles.xLabel, { width, marginHorizontal: -inset }]}>
       <Text maxFontSizeMultiplier={Layout.maxLabelFontScale} numberOfLines={1} style={[styles.xLabelText, { color: colors.textSecondary }]}>
         {text}
       </Text>
@@ -191,7 +191,7 @@ export function DayBarChart({
   const max = Math.max(...bars.map(b => b.value), average ?? 0, 1) * 1.2;
   // Past ~8 workout days the slots stop shrinking and it scrolls
   const visible = Math.min(Math.max(bars.length, 1), 8);
-  const slot = width / visible;
+  const slot = Math.max(width / visible, ...bars.map(b => Math.min(labelWidth(b.label), 150)), ...bars.map(b => labelWidth(b.valueLabel) + 4));
   const barWidth = Math.min(44, Math.max(28, slot * 0.55));
   const spacing = Math.max(8, slot - barWidth);
 
@@ -246,7 +246,7 @@ export function PairedDayBarChart({ pairs, legend }: { pairs: readonly BarPair[]
   const [width, onLayout] = useWidth();
   const max = Math.max(...pairs.flatMap(p => [p.a, p.b]), 1) * 1.25;
   const visible = Math.min(Math.max(pairs.length, 1), 6);
-  const slot = width / visible;
+  const slot = Math.max(width / visible, ...pairs.map(p => Math.min(labelWidth(p.label), 150)));
   const gap = 3;
   const barWidth = Math.min(28, Math.max(14, (slot * 0.6 - gap) / 2));
   const pairWidth = barWidth * 2 + gap;
@@ -271,7 +271,8 @@ export function PairedDayBarChart({ pairs, legend }: { pairs: readonly BarPair[]
               spacing: gap,
               // One label under the pair: gifted sizes the first bar's label box to labelWidth + spacing
               labelWidth: pairWidth - gap,
-              labelComponent: () => <XLabel text={p.label} width={pairWidth} />,
+              // Let the workout name use the space on both sides of the pair.
+              labelComponent: () => <XLabel text={p.label} width={pairWidth + between} inset={between / 2} />,
               ...top(String(p.a), colors.text),
             },
             { value: p.b, frontColor: bColor, ...top(String(p.b), colors.textSecondary) },
@@ -303,9 +304,9 @@ export function WeeklyBarChart({ weeks, plan }: { weeks: readonly WeekBar[]; pla
   const max = Math.max(...weeks.map(w => w.value), plan ?? 0, 1) * 1.2;
   // Up to 12 weeks fit in the card (longer ranges scroll, ending at this week); a few weeks
   // don't stretch into fat bars
-  const fit = Math.min(Math.max(weeks.length, 6), 12);
-  const slot = width / fit;
-  const barWidth = Math.max(8, Math.min(28, slot * 0.6));
+  const fit = Math.min(Math.max(weeks.length, 1), 12);
+  const slot = Math.max(24, width / fit);
+  const barWidth = Math.max(8, Math.min(36, slot * 0.6));
   const spacing = Math.max(4, slot - barWidth);
 
   return (
@@ -316,8 +317,9 @@ export function WeeklyBarChart({ weeks, plan }: { weeks: readonly WeekBar[]; pla
           {...refLine}
           data={weeks.map(w => ({
             value: w.value,
-            // Every week the same solid coral; the label says this week is still going ("This week so far")
-            frontColor: colors.chartBar,
+            frontColor: plan !== null && w.value >= plan ? colors.success : colors.chartBar,
+            topLabelContainerStyle: { width: slot, marginLeft: -spacing / 2 },
+            topLabelComponent: () => <Value text={String(w.value)} color={w.value ? colors.text : colors.textSecondary} />,
             // Only labelled weeks get a label component: "All" can hold hundreds of weeks
             ...(w.label
               ? {
@@ -325,7 +327,7 @@ export function WeeklyBarChart({ weeks, plan }: { weeks: readonly WeekBar[]; pla
                     <Text
                       maxFontSizeMultiplier={Layout.maxLabelFontScale}
                       numberOfLines={1}
-                      // The last label ("This week so far") ends at the last bar, so it isn't cut off
+                      // The last label ("This week") ends at the last bar, so it isn't cut off
                       style={[styles.weekLabel, w.alignEnd ? styles.weekLabelEnd : null, { color: colors.textSecondary }]}
                     >
                       {w.label}
@@ -412,22 +414,6 @@ function Legend({ items, square, style }: { items: { color: string; label: strin
   );
 }
 
-/** The progression legend, at the top of the card above a hairline. */
-export function ProgressLegend() {
-  const colors = useColors();
-  return (
-    <RNView style={[styles.legendDivider, { borderBottomColor: colors.separator }]}>
-      <Legend
-        items={[
-          { color: colors.success, label: 'Progressing' },
-          { color: colors.textTertiary, label: 'Holding' },
-          { color: colors.warning, label: 'Stalled' },
-        ]}
-      />
-    </RNView>
-  );
-}
-
 const styles = StyleSheet.create({
   card: {
     borderRadius: Radius.large,
@@ -435,7 +421,7 @@ const styles = StyleSheet.create({
     padding: Spacing.lg,
     gap: Spacing.xs,
   },
-  cardLabel: { ...Typography.subhead, fontFamily: FontFamilies.body.medium },
+  cardLabel: { ...Typography.headline },
   headline: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: Spacing.sm },
   headlineValue: { ...TextStyles.statValue },
   heroValue: { ...TextStyles.statValue, fontSize: 32, lineHeight: 39 },
@@ -448,8 +434,8 @@ const styles = StyleSheet.create({
   xLabelText: { ...Typography.caption1 },
   weekLabel: { ...Typography.caption2, width: 120 },
   weekLabelEnd: { position: 'absolute', right: 0, textAlign: 'right' },
-  progressRow: { paddingVertical: Spacing.sm, gap: Spacing.xs, borderRadius: Radius.medium },
-  progressTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  progressRow: { minHeight: 48, paddingVertical: Spacing.sm, gap: Spacing.xs, borderRadius: Radius.medium },
+  progressTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.sm },
   progressLabel: { ...Typography.body, fontWeight: '600', flex: 1 },
   progressCount: { ...Typography.footnote, fontWeight: '500', fontVariant: ['tabular-nums'] },
   stack: { flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', gap: 2 },
@@ -459,7 +445,6 @@ const styles = StyleSheet.create({
   refDashes: { flexDirection: 'row', gap: 3 },
   refDash: { width: 4, height: 1.5 },
   refKeyText: { ...Typography.footnote },
-  legendDivider: { paddingBottom: Spacing.sm, marginBottom: Spacing.xs, borderBottomWidth: StyleSheet.hairlineWidth },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
   legendDot: { width: 8, height: 8, borderRadius: 4 },
   legendSquare: { borderRadius: 2 },

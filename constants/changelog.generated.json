@@ -1,5 +1,28 @@
 [
   {
+    "version": "1.38.0",
+    "date": "2026-12-20",
+    "groups": [
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "Insights shows the selected dates, workout count, working sets and average duration together.",
+            "sub": []
+          },
+          {
+            "text": "Weekly bars show workout counts and highlight weeks that met your plan. Lift progress appears directly below.",
+            "sub": []
+          },
+          {
+            "text": "Switch between time, volume and planned rest in Workout averages. Empty ranges offer a shortcut to all history.",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.37.0",
     "date": "2026-12-20",
     "groups": [
