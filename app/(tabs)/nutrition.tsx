@@ -2,12 +2,12 @@ import React, { useState, useCallback, useRef } from 'react';
 import { StyleSheet, ScrollView, Pressable, Modal, View as RNView, Alert } from 'react-native';
 import { Text, View, useColors } from '@/components/Themed';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { NutritionWeek } from '@/components/nutrition/NutritionWeek';
 import { useFocusEffect } from 'expo-router';
 
 import { useMealTracking } from '@/hooks/useMealTracking';
 import { DaySelector } from '@/components/nutrition/DaySelector';
-import { MacroRings } from '@/components/nutrition/MacroRings';
+import { DailyNutrition } from '@/components/nutrition/DailyNutrition';
 import { MealCard } from '@/components/nutrition/MealCard';
 import { MealForm } from '@/components/nutrition/MealForm';
 import type { MealFormData } from '@/components/nutrition/MealForm';
@@ -17,9 +17,9 @@ import { SwipeableRow } from '@/components/ui/SwipeableRow';
 import { Skeleton, CardBones } from '@/components/ui/Skeleton';
 import { Button } from '@/components/ui/Button';
 import { Typography } from '@/constants/Typography';
-import { Spacing, Radius, Layout } from '@/constants/Spacing';
+import { Spacing, Layout } from '@/constants/Spacing';
 import { haptics } from '@/utils/haptics';
-import { formatDateKey, canLogMeal } from '@/utils/mealDates';
+import { getDaysOfWeek, formatDateKey, canLogMeal, isToday } from '@/utils/mealDates';
 import type { MealLog } from '@/db/schema';
 
 export default function NutritionScreen() {
@@ -29,6 +29,17 @@ export default function NutritionScreen() {
   // Date state
   const [selectedDate, setSelectedDate] = useState(() => new Date());
   const [weekOffset, setWeekOffset] = useState(0);
+
+  const scroll = useRef<ScrollView>(null);
+  const selectDay = (date: Date) => {
+    setSelectedDate(date);
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  };
+  const changeWeek = (offset: number) => {
+    const day = getDaysOfWeek(offset)[(selectedDate.getDay() + 6) % 7];
+    setWeekOffset(offset);
+    selectDay(canLogMeal(day) ? day : new Date());
+  };
 
   const dateKey = formatDateKey(selectedDate);
   const {
@@ -131,6 +142,11 @@ export default function NutritionScreen() {
     <View style={[styles.container, { backgroundColor: colors.groupedBackground }]}>
       <RNView style={[styles.header, { paddingTop: insets.top + Spacing.sm }]}>
         <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">Nutrition</Text>
+        {!isToday(selectedDate) && (
+          <Pressable style={styles.targetsButton} accessibilityRole="button" onPress={() => { setWeekOffset(0); selectDay(new Date()); }}>
+            <Text style={[styles.targetsText, { color: colors.tint }]}>Today</Text>
+          </Pressable>
+        )}
         <Pressable
           testID="targets-settings"
           onPress={() => setTargetsFormVisible(true)}
@@ -144,17 +160,18 @@ export default function NutritionScreen() {
 
       <DaySelector
         selectedDate={selectedDate}
-        onSelectDate={setSelectedDate}
+        onSelectDate={selectDay}
         weekOffset={weekOffset}
-        onWeekChange={setWeekOffset}
+        onWeekChange={changeWeek}
         weekSummary={weekSummary}
       />
 
       <ScrollView
+        ref={scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <MacroRings totals={totals} targets={defaultTargets} />
+        <DailyNutrition totals={totals} targets={defaultTargets} />
 
         {!hasLoadedRef.current ? (
           <Skeleton>
@@ -170,6 +187,7 @@ export default function NutritionScreen() {
           <NutritionEmptyState onAdd={canLog ? handleAddMeal : undefined} />
         ) : (
           <RNView style={styles.mealList}>
+            {canLog && <Button title="Log a Meal" fullWidth variant="primary" onPress={handleAddMeal} />}
             {meals.map((meal) => (
               <SwipeableRow key={meal.id} onDelete={() => handleDeleteMeal(meal)} deleteLabel={`Delete ${meal.name}`}>
                 <MealCard meal={meal} onPress={() => handleEditMeal(meal)} />
@@ -178,56 +196,10 @@ export default function NutritionScreen() {
           </RNView>
         )}
 
-        {/* Weekly Overview */}
-        {weekSummary.length > 0 && (
-          <RNView style={[styles.weeklyCard, { backgroundColor: colors.card }]}>
-            <Text style={[styles.weeklyTitle, { color: colors.text }]}>Weekly Overview</Text>
-            {weekSummary.map((day, index) => (
-              <RNView
-                key={day.date}
-                style={[styles.weeklyRow, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator }]}
-              >
-                <Text style={[styles.weeklyDay, { color: colors.textSecondary }]}>
-                  {new Date(day.date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short' })}
-                </Text>
-                <Text style={[styles.weeklyCals, { color: day.mealCount > 0 ? colors.text : colors.textTertiary }]}>
-                  {day.mealCount > 0 ? `${day.totalCalories.toLocaleString('en-US')} kcal` : 'No meals'}
-                </Text>
-                <Text
-                  style={[
-                    styles.weeklyStatus,
-                    {
-                      color:
-                        day.status === 'on-target' ? colors.successText
-                          : day.status === 'over' ? colors.warningText
-                          : colors.textTertiary,
-                    },
-                  ]}
-                >
-                  {day.status === 'on-target' ? 'On target'
-                    : day.status === 'close' ? 'Close'
-                    : day.status === 'over' ? 'Over'
-                    : day.status === 'off-target' ? 'Under'
-                    : ''}
-                </Text>
-              </RNView>
-            ))}
-          </RNView>
+        {!error && weekSummary.length > 0 && (
+          <NutritionWeek days={weekSummary} targets={defaultTargets} selected={dateKey} onSelect={selectDay} />
         )}
       </ScrollView>
-
-      {/* Empty days already have a labelled Log a Meal action. */}
-      {canLog && meals.length > 0 && (
-        <Pressable
-          testID="fab-add-meal"
-          onPress={handleAddMeal}
-          accessibilityLabel="Add meal"
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.fab, { backgroundColor: colors.buttonPrimary, bottom: Spacing.lg }, pressed && { opacity: 0.7 }]}
-        >
-          <Ionicons name="add" size={28} color={colors.textOnFill} />
-        </Pressable>
-      )}
 
       {/* Meal Form Modal */}
       {/* No onRequestClose: iOS keeps these sheets from being swiped away (they bounce back), so
@@ -280,6 +252,7 @@ const styles = StyleSheet.create({
   },
   title: {
     ...Typography.largeTitle,
+    flexShrink: 1,
   },
   targetsButton: {
     minHeight: 44,
@@ -293,52 +266,10 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: Spacing.lg,
-    paddingBottom: Layout.fabClearance,
+    paddingBottom: Spacing.xxxl,
   },
   mealList: {
     gap: Layout.cardGap,
-  },
-  weeklyCard: {
-    marginTop: Layout.sectionGap,
-    padding: Spacing.lg,
-    borderRadius: Radius.large,
-  },
-  weeklyTitle: {
-    ...Typography.title3,
-    marginBottom: Spacing.md,
-  },
-  weeklyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: Layout.listItemMinHeight,
-    paddingVertical: Spacing.sm,
-  },
-  weeklyDay: {
-    ...Typography.subhead,
-    width: 40,
-  },
-  weeklyCals: {
-    ...Typography.subhead,
-    fontVariant: ['tabular-nums'],
-    flex: 1,
-    textAlign: 'right',
-    marginRight: Spacing.md,
-  },
-  weeklyStatus: {
-    ...Typography.footnote,
-    fontWeight: '600',
-    width: 72,
-    textAlign: 'right',
-  },
-  fab: {
-    position: 'absolute',
-    right: Spacing.lg,
-    width: Layout.fabSize,
-    height: Layout.fabSize,
-    borderRadius: Layout.fabSize / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    // Flat like every other surface (DESIGN.md): the solid tint fill is what makes it stand out
   },
   modalContainer: {
     flex: 1,

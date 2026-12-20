@@ -197,7 +197,7 @@ Mint and amber are fills and icons. As text on light surfaces they fail contrast
 A lift's progress chart draws the line only, with a dot just on **personal record** sessions (larger, Effort Coral). Ordinary sessions get no dot: on a light line they read as noise. Dragging along the chart shows a guide line and a dot on the session being read (coral if it's a PR, ink otherwise). The legend names "Personal record" and the window ("Past 12 months").
 
 ### Macro colours (Nutrition)
-Protein is `systemBlue` and carbs `systemOrange`. Fat is **Macro Fat** (`macro-fat` / `macro-fat-dark`), a teal that passes 4.5:1 as text in both modes, on the ring and the meal labels alike. Rings and dots keep `systemBlue` and `systemOrange`; as text (ring labels, meal macro pills) protein uses **Macro Protein Text** (#0062CC light, 5.8:1) and carbs **Macro Carbs Text** (#A85000 light, 5.5:1), since the system colours are 4.0:1 and 2.2:1 on white. Dark mode uses the system colours, which pass. No purple anywhere in the product: it read as a generic accent, not as data.
+Nutrition uses horizontal progress bars, with calories first and protein emphasised. Protein uses `macroProteinText`, carbs use `macroCarbsText` and fat uses `macroFat`. The weekly chart shows the selected day in the metric colour, other logged days in slate and missing days as a dash. Averages include only logged days.
 
 The iOS system palette (`systemBlue`, `systemGreen` and the rest) is still defined in `constants/Colors.ts` for compatibility. Treat it as legacy, not as brand.
 
@@ -229,7 +229,7 @@ Everything sits on a 4 pt grid (2, 4, 8, 12, 16, 20, 24, 32, plus 40 between sec
 
 The intended model is **flat with hairlines**: depth comes from tonal steps (canvas, then surface, then elevated surface) and 1 pt separators, not from shadows. The one place translucency is earned is behind the rest timer, where a system blur (dark tint) dims the workout underneath while you rest.
 
-Buttons and cards are flat: cards carry a hairline border in `separator`. Nutrition's floating add button is flat too: its solid tint fill already separates it from the content scrolling under it. The only shadow left is the iOS-style lift under the selected segment of a segmented control (navy ink, 10%, 1 pt offset, visible in light mode; dark mode relies on the tonal step), never pure black. Text on fills: white on the tint and destructive fills only; navy ink (`textOnLightFill`) on mint, amber and teal.
+Buttons and cards are flat: cards carry a hairline border in `separator`. Nutrition uses a full-width Log a Meal button in the scroll view. The only shadow left is the iOS-style lift under the selected segment of a segmented control (navy ink, 10%, 1 pt offset, visible in light mode; dark mode relies on the tonal step), never pure black. Text on fills: white on the tint and destructive fills only; navy ink (`textOnLightFill`) on mint, amber and teal.
 
 **Scrims:** sheets and overlays dim the screen with `scrim` (navy ink at 45% in light mode) or `scrimStrong` (75%, the PR celebration), never pure black.
 

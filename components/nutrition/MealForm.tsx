@@ -124,7 +124,12 @@ export function MealForm({ onSubmit, onCancel, initialValues, loading }: MealFor
       >
         {label}
       </Text>
-      {input}
+      {flex ? (
+        <View style={styles.quantity}>
+          {input}
+          <Text pointerEvents="none" style={[styles.unit, { color: colors.textSecondary }]}>{key === 'calories' ? 'kcal' : 'g'}</Text>
+        </View>
+      ) : input}
       {key && error?.field === key ? (
         <Text style={[styles.error, { color: colors.error }]} accessibilityLiveRegion="polite">
           {error.message}
@@ -178,8 +183,8 @@ export function MealForm({ onSubmit, onCancel, initialValues, loading }: MealFor
             'Calories',
             <TextInput
               ref={caloriesRef}
-              style={[inputStyle, error?.field === 'calories' && errorBorder]}
-              placeholder="kcal"
+              style={[inputStyle, styles.amount, error?.field === 'calories' && errorBorder]}
+              placeholder="0"
               placeholderTextColor={colors.inputPlaceholder}
               value={calories}
               onChangeText={(t) => { setCalories(t); if (error?.field === 'calories') setError(null); }}
@@ -193,8 +198,8 @@ export function MealForm({ onSubmit, onCancel, initialValues, loading }: MealFor
           {field(
             'Protein',
             <TextInput
-              style={inputStyle}
-              placeholder="g"
+              style={[inputStyle, styles.amount]}
+              placeholder="0"
               placeholderTextColor={colors.inputPlaceholder}
               value={protein}
               onChangeText={setProtein}
@@ -210,8 +215,8 @@ export function MealForm({ onSubmit, onCancel, initialValues, loading }: MealFor
           {field(
             'Carbs',
             <TextInput
-              style={inputStyle}
-              placeholder="g"
+              style={[inputStyle, styles.amount]}
+              placeholder="0"
               placeholderTextColor={colors.inputPlaceholder}
               value={carbs}
               onChangeText={setCarbs}
@@ -224,8 +229,8 @@ export function MealForm({ onSubmit, onCancel, initialValues, loading }: MealFor
           {field(
             'Fat',
             <TextInput
-              style={inputStyle}
-              placeholder="g"
+              style={[inputStyle, styles.amount]}
+              placeholder="0"
               placeholderTextColor={colors.inputPlaceholder}
               value={fat}
               onChangeText={setFat}
@@ -315,6 +320,9 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.md,
     minHeight: Layout.inputHeight,
   },
+  quantity: { justifyContent: 'center' },
+  unit: { ...Typography.footnote, position: 'absolute', right: Spacing.md },
+  amount: { paddingRight: 54, fontVariant: ['tabular-nums'] },
   macroRow: {
     flexDirection: 'row',
     gap: Spacing.sm,

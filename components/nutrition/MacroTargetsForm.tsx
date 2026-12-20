@@ -19,10 +19,10 @@ const MAX: Record<keyof Targets, number> = { calories: 25000, protein: 2000, car
 
 // Spoken labels start with the visible words, so Voice Control's "tap Calories" works too
 const FIELDS: { key: keyof Targets; label: string; spoken: string }[] = [
-  { key: 'calories', label: 'Calories (kcal)', spoken: 'Calories target, in kilocalories' },
-  { key: 'protein', label: 'Protein (g)', spoken: 'Protein target, in grams' },
-  { key: 'carbs', label: 'Carbs (g)', spoken: 'Carbs target, in grams' },
-  { key: 'fat', label: 'Fat (g)', spoken: 'Fat target, in grams' },
+  { key: 'calories', label: 'Calories', spoken: 'Calories target, in kilocalories' },
+  { key: 'protein', label: 'Protein', spoken: 'Protein target, in grams' },
+  { key: 'carbs', label: 'Carbs', spoken: 'Carbs target, in grams' },
+  { key: 'fat', label: 'Fat', spoken: 'Fat target, in grams' },
 ];
 
 export function MacroTargetsForm({ currentTargets, onSave, onCancel, saving = false }: MacroTargetsFormProps) {
@@ -60,7 +60,7 @@ export function MacroTargetsForm({ currentTargets, onSave, onCancel, saving = fa
       </Text>
 
       {FIELDS.map(field => (
-        <View key={field.key}>
+        <View key={field.key} style={styles.targetRow}>
           {/* The visible label is for sight; VoiceOver hears the field's own label */}
           <Text style={[styles.label, { color: colors.textSecondary }]} importantForAccessibility="no" accessibilityElementsHidden>
             {field.label}
@@ -74,6 +74,7 @@ export function MacroTargetsForm({ currentTargets, onSave, onCancel, saving = fa
             accessibilityLabel={field.spoken}
             selectTextOnFocus
           />
+          <Text style={[styles.unit, { color: colors.textSecondary }]}>{field.key === 'calories' ? 'kcal' : 'g'}</Text>
         </View>
       ))}
 
@@ -114,7 +115,10 @@ const styles = StyleSheet.create({
     ...Typography.title2,
     marginBottom: Spacing.lg,
   },
+  targetRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, marginBottom: Spacing.md },
+  unit: { ...Typography.subhead, minWidth: 44 },
   label: {
+    flex: 1,
     ...Typography.subhead,
     fontWeight: '500',
     marginBottom: Spacing.xs,
@@ -125,7 +129,9 @@ const styles = StyleSheet.create({
     borderRadius: Radius.medium,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.md,
-    marginBottom: Spacing.md,
+    flex: 1,
+    textAlign: 'right',
+    fontVariant: ['tabular-nums'],
     minHeight: Layout.inputHeight,
   },
   actions: {

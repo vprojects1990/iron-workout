@@ -1,5 +1,32 @@
 [
   {
+    "version": "1.39.0",
+    "date": "2026-12-20",
+    "groups": [
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "Nutrition shows calories left or over and horizontal progress bars for calories, protein, carbs and fat.",
+            "sub": []
+          },
+          {
+            "text": "Tap a day in the weekly calorie or protein chart to see its meals. Averages include only logged days. Today returns to the current date.",
+            "sub": []
+          },
+          {
+            "text": "Log a Meal stays labelled after the first entry. Meal cards show calories on the right and spell out the macros.",
+            "sub": []
+          },
+          {
+            "text": "Food results show calories and protein per 100 g. Units stay visible while editing meals and targets.",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.38.0",
     "date": "2026-12-20",
     "groups": [

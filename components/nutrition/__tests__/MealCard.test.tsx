@@ -46,9 +46,9 @@ describe('MealCard', () => {
   it('renders macro values', () => {
     const { getByText } = render(<MealCard meal={baseMeal} onPress={mockOnPress} />);
     expect(getByText('520 kcal')).toBeTruthy();
-    expect(getByText('40g P')).toBeTruthy();
-    expect(getByText('60g C')).toBeTruthy();
-    expect(getByText('15g F')).toBeTruthy();
+    expect(getByText('40g protein')).toBeTruthy();
+    expect(getByText('60g carbs')).toBeTruthy();
+    expect(getByText('15g fat')).toBeTruthy();
   });
 
   it('calls onPress when tapped', () => {
@@ -70,7 +70,7 @@ describe('MealCard', () => {
 
   it('shows fat in the teal macro colour, never purple', () => {
     const { getByText } = render(<MealCard meal={baseMeal} onPress={mockOnPress} />);
-    expect(getByText(`${Math.round(baseMeal.fat)}g F`)).toHaveStyle({ color: '#0A7C8C' });
+    expect(getByText(`${Math.round(baseMeal.fat)}g fat`)).toHaveStyle({ color: '#0A7C8C' });
   });
 
   it('reads the whole meal to VoiceOver as one button', () => {

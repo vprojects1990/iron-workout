@@ -31,14 +31,16 @@ export function MealCard({ meal, onPress }: MealCardProps) {
         />
       )}
       <View style={styles.content}>
-        <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
-          {meal.name}
-        </Text>
+        <View style={styles.heading}>
+          <Text style={[styles.name, { color: colors.text }]} numberOfLines={2}>
+            {meal.name}
+          </Text>
+          <Text style={[styles.energy, { color: colors.text }]}>{meal.calories} kcal</Text>
+        </View>
         <View style={styles.macros}>
-          <Text style={[styles.macroPill, { color: colors.text }]}>{meal.calories} kcal</Text>
-          <Text style={[styles.macroPill, { color: colors.macroProteinText }]}>{Math.round(meal.protein)}g P</Text>
-          <Text style={[styles.macroPill, { color: colors.macroCarbsText }]}>{Math.round(meal.carbs)}g C</Text>
-          <Text style={[styles.macroPill, { color: colors.macroFat }]}>{Math.round(meal.fat)}g F</Text>
+          <Text style={[styles.macroText, { color: colors.macroProteinText }]}>{Math.round(meal.protein)}g protein</Text>
+          <Text style={[styles.macroText, { color: colors.macroCarbsText }]}>{Math.round(meal.carbs)}g carbs</Text>
+          <Text style={[styles.macroText, { color: colors.macroFat }]}>{Math.round(meal.fat)}g fat</Text>
         </View>
       </View>
     </Pressable>
@@ -61,16 +63,20 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
   },
+  heading: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.sm, alignItems: 'baseline' },
+  energy: { ...Typography.subhead, fontWeight: '600', fontVariant: ['tabular-nums'] },
   name: {
+    flex: 1,
     ...Typography.headline,
     marginBottom: Spacing.xs,
   },
   macros: {
+    flexWrap: 'wrap',
     flexDirection: 'row',
     gap: Spacing.sm,
   },
-  macroPill: {
-    ...Typography.caption1,
+  macroText: {
+    ...Typography.footnote,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },

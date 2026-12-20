@@ -65,7 +65,8 @@ export function DaySelector({
             const future = isFutureDate(date);
             const today = isToday(date);
             const summary = summaryMap.get(key);
-            const dotColor = summary ? statusColor(summary.status, colors) : 'transparent';
+            const dotColor = summary?.mealCount && summary.status === 'no-data'
+              ? colors.textTertiary : summary ? statusColor(summary.status, colors) : 'transparent';
 
             return (
               <Pressable
@@ -87,22 +88,20 @@ export function DaySelector({
                   pressed && { opacity: 0.7 },
                 ]}
               >
-                <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[
+                <Text adjustsFontSizeToFit numberOfLines={1} maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[
                   styles.dayLabel,
                   { color: isSelected ? colors.textOnFill : future ? colors.textTertiary : colors.textSecondary },
                 ]}>
                   {getDayLabel(date)}
                 </Text>
-                <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[
+                <Text adjustsFontSizeToFit numberOfLines={1} maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[
                   styles.dayNumber,
                   { color: isSelected ? colors.textOnFill : future ? colors.textTertiary : colors.text },
                   today && !isSelected && { color: colors.tint },
                 ]}>
                   {date.getDate()}
                 </Text>
-                {dotColor !== 'transparent' && (
-                  <View style={[styles.statusDot, { backgroundColor: isSelected ? colors.textOnFill : dotColor }]} />
-                )}
+                <View style={[styles.statusDot, { backgroundColor: isSelected && summary?.mealCount ? colors.textOnFill : dotColor }]} />
               </Pressable>
             );
           })}
@@ -129,7 +128,7 @@ export function DaySelector({
 }
 const styles = StyleSheet.create({
   container: {
-    paddingVertical: Spacing.sm,
+    paddingVertical: Spacing.xs,
   },
   weekNav: {
     flexDirection: 'row',
@@ -151,7 +150,7 @@ const styles = StyleSheet.create({
   dayButton: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: Spacing.sm,
+    paddingVertical: Spacing.xs,
     borderRadius: Radius.medium,
     minHeight: 44,
   },

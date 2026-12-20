@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.39.0] - 2026-12-20
+
+### Changed
+- Nutrition shows calories left or over and horizontal progress bars for calories, protein, carbs and fat.
+- Tap a day in the weekly calorie or protein chart to see its meals. Averages include only logged days. Today returns to the current date.
+- Log a Meal stays labelled after the first entry. Meal cards show calories on the right and spell out the macros.
+- Food results show calories and protein per 100 g. Units stay visible while editing meals and targets.
+
 ## [1.38.0] - 2026-12-20
 
 ### Changed

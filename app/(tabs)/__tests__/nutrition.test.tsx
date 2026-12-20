@@ -69,7 +69,7 @@ jest.mock('react-native-svg', () => {
 });
 
 jest.mock('@/utils/haptics', () => ({
-  haptics: { tap: jest.fn(), success: jest.fn(), selection: jest.fn(), warning: jest.fn() },
+  haptics: { press: jest.fn(), tap: jest.fn(), success: jest.fn(), selection: jest.fn(), warning: jest.fn() },
 }));
 
 jest.mock('@/utils/mealImage', () => ({
@@ -195,7 +195,7 @@ describe('NutritionScreen', () => {
   it('offers Log a Meal in the empty state for today', () => {
     const ui = render(<NutritionScreen />);
     expect(ui.getByText('Log a Meal')).toBeTruthy();
-    expect(ui.queryByTestId('fab-add-meal')).toBeNull();
+    expect(ui.getAllByText('Log a Meal')).toHaveLength(1);
   });
 
   it('renders without crashing', () => {
@@ -209,7 +209,7 @@ describe('NutritionScreen', () => {
     expect(dayButtons).toHaveLength(7);
   });
 
-  it('renders MacroRings with labels', () => {
+  it('renders DailyNutrition with labels', () => {
     const { getByText } = render(<NutritionScreen />);
     expect(getByText('Calories')).toBeTruthy();
     expect(getByText('Protein')).toBeTruthy();
@@ -220,17 +220,16 @@ describe('NutritionScreen', () => {
     expect(getByText('No meals logged')).toBeTruthy();
   });
 
-  it('uses the floating add button once a meal is logged', () => {
+  it('keeps one labelled action once a meal is logged', () => {
     mockMealState.meals = [{ id: '1', name: 'Lunch', calories: 400, protein: 30, fat: 20, carbs: 25 }];
     const ui = render(<NutritionScreen />);
-    expect(ui.getByTestId('fab-add-meal')).toBeTruthy();
-    expect(ui.queryByText('Log a Meal')).toBeNull();
+    expect(ui.getAllByText('Log a Meal')).toHaveLength(1);
   });
 
-  it('opens meal form when FAB is pressed', () => {
+  it('opens meal form from the labelled action', () => {
     mockMealState.meals = [{ id: '1', name: 'Lunch', calories: 400, protein: 30, fat: 20, carbs: 25 }];
-    const { getByTestId, getByLabelText } = render(<NutritionScreen />);
-    fireEvent.press(getByTestId('fab-add-meal'));
+    const { getByText, getByLabelText } = render(<NutritionScreen />);
+    fireEvent.press(getByText('Log a Meal'));
     expect(getByLabelText('Meal name')).toBeTruthy();
   });
 

@@ -32,6 +32,7 @@ export type WeekDaySummary = {
   date: string;
   dayOfWeek: number;
   totalCalories: number;
+  totalProtein: number;
   mealCount: number;
   status: AdherenceStatus;
 };
@@ -119,6 +120,7 @@ export function useMealTracking(selectedDate: string, weekOffset: number = 0) {
         .select({
           date: mealLogs.date,
           totalCalories: sql<number>`SUM(${mealLogs.calories})`,
+          totalProtein: sql<number>`SUM(${mealLogs.protein})`,
           mealCount: sql<number>`COUNT(*)`,
         })
         .from(mealLogs)
@@ -145,6 +147,7 @@ export function useMealTracking(selectedDate: string, weekOffset: number = 0) {
           date: dateKey,
           dayOfWeek: day.getDay(),
           totalCalories,
+          totalProtein: data?.totalProtein ?? 0,
           mealCount,
           status,
         };

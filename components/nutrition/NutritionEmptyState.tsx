@@ -12,10 +12,10 @@ export function NutritionEmptyState({ onAdd }: { onAdd?: () => void }) {
 
   return (
     <View style={styles.container}>
-      <Ionicons name="restaurant-outline" size={48} color={colors.systemGray} />
+      <Ionicons name="restaurant-outline" size={32} color={colors.systemGray} />
       <Text style={[styles.title, { color: colors.text }]}>No meals logged</Text>
       {onAdd ? (
-        <Button title="Log a Meal" variant="secondary" onPress={onAdd} style={styles.action} />
+        <Button title="Log a Meal" variant="primary" fullWidth onPress={onAdd} style={styles.action} />
       ) : (
         <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
           You can log meals for today and earlier days.
@@ -29,7 +29,7 @@ const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: Spacing.xxl,
+    paddingVertical: Spacing.md,
     gap: Spacing.sm,
   },
   title: {

@@ -1,5 +1,5 @@
 export { DaySelector } from './DaySelector';
-export { MacroRings } from './MacroRings';
+export { DailyNutrition } from './DailyNutrition';
 export { MealCard } from './MealCard';
 export { MealForm } from './MealForm';
 export type { MealFormData } from './MealForm';
