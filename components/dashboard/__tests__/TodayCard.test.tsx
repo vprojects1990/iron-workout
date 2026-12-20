@@ -15,6 +15,16 @@ jest.mock('@/hooks/usePressScale', () => ({
 }));
 
 describe('TodayCard', () => {
+  it('offers early training without implying a workout is due on a rest day', () => {
+    const onPress = jest.fn();
+    const view = render(<TodayCard state={{
+      kind: 'start', name: 'Upper', detail: '4 exercises', context: 'Rest day', restUntil: 'tomorrow', onPress,
+    }} />);
+    expect(view.getByText('Rest day · Next workout tomorrow')).toBeTruthy();
+    fireEvent.press(view.getByText('Start Workout Early'));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
   it('starts the suggested workout', () => {
     const onPress = jest.fn();
     const { getByText } = render(

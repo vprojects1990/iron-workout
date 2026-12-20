@@ -1,16 +1,18 @@
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, useColors } from '@/components/Themed';
-import { Spacing, Radius, Layout } from '@/constants/Spacing';
+import { Spacing, Layout } from '@/constants/Spacing';
 import { Typography } from '@/constants/Typography';
 
 interface WeekCalendarProps {
+  plannedDays: number[];
   workoutDays: number[]; // Array of day indices (0 = Monday, 6 = Sunday) that had workouts
 }
 
 const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
-export function WeekCalendar({ workoutDays }: WeekCalendarProps) {
+export function WeekCalendar({ workoutDays, plannedDays }: WeekCalendarProps) {
   const colors = useColors();
 
   // Get current day of week (0 = Monday in our system)
@@ -22,7 +24,7 @@ export function WeekCalendar({ workoutDays }: WeekCalendarProps) {
       {DAY_LABELS.map((label, index) => {
         const hasWorkout = workoutDays.includes(index);
         const isToday = index === currentDay;
-        const isPast = index < currentDay;
+        const planned = plannedDays.includes(index);
 
         return (
           <View key={index} style={styles.dayContainer}>
@@ -30,7 +32,7 @@ export function WeekCalendar({ workoutDays }: WeekCalendarProps) {
               maxFontSizeMultiplier={Layout.maxNumericFontScale}
               style={[
                 styles.dayLabel,
-                { color: isToday ? colors.text : colors.textTertiary },
+                { color: isToday ? colors.tint : colors.textSecondary },
                 isToday && styles.todayLabel,
               ]}
             >
@@ -39,17 +41,16 @@ export function WeekCalendar({ workoutDays }: WeekCalendarProps) {
             <View
               style={[
                 styles.dot,
-                {
-                  backgroundColor: hasWorkout ? colors.success : isPast ? colors.separatorOpaque : 'transparent',
-                },
-                !hasWorkout && !isPast && !isToday && { borderWidth: 1.5, borderColor: colors.separatorOpaque },
-                isToday && styles.todayDot,
-                isToday && !hasWorkout && { borderColor: colors.tint, borderWidth: 2 },
+                hasWorkout && { backgroundColor: colors.success },
+                !hasWorkout && planned && { borderWidth: 1.5, borderColor: colors.textTertiary },
+                isToday && { borderColor: colors.tint, borderWidth: 2 },
               ]}
             >
-              {hasWorkout && (
-                <View style={[styles.dotInner, { backgroundColor: colors.success }]} />
-              )}
+              {hasWorkout ? (
+                <Ionicons name="checkmark" size={16} color={colors.textOnLightFill} />
+              ) : !planned && !isToday ? (
+                <View style={[styles.dotInner, { backgroundColor: colors.separatorOpaque }]} />
+              ) : null}
             </View>
           </View>
         );
@@ -82,11 +83,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  todayDot: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
   },
   dotInner: {
     width: 8,

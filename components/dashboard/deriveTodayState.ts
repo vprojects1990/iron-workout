@@ -4,7 +4,7 @@ import { describeWorkoutSize, type WorkoutEstimate } from '@/utils/workoutEstima
 
 export type TodayKind =
   | { kind: 'resume'; name: string; templateId: string | null; detail: string }
-  | { kind: 'start'; template: TemplateWithDetails; detail: string }
+  | { kind: 'start'; template: TemplateWithDetails; detail: string; context?: string; restUntil?: string }
   | { kind: 'done'; next: NextWorkoutNote | null }
   | { kind: 'setup' }
   | { kind: 'none' };
@@ -13,7 +13,7 @@ interface Input {
   active: { templateName: string; templateId: string | null; startedAt: Date; loggedSets: number; totalSets: number } | null;
   templates: TemplateWithDetails[];
   workedOutToday: boolean;
-  suggestion: { template: TemplateWithDetails; reason: string } | null;
+  suggestion: { template: TemplateWithDetails; reason: string; restUntil?: string } | null;
   /** The next scheduled workout, shown once today is logged. */
   nextWorkout?: NextWorkoutNote | null;
   /** Sets and minutes the workout took recently, shown before you start (null if unknown). */
@@ -51,7 +51,7 @@ export function deriveTodayState({ active, templates, workedOutToday, suggestion
   // What you're signing up for, before you start: exercises, sets and time
   const size = (t: TemplateWithDetails) => describeWorkoutSize(t.exerciseCount, estimateFor?.(t.id) ?? null);
   if (suggestion) {
-    return { kind: 'start', template: suggestion.template, detail: `${suggestion.reason} · ${size(suggestion.template)}` };
+    return { kind: 'start', template: suggestion.template, detail: size(suggestion.template), context: suggestion.reason, restUntil: suggestion.restUntil };
   }
   const first = templates[0];
   return { kind: 'start', template: first, detail: size(first) };

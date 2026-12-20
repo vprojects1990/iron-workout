@@ -193,13 +193,12 @@ export default function WorkoutScreen() {
     loaded: nextUpLoaded,
     refetch: refetchNextUp,
   } = useNextSessionProgress(nextUp?.templateId ?? null);
-  // The lift rows sit above Start Workout. Reveal them and the action in the same frame.
+  // Reveal the session and its recommendations together.
   useLaunchReady(!loading && !dashboardLoading && (
     !!error || (!restoring && !settingsLoading && (!nextUp || nextUpLoaded))
   ));
   const nextUpRows = useMemo(
     // Anything but "lbs" is kg, so a bad stored value can't turn weights into NaN
-    // Three at most, so the hero's Start button stays high on the screen
     () => pickNextUpRows(nextUpProgress, settings.weightUnit === 'lbs' ? 'lbs' : 'kg', 3),
     [nextUpProgress, settings.weightUnit]
   );
@@ -265,7 +264,7 @@ export default function WorkoutScreen() {
   }
 
   const allTemplates = [...splits.flatMap(s => s.templates), ...standaloneTemplates];
-  const plannedPerWeek = allTemplates.filter(t => t.dayOfWeek !== null).length;
+  const plannedDays = allTemplates.flatMap(t => t.dayOfWeek === null ? [] : [t.dayOfWeek]);
 
   // The single primary action at the top of the screen
   const derived = deriveTodayState({
@@ -290,7 +289,7 @@ export default function WorkoutScreen() {
     case 'resume':
       today = {
         kind: 'resume',
-        name: derived.name,
+        name: stripDayPrefix(derived.name),
         detail: derived.detail,
         onPress: () => {
           haptics.press();
@@ -301,7 +300,9 @@ export default function WorkoutScreen() {
     case 'start':
       today = {
         kind: 'start',
-        name: derived.template.name,
+        name: stripDayPrefix(derived.template.name),
+        context: derived.context,
+        restUntil: derived.restUntil,
         detail: derived.detail,
         onPress: () => {
           haptics.press();
@@ -354,14 +355,14 @@ export default function WorkoutScreen() {
       {allTemplates.length > 0 && (
         <WeekStrip
           workoutCount={dashboardData.thisWeek.workoutCount}
-          plannedPerWeek={plannedPerWeek}
+          plannedDays={plannedDays}
           workoutDays={dashboardData.thisWeek.workoutDays}
         />
       )}
 
       {today && <TodayCard state={today} lifts={heroLifts} />}
 
-      <EmptyWorkoutRow />
+      {today?.kind !== 'resume' && <EmptyWorkoutRow />}
 
       {allTemplates.length > 0 && (
         <RNView style={styles.libraryHeader}>
@@ -417,7 +418,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: Spacing.lg,
     paddingBottom: Spacing.xxxl,
-    gap: Spacing.lg,
+    gap: Spacing.md,
   },
   centered: {
     flex: 1,

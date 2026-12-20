@@ -22,6 +22,8 @@ export type NextUpRow = {
   /** The same for VoiceOver, without symbols: "70 kg for 8 reps, 3 sessions at 70 kg". */
   spoken: string;
   tone: ProgressTone;
+  targetWeight?: string;
+  lastSet?: string;
 };
 
 const ORDER: Record<NextUpKind, number> = { 'add-weight': 0, stalled: 1, progressing: 2, holding: 3 };
@@ -69,6 +71,7 @@ export function describeNextUp(p: ExerciseProgress, unit: WeightUnit): NextUpRow
     kind,
     label,
     detail: `${top} · ${why}`,
+    ...(next ? { targetWeight: `${next.display} ${unit}`, lastSet: top } : {}),
     spoken: `${topSpoken}, ${why}`,
     tone,
   };

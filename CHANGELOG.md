@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.37.0] - 2026-12-20
+
+### Changed
+- Start or resume your workout above the lift recommendations. Suggested increases show the weight to try.
+- On rest days, see the next session in your schedule and start it early if you like.
+- The weekly calendar marks planned days with rings and completed days with checkmarks.
+
 ## [1.36.0] - 2026-12-20
 
 ### Changed

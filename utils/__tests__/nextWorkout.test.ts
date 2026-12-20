@@ -1,4 +1,4 @@
-import { findNextWorkout, formatNextWorkout, mondayIndex, nextWorkoutForToday, stripDayPrefix, type ScheduledTemplate } from '../nextWorkout';
+import { restDayPreview, findNextWorkout, formatNextWorkout, mondayIndex, nextWorkoutForToday, stripDayPrefix, type ScheduledTemplate } from '../nextWorkout';
 
 // 2026-12-01 is a Tuesday
 const on = (isoDay: string) => new Date(`${isoDay}T18:00:00`);
@@ -144,5 +144,18 @@ describe('nextWorkoutForToday (Workout tab)', () => {
   it('is null with no finished session', () => {
     expect(nextWorkoutForToday([], split, TUE)).toBeNull();
     expect(nextWorkoutForToday([{ templateId: 'tue', completedAt: null }], split, TUE)).toBeNull();
+  });
+});
+
+describe('rest day preview', () => {
+  it('wraps Sunday to Monday and preserves today’s scheduled workout', () => {
+    expect(restDayPreview(split, 6)).toMatchObject({ id: 'mon', daysAway: 1 });
+    expect(restDayPreview(split, 5)).toMatchObject({ id: 'mon', daysAway: 2 });
+    expect(restDayPreview(split, 0)).toBeNull();
+  });
+
+  it('does not guess when plans conflict or have no schedule', () => {
+    expect(restDayPreview([...split, t('other', 1, 'Other', 'x')], 6)).toBeNull();
+    expect(restDayPreview([t('free', null, 'Free')], 6)).toBeNull();
   });
 });

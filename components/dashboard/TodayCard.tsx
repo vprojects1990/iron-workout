@@ -11,7 +11,7 @@ import { NextUpRows } from './NextUpRows';
 
 export type TodayState =
   | { kind: 'resume'; name: string; detail: string; onPress: () => void }
-  | { kind: 'start'; name: string; detail: string; onPress: () => void }
+  | { kind: 'start'; name: string; context?: string; restUntil?: string; detail: string; onPress: () => void }
   | { kind: 'done'; next: NextWorkoutNote | null }
   | { kind: 'setup'; onPress: () => void };
 
@@ -21,17 +21,13 @@ export interface TodayLifts {
   onSeeInsights: () => void;
 }
 
-/**
- * The one primary action on the Workout tab: resume, start today's workout, or set up. Once a
- * lift has enough history, the session's lifts to push sit above its Start button, so what to
- * push and where to start it read as one thing.
- */
+/** Keep the primary action above recommendations so late data never moves it. */
 export function TodayCard({ state, lifts }: { state: TodayState; lifts?: TodayLifts | null }) {
   const colors = useColors();
   const hasLifts = !!lifts && lifts.rows.length > 0 && state.kind !== 'setup';
 
   const liftsSection = hasLifts ? (
-    <View style={[styles.lifts, state.kind === 'done' && styles.liftsLast]} testID="today-lifts">
+    <View style={styles.lifts} testID="today-lifts">
       <View style={[styles.divider, { backgroundColor: colors.separator }]} />
       <View style={styles.liftsHeader}>
         <Text
@@ -68,18 +64,23 @@ export function TodayCard({ state, lifts }: { state: TodayState; lifts?: TodayLi
     case 'start':
       return shell(
         <>
-          <Text style={[styles.title, { color: colors.text }]} numberOfLines={2}>
+          {state.kind === 'start' && state.context && (
+            <Text style={[styles.context, { color: state.restUntil ? colors.successText : colors.textSecondary }]}>
+              {state.restUntil ? `Rest day · Next workout ${state.restUntil}` : state.context}
+            </Text>
+          )}
+          <Text style={[Typography.title1, { color: colors.text }]} accessibilityRole="header">
             {state.name}
           </Text>
           <Text style={[styles.detail, { color: colors.textSecondary }]}>{state.detail}</Text>
-          {liftsSection}
           <Button
-            title={state.kind === 'resume' ? 'Resume Workout' : 'Start Workout'}
+            title={state.kind === 'resume' ? 'Resume Workout' : state.restUntil ? 'Start Workout Early' : 'Start Workout'}
             onPress={state.onPress}
             variant="primary"
             fullWidth
-            style={hasLifts ? styles.buttonAfterLifts : styles.button}
+            style={styles.button}
           />
+          {liftsSection}
         </>
       );
     case 'done':
@@ -136,10 +137,10 @@ const styles = StyleSheet.create({
   button: {
     // Concentric corners: one radius step smaller than the card it sits in
     borderRadius: Radius.medium,
-    marginTop: Spacing.lg,
+    marginTop: Spacing.md,
   },
   // The last lift row already has its own bottom padding
-  buttonAfterLifts: { borderRadius: Radius.medium, marginTop: Spacing.sm },
+  context: { ...Typography.footnote, fontWeight: '600', marginBottom: Spacing.xs },
   // With no button under them, the rows run to the card's bottom edge too
   liftsLast: { marginBottom: -Spacing.lg },
   // Bleeds to the card's edges, like a grouped list inside it
@@ -148,6 +149,7 @@ const styles = StyleSheet.create({
   liftsHeader: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     paddingLeft: Spacing.lg,
     paddingRight: Spacing.xs,

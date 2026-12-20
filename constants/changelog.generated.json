@@ -1,5 +1,28 @@
 [
   {
+    "version": "1.37.0",
+    "date": "2026-12-20",
+    "groups": [
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "Start or resume your workout above the lift recommendations. Suggested increases show the weight to try.",
+            "sub": []
+          },
+          {
+            "text": "On rest days, see the next session in your schedule and start it early if you like.",
+            "sub": []
+          },
+          {
+            "text": "The weekly calendar marks planned days with rings and completed days with checkmarks.",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.36.0",
     "date": "2026-12-20",
     "groups": [

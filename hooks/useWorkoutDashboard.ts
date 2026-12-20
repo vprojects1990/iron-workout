@@ -5,7 +5,7 @@ import { desc, gte, isNotNull, and } from 'drizzle-orm';
 import { TemplateWithDetails } from './useWorkoutTemplates';
 import { getStartOfWeek, getStartOfDay, getDaysSinceDate } from '@/utils/dates';
 import { fetchTemplateDetails } from '@/db/queries';
-import { formatNextWorkout, nextWorkoutAfterToday, stripDayPrefix, type NextWorkoutNote } from '@/utils/nextWorkout';
+import { restDayPreview, formatNextWorkout, nextWorkoutAfterToday, stripDayPrefix, type NextWorkoutNote } from '@/utils/nextWorkout';
 import { logError } from '@/utils/errorLog';
 import { FULL_DAYS } from '@/constants/Labels';
 
@@ -20,6 +20,7 @@ export interface DashboardData {
   suggestedWorkout: {
     template: TemplateWithDetails;
     reason: string;
+    restUntil?: string;
   } | null;
   hasHistory: boolean;
   workedOutToday: boolean;
@@ -170,13 +171,21 @@ export function useWorkoutDashboard() {
           t => t.dayOfWeek !== null && t.dayOfWeek === currentDayOfWeek
         );
 
+        const preview = !workedOutToday && !todayTemplate ? restDayPreview(allTemplates, currentDayOfWeek) : null;
+        const upcoming = preview && templatesWithDetails.find(t => t.id === preview.id);
         if (todayTemplate) {
           suggestedWorkout = {
             template: todayTemplate,
             reason: formatReason(todayTemplate, currentDayOfWeek),
           };
+        } else if (preview && upcoming) {
+          suggestedWorkout = {
+            template: upcoming,
+            reason: 'Rest day',
+            restUntil: preview.daysAway === 1 ? 'tomorrow' : FULL_DAYS[preview.dayOfWeek],
+          };
         } else {
-          // Priority 2: Least recently performed template
+          // No unambiguous schedule: Least recently performed template
           // Never-done first, then oldest last-performed first
           const sortedByLastPerformed = [...templatesWithDetails].sort(
             (a, b) =>

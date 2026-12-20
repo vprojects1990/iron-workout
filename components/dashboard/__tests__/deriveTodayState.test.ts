@@ -43,13 +43,13 @@ describe('deriveTodayState', () => {
 
   it('starts the suggestion with its reason', () => {
     const r = deriveTodayState({ active: null, templates: [upperA, lowerA], workedOutToday: false, suggestion: { template: lowerA, reason: 'Scheduled for today' } });
-    expect(r).toMatchObject({ kind: 'start', template: lowerA, detail: 'Scheduled for today · 4 exercises' });
+    expect(r).toMatchObject({ kind: 'start', template: lowerA, context: 'Scheduled for today', detail: '4 exercises' });
   });
 
   it('says how big the workout is before you start: sets and time from recent sessions', () => {
     const estimateFor = jest.fn((id: string) => (id === 'la' ? { sets: 18, minutes: 55 } : null));
     const r = deriveTodayState({ active: null, templates: [upperA, lowerA], workedOutToday: false, suggestion: { template: lowerA, reason: 'Scheduled for today' }, estimateFor });
-    expect(r).toMatchObject({ detail: 'Scheduled for today · 4 exercises · 18 sets · about 55 min' });
+    expect(r).toMatchObject({ context: 'Scheduled for today', detail: '4 exercises · 18 sets · about 55 min' });
     // Only the workout on the card is looked up
     expect(estimateFor).toHaveBeenCalledTimes(1);
   });

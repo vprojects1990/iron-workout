@@ -54,6 +54,16 @@ export function findNextWorkout(
   finishedTemplateId: string | null,
   now: Date
 ): NextWorkout | null {
+  return nextFromDay(templates, finishedTemplateId, trainingDay(now));
+}
+
+/** Home uses the calendar weekday, even before the 4am session rollover. */
+export function restDayPreview(templates: readonly ScheduledTemplate[], today: number): NextWorkout | null {
+  if (templates.some(t => t.dayOfWeek === today)) return null;
+  return nextFromDay(templates, null, today);
+}
+
+function nextFromDay(templates: readonly ScheduledTemplate[], finishedTemplateId: string | null, today: number): NextWorkout | null {
   const scheduled = templates.filter((t): t is ScheduledTemplate & { dayOfWeek: number } => t.dayOfWeek !== null);
   const splitId = templates.find(t => t.id === finishedTemplateId)?.splitId ?? null;
   const inSplit = splitId ? scheduled.filter(t => t.splitId === splitId) : [];
@@ -61,7 +71,6 @@ export function findNextWorkout(
   const pool = inSplit.length > 0 ? inSplit : plans.size === 1 ? scheduled : [];
   if (pool.length === 0) return null;
 
-  const today = trainingDay(now);
   for (let daysAway = 1; daysAway <= 7; daysAway++) {
     const day = (today + daysAway) % 7;
     const match = pool

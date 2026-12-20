@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Text, useColors } from '@/components/Themed';
 import { Typography } from '@/constants/Typography';
-import { Spacing, Radius } from '@/constants/Spacing';
+import { Spacing } from '@/constants/Spacing';
 import { haptics } from '@/utils/haptics';
 
 /** The Workout tab's quiet second action, under the hero: a session outside your split. */
@@ -19,7 +19,7 @@ export function EmptyWorkoutRow() {
       }}
       style={({ pressed }) => [
         styles.row,
-        { backgroundColor: pressed ? colors.fillPrimary : colors.card, borderColor: colors.separator },
+        { backgroundColor: pressed ? colors.fillPrimary : 'transparent' },
       ]}
       accessibilityRole="button"
       accessibilityLabel="Start an Empty Workout"
@@ -28,7 +28,7 @@ export function EmptyWorkoutRow() {
     >
       <Ionicons name="add-circle-outline" size={22} color={colors.tint} />
       <View style={styles.text}>
-        <Text style={[styles.label, { color: colors.text }]} numberOfLines={1}>
+        <Text style={[styles.label, { color: colors.text }]}>
           Start an Empty Workout
         </Text>
       </View>
@@ -42,12 +42,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.md,
-    minHeight: 56,
-    paddingLeft: Spacing.lg,
-    paddingRight: Spacing.md,
-    borderRadius: Radius.large,
-    borderWidth: StyleSheet.hairlineWidth,
+    minHeight: 44,
+    paddingLeft: Spacing.xs,
+    paddingRight: Spacing.xs,
+
   },
   text: { flex: 1 },
-  label: { ...Typography.body, fontWeight: '600' },
+  label: { ...Typography.subhead, fontWeight: '600' },
 });
