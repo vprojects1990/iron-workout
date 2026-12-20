@@ -38,11 +38,22 @@ function renderCard(sets: S[], props: Partial<React.ComponentProps<typeof Exerci
   );
 }
 
+it('shows matching history for the next set and keeps removal out of the footer', () => {
+  const card = renderCard([logged(1), open(2)], {
+    nextId: 'pending-2',
+    previousSets: [{ weight: 60, reps: 10 }, { weight: 80, reps: 8 }],
+  });
+  expect(card.getByText('Last time · 80 kg × 8')).toBeTruthy();
+  expect(card.queryByText('Remove Set')).toBeNull();
+});
+
 describe('effort after a set', () => {
   it('the rest row asks how hard it was; once rated, only the timer stays', () => {
     const onSetEffort = jest.fn();
     const rest = { afterSetNumber: 1, seconds: 80, onAdjust: noop, onSkip: noop };
     const utils = renderCard([logged(1), open(2)], { rest, onSetEffort });
+    expect(utils.queryByTestId('effort-1')).toBeNull();
+    fireEvent.press(utils.getByText('Rate effort'));
     fireEvent.press(utils.getByTestId('effort-1'));
     expect(onSetEffort).toHaveBeenLastCalledWith(1, 1);
     const rated = renderCard([logged(1, { rir: 1 }), open(2)], { rest, onSetEffort });

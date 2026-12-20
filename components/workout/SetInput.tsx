@@ -13,6 +13,7 @@ import { EffortChips } from './EffortChips';
 export type { SetData } from '@/types';
 
 interface SetInputProps {
+  current?: boolean;
   set: SetData;
   weightUnit: WeightUnit;
   /** The matching set from the last session, weight in kg. */
@@ -72,6 +73,7 @@ export function shownWeight(kg: number | null, unit: WeightUnit): string {
 export function SetInput({
   set,
   weightUnit,
+  current = false,
   previousSet,
   onComplete,
   canEdit = false,
@@ -190,7 +192,7 @@ export function SetInput({
         style={({ pressed }) => [
           styles.row,
           styles.completedRow,
-          { backgroundColor: warmup ? colors.fillTertiary : colors.success + (pressed && editable ? '26' : '14') },
+          { backgroundColor: warmup ? colors.fillTertiary : colors.success + (pressed && editable ? '20' : '0A') },
           warmup && pressed && editable && { backgroundColor: colors.fillSecondary },
         ]}
         accessibilityRole={editable ? 'button' : undefined}
@@ -204,11 +206,11 @@ export function SetInput({
       >
         {/* Text-safe mint: Done Mint itself is only 1.8:1 on the mint wash */}
         {numberCell(warmup ? colors.textSecondary : colors.successText, editable ? onStartEdit : undefined)}
-        <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.value, { color: warmup ? colors.textSecondary : colors.text }]}>
+        <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.value, { color: colors.textSecondary }]}>
           {set.weight !== null ? shownWeight(set.weight, weightUnit) : '-'}
         </Text>
         <View style={styles.repsCell}>
-          <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.repsValue, { color: warmup ? colors.textSecondary : colors.text }]}>
+          <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.repsValue, { color: colors.textSecondary }]}>
             {set.reps}
           </Text>
           {!warmup && effortLabel(set.rir) ? (
@@ -237,15 +239,15 @@ export function SetInput({
     styles.inputBox,
     {
       backgroundColor: colors.inputBackground,
-      borderColor: missing.includes(field) ? colors.error : colors.inputBorder,
+      borderColor: missing.includes(field) ? colors.error : current ? colors.tint : colors.inputBorder,
       borderWidth: missing.includes(field) ? 1.5 : StyleSheet.hairlineWidth,
     },
   ];
 
   return (
     <View>
-    <View style={[styles.row, editing && [styles.completedRow, { backgroundColor: warmup ? colors.fillTertiary : colors.success + '14' }]]}>
-      {numberCell(colors.textSecondary)}
+    <View style={[styles.row, current && { backgroundColor: colors.tint + '0C' }, editing && [styles.completedRow, { backgroundColor: warmup ? colors.fillTertiary : colors.success + '14' }]]}>
+      {numberCell(current ? colors.tint : colors.textSecondary)}
       <View style={styles.inputCol}>
         <View style={styles.inputTarget}>
           <View pointerEvents="none" style={boxStyle('weight')} testID={`set-weight-box-${set.setNumber}`} />

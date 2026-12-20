@@ -4,11 +4,10 @@ import { Text, useColors } from '@/components/Themed';
 import { Typography, TextStyles } from '@/constants/Typography';
 import { Spacing, Radius, Layout } from '@/constants/Spacing';
 import { Ionicons } from '@expo/vector-icons';
-import { SetInput } from './SetInput';
+import { SetInput, shownWeight } from './SetInput';
 import { RestTimer } from './RestTimer';
 import { InlineHint } from './InlineHint';
 import { SwipeableRow } from '@/components/ui/SwipeableRow';
-import { haptics } from '@/utils/haptics';
 import type { WorkoutExercise } from '@/types';
 import { WeightUnit } from '@/hooks/useSettings';
 import { EQUIPMENT_LABELS } from '@/constants/Labels';
@@ -34,8 +33,8 @@ interface ExerciseCardProps {
   /** Make a set a warm-up, or a working set again. */
   onToggleWarmup?: (setNumber: number, isWarmup: boolean) => void;
   onAddSet: () => void;
-  /** Remove a set; `via` says whether it was swiped away or removed with the footer button. */
-  onRemoveSet: (setNumber: number, via: 'swipe' | 'button') => void;
+  /** Remove a swiped set. */
+  onRemoveSet: (setNumber: number) => void;
   onCompleteSet: (setNumber: number, reps: number, weight: number) => void;
   /** The logged set (by id) open for correcting, if it's on this card. */
   editingSetId?: string | null;
@@ -83,8 +82,8 @@ export function ExerciseCard({
   const colors = useColors();
   const matched = matchPreviousSets(exercise.sets, previousSets);
   const labels = setLabels(exercise.sets);
-  const lastSet = exercise.sets[exercise.sets.length - 1];
-  const canRemoveLast = exercise.sets.length > 1 && lastSet !== undefined && !lastSet.completed;
+  const previous = matched[exercise.sets.findIndex(set => set.id === nextId)];
+
 
   // Stage the focus: a finished exercise's sets step back so the one you're on stands out. They
   // stay fully usable, and a tap (not a scroll that starts on the card) brings them back to full
@@ -131,6 +130,11 @@ export function ExerciseCard({
               </Text>
             ) : null}
           </Text>
+          {previous && (
+            <Text style={[styles.meta, { color: colors.textSecondary }]}>
+              Last time · {shownWeight(previous.weight, weightUnit)} {weightUnit} × {previous.reps}
+            </Text>
+          )}
         </View>
         <Pressable
           onPress={onOpenMenu}
@@ -161,13 +165,14 @@ export function ExerciseCard({
               variant="flat"
               itemId={set.id}
               enabled={exercise.sets.length > 1}
-              onDelete={() => onRemoveSet(set.setNumber, 'swipe')}
+              onDelete={() => onRemoveSet(set.setNumber)}
               deleteLabel={`Delete ${exercise.name} ${set.isWarmup ? 'warm-up set' : `set ${labels[index]}`}`}
               style={[styles.swipeRow, { backgroundColor: colors.card }]}
             >
               <SetInput
                 set={set}
                 weightUnit={weightUnit}
+                current={set.id === nextId}
                 previousSet={matched[index]}
                 label={labels[index]}
                 // Only open working sets start from the suggestion; warm-ups keep last time's
@@ -200,7 +205,7 @@ export function ExerciseCard({
                   // Once saved (a rating can't attach to a set still being written), and only until rated:
                   // then just the timer stays, unless the set is being edited (tap its tick to change the rating)
                   onSetEffort && set.completed && set.dbSynced && !set.isWarmup && (set.rir == null || editingSetId === set.id)
-                    ? { value: set.rir ?? null, onChange: rir => onSetEffort(set.setNumber, rir), setLabel: `set ${labels[index]}` }
+                    ? { editing: editingSetId === set.id, value: set.rir ?? null, onChange: rir => onSetEffort(set.setNumber, rir), setLabel: `set ${labels[index]}` }
                     : undefined
                 }
               />
@@ -219,19 +224,6 @@ export function ExerciseCard({
             <Ionicons name="add" size={18} color={colors.tint} />
             <Text style={[styles.footerText, { color: colors.tint }]}>Add Set</Text>
           </Pressable>
-          {canRemoveLast && (
-            <Pressable
-              onPress={() => {
-                haptics.selection();
-                onRemoveSet(lastSet.setNumber, 'button');
-              }}
-              style={({ pressed }) => [styles.footerButton, pressed && { opacity: 0.5 }]}
-              accessibilityRole="button"
-              accessibilityLabel={`Remove set ${lastSet.setNumber} from ${exercise.name}`}
-            >
-              <Text style={[styles.footerText, { color: colors.textSecondary }]}>Remove Set</Text>
-            </Pressable>
-          )}
         </View>
       </View>
     </View>

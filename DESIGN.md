@@ -283,7 +283,9 @@ The heart of the app, and the place logging speed is won or lost. The target spe
 - **Complete button:** circular, 44 pt hit area, Done Mint. Its check is navy ink (`textOnLightFill`), never white: white on mint is under 2:1.
 - **Completed state:** the row takes a faint mint wash, the number turns Success Text (Done Mint itself is 1.8:1 on the wash), a mint check badge with a navy check appears at once, and a success haptic fires. No entrance animation: logging a set is the most frequent action in the app (see the Motion Budget Rule).
 - **Finished exercise:** once every set on a card is logged and saved, its sets step back to 60% opacity so the exercise you're on stands out; the header (name and menu) stays at full strength. This is a deliberate done state, not a disabled one: logged values stay about 4.5:1, lighter labels drop below that. The sets stay fully usable; a tap (not a scroll), a running rest or a correction brings them back to full strength.
-- **Removing a set** is never a small red icon next to the set number.
+- **Next set** uses a coral marker and outlined fields. The exercise header shows the matching prior performance in the selected unit.
+- **Removing a set** works by swiping, with Undo. Exercise options also offer Remove Last Set when the final set is open and another set remains.
+- **Rest controls** have 44 pt minimum height. Rate effort reveals the optional chips. Editing a working set exposes them directly.
 - **Progress:** under the workout header, a 4 pt Done Mint bar on a fill track and "12 of 18 sets" in tabular figures. Working sets only, the same count as the summary (`components/workout/WorkoutProgress.tsx`).
 - **Teaching gestures:** the hidden gestures (long-press for a warm-up, tap to correct, swipe to delete) are taught by one quiet inline tip at a time, inside the card you're on (`components/workout/InlineHint.tsx`): footnote text on a quaternary fill with a close button. A tip never comes back once it's dismissed or its gesture is used (`user_settings.hints_seen`).
 

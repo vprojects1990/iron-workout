@@ -530,7 +530,8 @@ export default function ActiveWorkoutScreen() {
     // Snapshot the summary first: completing clears the active workout
     const exercises = activeWorkout?.exercises ?? [];
     setSummary({
-      exercises: exercises.length,
+      // Count each performed lift once, even when it appears on multiple cards.
+      exercises: new Set(exercises.filter(ex => ex.sets.some(s => s.completed && !s.isWarmup)).map(ex => ex.exerciseId)).size,
       // Working sets only: warm-ups are logged but not counted
       sets: exercises.reduce((acc, ex) => acc + ex.sets.filter(s => s.completed && !s.isWarmup).length, 0),
       seconds: elapsedSeconds,
@@ -598,6 +599,7 @@ export default function ActiveWorkoutScreen() {
   };
 
   const menuExercise = activeWorkout?.exercises.find(e => e.id === activeExerciseMenu);
+  const menuLast = menuExercise?.sets[menuExercise.sets.length - 1];
   const menuHasLogged = menuExercise?.sets.some(s => s.completed) ?? false;
 
   if (!initialized || contextLoading) {
@@ -615,7 +617,7 @@ export default function ActiveWorkoutScreen() {
 
   if (isComplete && summary) {
     return (
-      <View style={[styles.centered, styles.completePadding, { backgroundColor: colors.background }]}>
+      <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.completePadding}>
         {/* A rare moment, so it gets the one confirming pulse */}
         <PulseConfirm color={colors.success} radius={44} style={styles.completeIconWrap}>
           <View style={[styles.completeIcon, { backgroundColor: colors.success + '20' }]}>
@@ -642,7 +644,7 @@ export default function ActiveWorkoutScreen() {
           </View>
         )}
         <Button title="Done" onPress={() => router.back()} variant="primary" size="lg" style={styles.doneButton} />
-      </View>
+      </ScrollView>
     );
   }
 
@@ -670,11 +672,17 @@ export default function ActiveWorkoutScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={[styles.headerWrap, { borderBottomColor: colors.separator }]}>
         <View style={styles.header}>
-          <Pressable onPress={handleClose} style={({ pressed }) => [styles.headerSide, pressed && { opacity: 0.5 }]} accessibilityRole="button" accessibilityLabel="Leave workout">
-            <Text style={[styles.headerAction, { color: colors.tint }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.4}>
-              Close
-            </Text>
-          </Pressable>
+          <RNView style={styles.headerTools}>
+            <Pressable onPress={handleClose} style={styles.headerIcon} accessibilityRole="button" accessibilityLabel="Leave workout">
+              <Ionicons name="close" size={25} color={colors.tint} />
+            </Pressable>
+            {activeWorkout.exercises.length > 1 && (
+              <Pressable accessibilityRole="button" accessibilityLabel="Reorder exercises" style={styles.headerIcon}
+                onPress={() => { Keyboard.dismiss(); setOrdering(true); }}>
+                <Ionicons name="reorder-three" size={28} color={colors.tint} />
+              </Pressable>
+            )}
+          </RNView>
           <View style={styles.headerCenter} accessible accessibilityLabel={`${activeWorkout.templateName}, ${formatTime(elapsedSeconds)} elapsed`}>
             <Text style={[styles.headerTitle, { color: colors.text }]} numberOfLines={1}>{activeWorkout.templateName}</Text>
             <Text style={[styles.headerTimer, { color: colors.textSecondary }]}>{formatTime(elapsedSeconds)}</Text>
@@ -718,13 +726,6 @@ export default function ActiveWorkoutScreen() {
             </Text>
           )}
 
-          {activeWorkout.exercises.length > 1 && (
-            <Pressable accessibilityRole="button" onPress={() => { Keyboard.dismiss(); setOrdering(true); }}
-              style={{ flexDirection: 'row', alignSelf: 'flex-end', alignItems: 'center', gap: 6, minHeight: 44 }}>
-              <Ionicons name="reorder-three" size={22} color={colors.tint} />
-              <Text style={[TextStyles.buttonSmall, { color: colors.tint }]}>Reorder exercises</Text>
-            </Pressable>
-          )}
           {activeWorkout.exercises.map(exercise => (
             <ExerciseCard
               key={exercise.id}
@@ -737,9 +738,9 @@ export default function ActiveWorkoutScreen() {
                 void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 contextAddSet(exercise.id);
               }}
-              onRemoveSet={(setNumber, via) => {
+              onRemoveSet={setNumber => {
                 // Only a swipe shows the swipe tip was learned
-                if (via === 'swipe') void markHintSeen('swipe-delete');
+                void markHintSeen('swipe-delete');
                 void handleRemoveSet(exercise.id, setNumber);
               }}
               onCompleteSet={(setNumber, reps, weight) => void handleCompleteSet(exercise, setNumber, reps, weight)}
@@ -831,56 +832,68 @@ export default function ActiveWorkoutScreen() {
             onAccessibilityEscape={() => setActiveExerciseMenu(null)}
           >
             <RNView style={[styles.sheetHandle, { backgroundColor: colors.separatorOpaque }]} />
-            <Text style={[styles.sheetTitle, { color: colors.text }]} accessibilityRole="header">{menuExercise?.name}</Text>
+            <ScrollView>
+              <Text style={[styles.sheetTitle, { color: colors.text }]} accessibilityRole="header">{menuExercise?.name}</Text>
 
-            <Text style={[styles.settingLabel, { color: colors.textSecondary }]}>Rest Timer</Text>
-            <SegmentedControl
-              options={REST_OPTIONS.map(s => ({ label: `${s}s`, value: String(s) }))}
-              selectedValue={String(menuExercise?.settings.restSecondsOverride ?? defaultRestSeconds)}
-              onValueChange={(value) => {
-                if (!activeExerciseMenu || !menuExercise) return;
-                const restSeconds = parseInt(value, 10);
-                // Picking the default clears the override, so the exercise follows the Settings value again
-                const override = restSeconds === defaultRestSeconds ? null : restSeconds;
-                contextUpdateExerciseSettings(activeExerciseMenu, { restSecondsOverride: override });
-                remember(menuExercise.exerciseId, { restSeconds: override });
-              }}
-            />
-
-            <Text style={[styles.settingLabel, { color: colors.textSecondary }]}>Weight Unit</Text>
-            <SegmentedControl
-              options={[{ label: 'kg', value: 'kg' }, { label: 'lbs', value: 'lbs' }]}
-              selectedValue={menuExercise?.settings.weightUnitOverride ?? weightUnit}
-              onValueChange={(value) => {
-                if (!activeExerciseMenu || !menuExercise) return;
-                const unit = value === weightUnit ? null : (value as WeightUnit);
-                contextUpdateExerciseSettings(activeExerciseMenu, { weightUnitOverride: unit });
-                remember(menuExercise.exerciseId, { weightUnit: unit });
-              }}
-            />
-            <Text style={[styles.settingNote, { color: colors.textSecondary }]}>
-              Kept for this exercise in future workouts.
-            </Text>
-
-            {menuHasLogged ? (
-              <Text style={[styles.settingNote, { color: colors.textSecondary, marginTop: Spacing.lg }]}>
-                Replace is available before the first set is logged.
-              </Text>
-            ) : (
-              <Button
-                title="Replace Exercise"
-                onPress={() => activeExerciseMenu && handleStartReplace(activeExerciseMenu)}
-                variant="ghost"
-                style={{ marginTop: Spacing.lg }}
+              <Text style={[styles.settingLabel, { color: colors.textSecondary }]}>Rest Timer</Text>
+              <SegmentedControl
+                options={REST_OPTIONS.map(s => ({ label: `${s}s`, value: String(s) }))}
+                selectedValue={String(menuExercise?.settings.restSecondsOverride ?? defaultRestSeconds)}
+                onValueChange={(value) => {
+                  if (!activeExerciseMenu || !menuExercise) return;
+                  const restSeconds = parseInt(value, 10);
+                  // Picking the default clears the override, so the exercise follows the Settings value again
+                  const override = restSeconds === defaultRestSeconds ? null : restSeconds;
+                  contextUpdateExerciseSettings(activeExerciseMenu, { restSecondsOverride: override });
+                  remember(menuExercise.exerciseId, { restSeconds: override });
+                }}
               />
-            )}
-            <Button
-              title="Remove Exercise"
-              onPress={() => activeExerciseMenu && handleRemoveExercise(activeExerciseMenu)}
-              variant="ghost"
-              textStyle={{ color: colors.error }}
-              style={{ marginTop: menuHasLogged ? Spacing.sm : Spacing.xs }}
-            />
+
+              <Text style={[styles.settingLabel, { color: colors.textSecondary }]}>Weight Unit</Text>
+              <SegmentedControl
+                options={[{ label: 'kg', value: 'kg' }, { label: 'lbs', value: 'lbs' }]}
+                selectedValue={menuExercise?.settings.weightUnitOverride ?? weightUnit}
+                onValueChange={(value) => {
+                  if (!activeExerciseMenu || !menuExercise) return;
+                  const unit = value === weightUnit ? null : (value as WeightUnit);
+                  contextUpdateExerciseSettings(activeExerciseMenu, { weightUnitOverride: unit });
+                  remember(menuExercise.exerciseId, { weightUnit: unit });
+                }}
+              />
+              <Text style={[styles.settingNote, { color: colors.textSecondary }]}>
+                Kept for this exercise in future workouts.
+              </Text>
+
+              {menuHasLogged ? (
+                <Text style={[styles.settingNote, { color: colors.textSecondary, marginTop: Spacing.lg }]}>
+                  Replace is available before the first set is logged.
+                </Text>
+              ) : (
+                <Button
+                  title="Replace Exercise"
+                  onPress={() => activeExerciseMenu && handleStartReplace(activeExerciseMenu)}
+                  variant="ghost"
+                  style={{ marginTop: Spacing.lg }}
+                />
+              )}
+              {menuExercise && menuExercise.sets.length > 1 && menuLast && !menuLast.completed && (
+                <Button
+                  title="Remove Last Set"
+                  variant="ghost"
+                  onPress={() => {
+                    setActiveExerciseMenu(null);
+                    void handleRemoveSet(menuExercise.id, menuLast.setNumber);
+                  }}
+                />
+              )}
+              <Button
+                title="Remove Exercise"
+                onPress={() => activeExerciseMenu && handleRemoveExercise(activeExerciseMenu)}
+                variant="ghost"
+                textStyle={{ color: colors.error }}
+                style={{ marginTop: Spacing.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator }}
+              />
+            </ScrollView>
             {/* Kept well apart from Remove Exercise, the destructive action above it */}
             <Button title="Done" onPress={() => setActiveExerciseMenu(null)} variant="primary" style={{ marginTop: Spacing.lg }} />
           </Pressable>
@@ -905,8 +918,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.sm,
     paddingTop: Spacing.md,
   },
+  headerTools: { width: 88, flexDirection: 'row' },
+  headerIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   headerSide: {
-    width: 72,
+    width: 88,
     minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: Spacing.sm,
@@ -919,7 +934,7 @@ const styles = StyleSheet.create({
   headerTimer: { ...TextStyles.clock, marginTop: Spacing.xxs },
   content: {
     paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.xs,
+    paddingTop: Spacing.md,
     gap: Spacing.md,
   },
   emptyHint: {
@@ -928,7 +943,7 @@ const styles = StyleSheet.create({
     marginVertical: Spacing.xl,
   },
   finishButton: { marginTop: Spacing.sm },
-  completePadding: { padding: Spacing.xl },
+  completePadding: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: Spacing.xl },
   completeIcon: {
     width: 88,
     height: 88,
@@ -949,6 +964,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
+    maxHeight: '90%',
     paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.sm,
     borderTopLeftRadius: Radius.xl,

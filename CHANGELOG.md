@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.36.0] - 2026-12-20
+
+### Changed
+- The next set stands out and shows your matching weight and reps from last time.
+- Reorder exercises from the workout header. Swipe to remove a set or remove the last open set from exercise options.
+- Larger rest controls make it easier to adjust or skip a break. Tap Rate effort to add an optional rating.
+- Exercise options and the workout summary scroll when space is limited. The summary counts exercises with logged working sets.
+
 ## [1.35.1] - 2026-12-20
 
 ### Changed

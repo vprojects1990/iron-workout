@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, View, Pressable, AccessibilityInfo } from 'react-native';
 import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
 import { Text, useColors } from '@/components/Themed';
@@ -16,11 +16,8 @@ interface RestTimerProps {
   onAdjust: (deltaSeconds: number) => void;
   onSkip: () => void;
   /** "How hard?" for the set just logged (left out after a warm-up). */
-  effort?: { value: number | null; onChange: (rir: number | null) => void; setLabel: string };
+  effort?: { editing?: boolean; value: number | null; onChange: (rir: number | null) => void; setLabel: string };
 }
-
-/** Compact 32 pt buttons keep a 44 pt touch target. */
-const HIT_SLOP = { top: 6, bottom: 6, left: 2, right: 2 };
 
 export function formatRest(seconds: number): string {
   const mins = Math.floor(seconds / 60);
@@ -33,6 +30,7 @@ export function formatRest(seconds: number): string {
  * rest between that set and the next. Flat row, Space Mono digits in Effort Coral.
  */
 export function RestTimer({ seconds, afterSetNumber, afterSetLabel, onAdjust, onSkip, effort }: RestTimerProps) {
+  const [rating, setRating] = useState(false);
   const spokenSet = afterSetLabel ?? `set ${afterSetNumber}`;
   const colors = useColors();
   const reduceMotion = useReducedMotion();
@@ -49,7 +47,6 @@ export function RestTimer({ seconds, afterSetNumber, afterSetLabel, onAdjust, on
         haptics.tap();
         onPress();
       }}
-      hitSlop={HIT_SLOP}
       style={({ pressed }) => [
         styles.control,
         { backgroundColor: pressed ? colors.fillPrimary : colors.card },
@@ -84,7 +81,13 @@ export function RestTimer({ seconds, afterSetNumber, afterSetLabel, onAdjust, on
         {control('Skip', 'Skip rest', onSkip)}
       </View>
       </View>
-      {effort ? <EffortChips value={effort.value} onChange={effort.onChange} setLabel={effort.setLabel} /> : null}
+      {effort && !effort.editing && !rating && (
+        <Pressable accessibilityRole="button" onPress={() => setRating(true)}
+          style={{ minHeight: 44, justifyContent: 'center' }}>
+          <Text style={[styles.controlText, { color: colors.tint }]}>Rate effort</Text>
+        </Pressable>
+      )}
+      {effort && (effort.editing || rating) ? <EffortChips value={effort.value} onChange={effort.onChange} setLabel={effort.setLabel} /> : null}
     </Animated.View>
   );
 }
@@ -124,8 +127,8 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   control: {
-    minWidth: 48,
-    minHeight: 32,
+    minWidth: 52,
+    minHeight: 44,
     borderRadius: Radius.small,
     alignItems: 'center',
     justifyContent: 'center',

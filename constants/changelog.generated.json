@@ -1,5 +1,32 @@
 [
   {
+    "version": "1.36.0",
+    "date": "2026-12-20",
+    "groups": [
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "The next set stands out and shows your matching weight and reps from last time.",
+            "sub": []
+          },
+          {
+            "text": "Reorder exercises from the workout header. Swipe to remove a set or remove the last open set from exercise options.",
+            "sub": []
+          },
+          {
+            "text": "Larger rest controls make it easier to adjust or skip a break. Tap Rate effort to add an optional rating.",
+            "sub": []
+          },
+          {
+            "text": "Exercise options and the workout summary scroll when space is limited. The summary counts exercises with logged working sets.",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.35.1",
     "date": "2026-12-20",
     "groups": [
