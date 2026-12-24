@@ -303,13 +303,13 @@ export default function HistoryScreen() {
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
       <FlashList
         data={rows}
         keyExtractor={row => (row.type === 'header' ? `h-${row.key}` : row.item.id)}
         getItemType={row => row.type}
         extraData={extraData}
-        contentContainerStyle={{ ...styles.listContent, paddingTop: insets.top + Spacing.sm }}
+        contentContainerStyle={{ ...styles.listContent, paddingTop: Spacing.sm }}
         ListHeaderComponent={
           <>
             <RNView style={styles.titleRow}>
