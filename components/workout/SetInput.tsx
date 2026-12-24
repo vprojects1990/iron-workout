@@ -100,7 +100,7 @@ export function SetInput({
   // editor never shows a frame of old text).
   useLayoutEffect(() => {
     setMissing([]);
-    if (editing) {
+    if (editing || (!set.completed && set.weight !== null && set.reps !== null)) {
       setWeight(shownWeight(set.weight, weightUnit));
       setReps(set.reps === null ? '' : String(set.reps));
     } else {

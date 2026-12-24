@@ -1,3 +1,4 @@
+import { percent } from '@/utils/historyTools';
 import { stripDayPrefix } from '@/utils/nextWorkout';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, ScrollView, View as RNView, AccessibilityInfo } from 'react-native';
@@ -66,6 +67,7 @@ export default function ExerciseHistoryScreen() {
   const found = selectedId === null ? -1 : points.findIndex(p => p.session.sessionId === selectedId);
   const shownIndex = found >= 0 ? found : points.length - 1;
   const shown = points[shownIndex];
+  const prior = points[shownIndex - 1];
   const describe = (p: (typeof points)[number]) =>
     `${fmt(p.value)} ${unit}${p.highlight ? ', personal record' : ''}, ${longDate(p.session.completedAt)}, ${p.session.templateName}`;
   const pointsRef = useRef(points);
@@ -92,7 +94,10 @@ export default function ExerciseHistoryScreen() {
     }
   }, []);
   const shownSets = shown ? formatSets(shown.session.sets, toDisplay) : '';
-  const shownDescription = shown ? describe(shown) : undefined;
+  const progress = prior && shown
+    ? (percent(shown.value, prior.value) ?? 'Baseline') + ' · Previous ' + fmt(prior.value) + ' ' + unit + ' on ' + prior.label
+    : '';
+  const shownDescription = shown ? [describe(shown), progress].filter(Boolean).join('. ') : undefined;
 
   const bestVolume = useMemo(() => sessions.reduce((m, s) => Math.max(m, sessionVolume(s)), 0), [sessions]);
   const volumeText = (kg: number) => Math.round(toDisplay(kg)).toLocaleString() + ' ' + unit;
@@ -212,6 +217,9 @@ export default function ExerciseHistoryScreen() {
             <RNView style={[styles.card, { backgroundColor: colors.card, borderColor: colors.separator }]}>
               {shown && points.length > 1 ? (
                 <RNView style={styles.readout} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+                  {prior && <Text style={[Typography.footnote, { color: shown.value > prior.value ? colors.successText : shown.value < prior.value ? colors.error : colors.textSecondary }]}>
+                    {progress}
+                  </Text>}
                   <RNView style={styles.readoutTop}>
                     <Text style={[styles.readoutValue, { color: colors.text }]}>
                       {fmt(shown.value)} <Text style={[styles.readoutUnit, { color: colors.textSecondary }]}>{unit}</Text>
@@ -244,10 +252,10 @@ export default function ExerciseHistoryScreen() {
                     : points.length === 1 && hasOlder
                     ? `Only one session in the past ${CHART_MONTHS} months. Older ones are listed below.`
                     : points.length === 1
-                    ? 'Log another session to see a trend.'
+                    ? 'First result: ' + fmt(points[0].value) + ' ' + unit + '. Log another session to compare.'
                     : metric === 'e1rm'
                       ? `No sets of ${E1RM_MAX_REPS} reps or fewer with weight yet.`
-                      : 'No weighted sets yet.'}
+                      : 'Log a working set with weight to start this chart.'}
                 </Text>
               )}
               {points.length > 1 ? (

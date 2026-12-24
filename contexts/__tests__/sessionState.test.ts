@@ -207,3 +207,10 @@ describe('parseSessionState limits', () => {
     expect(rest(NOW - 2 * 60 * 60_000)).toBeNull();
   });
 });
+
+it('restores repeat targets as unchecked rows without recording a set', () => {
+  const restored = roundTrip([card('repeat', 'press', [{ ...open(1, true), weight: 42.5, reps: 8 }])], []);
+  expect(restored.exercises[0].sets[0]).toMatchObject({
+    weight: 42.5, reps: 8, completed: false, isWarmup: true, dbSynced: false,
+  });
+});

@@ -33,6 +33,8 @@ export type WorkoutExercise = {
 };
 
 export type WorkoutHistoryItem = {
+  templateId?: string | null;
+  exerciseNames?: string[];
   id: string;
   templateName: string;
   completedAt: Date;

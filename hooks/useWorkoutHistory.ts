@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { db } from '@/db';
-import { workoutSessions, setLogs } from '@/db/schema';
+import { workoutSessions, setLogs, exercises } from '@/db/schema';
 import { and, eq, desc, isNotNull } from 'drizzle-orm';
 import type { WorkoutHistoryItem, ExerciseDetail } from '@/types';
 import { fetchSessionSetStats, fetchExercisesByIds, fetchPreviousBests } from '@/db/queries';
@@ -56,6 +56,17 @@ export function useWorkoutHistory() {
         logError('history-pr-counts', e);
       }
 
+      const names = new Map<string, string[]>();
+      const movements = await db.selectDistinct({ session: setLogs.sessionId, name: exercises.name })
+        .from(setLogs).innerJoin(exercises, eq(exercises.id, setLogs.exerciseId))
+        .innerJoin(workoutSessions, eq(setLogs.sessionId, workoutSessions.id))
+        .where(isNotNull(workoutSessions.completedAt));
+      for (const { session, name } of movements) {
+        const list = names.get(session) ?? [];
+        list.push(name);
+        names.set(session, list);
+      }
+
       // Build history items without additional queries
       const historyItems: WorkoutHistoryItem[] = sessions
         .filter(session => session.completedAt !== null)
@@ -63,6 +74,8 @@ export function useWorkoutHistory() {
           const stats = statsMap.get(session.id);
           return {
             id: session.id,
+            templateId: session.templateId,
+            exerciseNames: names.get(session.id),
             templateName: session.templateName,
             completedAt: session.completedAt!,
             durationSeconds: session.durationSeconds || 0,

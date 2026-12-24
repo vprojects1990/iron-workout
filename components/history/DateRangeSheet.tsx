@@ -1,3 +1,5 @@
+import type { WorkoutHistoryItem } from '@/types';
+import type { WeightUnit } from '@/hooks/useSettings';
 import { HistoryCalendar } from './HistoryCalendar';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, ScrollView, Pressable, StyleSheet, View } from 'react-native';
@@ -11,6 +13,8 @@ import { RANGE_PRESETS, startOfDay, endOfDay, type DateRange, type RangePreset }
 import { haptics } from '@/utils/haptics';
 
 type Props = {
+  sessions?: WorkoutHistoryItem[];
+  unit?: WeightUnit;
   dates?: Date[];
   visible: boolean;
   /** null is All time. */
@@ -22,7 +26,7 @@ type Props = {
 };
 
 /** Pick a preset (applies at once) or a custom From/To range (applies with Done). */
-export function DateRangeSheet({ dates, visible, range, earliest, onClose, onApply }: Props) {
+export function DateRangeSheet({ sessions, unit, dates, visible, range, earliest, onClose, onApply }: Props) {
   const colors = useColors();
   // Picker limits as whole days, rebuilt only when the sheet opens or the data changes
   const dayKey = visible ? new Date().toDateString() : '';
@@ -98,7 +102,7 @@ export function DateRangeSheet({ dates, visible, range, earliest, onClose, onApp
         />
         <ScrollView contentContainerStyle={styles.content}>
           {visible && dates && (
-            <HistoryCalendar dates={dates}
+            <HistoryCalendar sessions={sessions} unit={unit} dates={dates}
               selected={range?.kind === 'custom' && range.from.toDateString() === range.to.toDateString() ? range.from : undefined}
               onPick={date => onApply({ kind: 'custom', from: date, to: date })} />
           )}

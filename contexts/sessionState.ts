@@ -20,7 +20,7 @@ type CardState = {
   name: string;
   equipment: string;
   settings: ExerciseSettings;
-  sets: { setNumber: number; loggedId: string | null; isWarmup: boolean; rir: number | null }[];
+  sets: { target?: { weight: number; reps: number }; setNumber: number; loggedId: string | null; isWarmup: boolean; rir: number | null }[];
 };
 
 export type RestState = { endsAtMs: number; startedAtMs: number | null; info: RestActivityInfo | null };
@@ -37,6 +37,8 @@ export function snapshotSession(exercises: readonly WorkoutExercise[], rest: Res
       settings: { restSecondsOverride: ex.settings.restSecondsOverride, weightUnitOverride: ex.settings.weightUnitOverride },
       sets: ex.sets.map(s => ({
         setNumber: s.setNumber,
+        ...(!s.completed && s.weight !== null && s.reps !== null
+          ? { target: { weight: s.weight, reps: s.reps } } : {}),
         loggedId: s.completed ? s.id : null,
         isWarmup: s.isWarmup ?? false,
         rir: s.rir ?? null,
@@ -94,6 +96,8 @@ export function parseSessionState(raw: string | null | undefined): SessionState 
       .filter(s => isInt(s.setNumber) && s.setNumber > 0)
       .map(s => ({
         setNumber: s.setNumber as number,
+        ...(isObj(s.target) && isNum(s.target.weight) && s.target.weight >= 0 && isInt(s.target.reps) && s.target.reps > 0
+          ? { target: { weight: s.target.weight, reps: s.target.reps } } : {}),
         loggedId: isStr(s.loggedId) ? s.loggedId : null,
         isWarmup: s.isWarmup === true,
         rir: isInt(s.rir) && s.rir >= 0 && s.rir <= 10 ? s.rir : null,
@@ -176,7 +180,7 @@ export function restoreFromState(
         // set_logs' number is the record; the check below catches a shape that disagrees
         return loggedRow(row, row.setNumber);
       }
-      return openRow(card.id, s.setNumber, s.isWarmup, s.rir);
+      return { ...openRow(card.id, s.setNumber, s.isWarmup, s.rir), ...s.target };
     }),
   }));
 

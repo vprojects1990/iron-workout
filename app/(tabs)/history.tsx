@@ -1,5 +1,6 @@
+import { durations, matchesHistory, type Duration } from '@/utils/historyTools';
 import { stripDayPrefix } from '@/utils/nextWorkout';
-import { StyleSheet, Pressable, ActivityIndicator, Alert, ScrollView, View as RNView } from 'react-native';
+import { StyleSheet, TextInput, Pressable, ActivityIndicator, Alert, ScrollView, View as RNView } from 'react-native';
 import { PRTag } from '@/components/ui/PRTag';
 import { FlashList } from '@shopify/flash-list';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -142,23 +143,33 @@ export function SessionCard({
             })
           )}
           {!loading && details.length > 0 ? (
-            <RNView style={[styles.divider, styles.editRow, { borderTopColor: colors.separator }]} testID="history-edit-row">
-              <Pressable
-                onPress={() => router.push({ pathname: '/workout/edit-session', params: { sessionId: item.id } })}
-                style={({ pressed }) => [styles.editButton, pressed && { backgroundColor: colors.fillPrimary }]}
-                accessibilityRole="button"
-                accessibilityLabel={`Edit sets for ${item.templateName}, ${formatSessionDate(item.completedAt)}`}
-              >
-                <Ionicons name="create-outline" size={18} color={colors.tint} />
-                <Text style={[styles.editText, { color: colors.tint }]}>Edit Sets</Text>
-              </Pressable>
-              {onDelete && (
-                <Pressable accessibilityRole="button" accessibilityLabel="Delete workout" onPress={onDelete}
-                  style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
-                  <Ionicons name="trash-outline" size={20} color={colors.textSecondary} />
+            <>
+              <RNView style={[styles.divider, styles.editRow, { borderTopColor: colors.separator }]}>
+                {(['Compare', 'Repeat Workout'] as const).map(label => (
+                  <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} style={styles.editButton}
+                    onPress={() => router.push({ pathname: '/history-action', params: { id: item.id, mode: label === 'Compare' ? 'compare' : 'repeat' } })}>
+                    <Text style={[Typography.subhead, { color: colors.tint, fontWeight: '600' }]}>{label}</Text>
+                  </Pressable>
+                ))}
+              </RNView>
+              <RNView style={[styles.divider, styles.editRow, { borderTopColor: colors.separator }]} testID="history-edit-row">
+                <Pressable
+                  onPress={() => router.push({ pathname: '/workout/edit-session', params: { sessionId: item.id } })}
+                  style={({ pressed }) => [styles.editButton, pressed && { backgroundColor: colors.fillPrimary }]}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Edit sets for ${item.templateName}, ${formatSessionDate(item.completedAt)}`}
+                >
+                  <Ionicons name="create-outline" size={18} color={colors.tint} />
+                  <Text style={[styles.editText, { color: colors.tint }]}>Edit Sets</Text>
                 </Pressable>
-              )}
-            </RNView>
+                {onDelete && (
+                  <Pressable accessibilityRole="button" accessibilityLabel="Delete workout" onPress={onDelete}
+                    style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name="trash-outline" size={20} color={colors.textSecondary} />
+                  </Pressable>
+                )}
+              </RNView>
+            </>
           ) : null}
         </RNView>
       )}
@@ -199,8 +210,14 @@ export default function HistoryScreen() {
   const [dayKey, setDayKey] = useState(() => new Date().setHours(0, 0, 0, 0));
   const refreshDay = useCallback(() => setDayKey(new Date().setHours(0, 0, 0, 0)), []);
   useAppState(refreshDay);
-  const matching = useMemo(() => activeFilter === null ? history :
-    history.filter(h => workoutKey(h.templateName) === activeFilter), [history, activeFilter]);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [records, setRecords] = useState(false);
+  const [duration, setDuration] = useState<Duration>('Any');
+  const advanced = [query.trim(), records && 'PRs', duration !== 'Any' && duration].filter(Boolean).join(' · ');
+  const matching = useMemo(() => history.filter(h =>
+    (!activeFilter || workoutKey(h.templateName) === activeFilter) && matchesHistory(h, query, records, duration)
+  ), [history, activeFilter, query, records, duration]);
   const dates = useMemo(() => matching.map(h => h.completedAt), [matching]);
   const shown = useMemo(() => {
     if (!range) return matching;
@@ -314,6 +331,12 @@ export default function HistoryScreen() {
           <>
             <RNView style={styles.titleRow}>
               <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">History</Text>
+              {history.length > 0 && (
+                <Pressable accessibilityRole="button" accessibilityLabel="Filters" accessibilityState={{ expanded: filtersOpen }}
+                  style={[styles.rangeButton, { marginLeft: 'auto' }]} onPress={() => setFiltersOpen(!filtersOpen)}>
+                  <Ionicons name="options-outline" size={24} color={colors.tint} />
+                </Pressable>
+              )}
               {history.length > 0 ? (
                 <Pressable
                   onPress={() => setShowRangeSheet(true)}
@@ -327,6 +350,30 @@ export default function HistoryScreen() {
                 </Pressable>
               ) : null}
             </RNView>
+            {filtersOpen && (
+              <RNView style={{ gap: Spacing.sm, marginBottom: Spacing.md }}>
+                <TextInput accessibilityLabel="Search exercises" placeholder="Search exercises" placeholderTextColor={colors.textSecondary}
+                  value={query} onChangeText={setQuery} clearButtonMode="while-editing" returnKeyType="search"
+                  style={[Typography.body, { color: colors.text, padding: Spacing.md, backgroundColor: colors.card, borderRadius: Radius.medium }]} />
+                <Pressable accessibilityRole="switch" accessibilityState={{ checked: records }} accessibilityLabel="Personal records only"
+                  style={[styles.titleRow, { minHeight: 44 }]} onPress={() => setRecords(!records)}>
+                  <Text style={Typography.body}>Personal records only</Text>
+                  <Ionicons name={records ? 'checkmark-circle' : 'ellipse-outline'} color={records ? colors.successText : colors.textSecondary} size={24} />
+                </Pressable>
+                <Text style={Typography.footnote}>Duration</Text>
+                <RNView style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm }}>
+                  {durations.map(option => <Chip key={option} label={option} selected={duration === option} onPress={() => setDuration(option)} />)}
+                </RNView>
+              </RNView>
+            )}
+            {!!(advanced || activeFilter || range) && (
+              <RNView style={styles.titleRow}>
+                <Text numberOfLines={2} style={[Typography.footnote, { flex: 1 }]}>{advanced || 'Filters applied'}</Text>
+                <Pressable accessibilityRole="button" style={styles.editButton} onPress={() => {
+                  setQuery(''); setRecords(false); setDuration('Any'); setFilter(null); setRange(null);
+                }}><Text style={{ color: colors.tint }}>Clear all</Text></Pressable>
+              </RNView>
+            )}
             {history.length > 0 && (
               <RNView style={[styles.card, { backgroundColor: colors.card, borderColor: colors.separator, padding: Spacing.md, gap: Spacing.sm, marginBottom: Spacing.md }]}>
                 {summaries.map(row => (
@@ -430,12 +477,12 @@ export default function HistoryScreen() {
             <Text style={[styles.emptyTitle, { color: colors.text }]}>
               {range && history.length > 0
                 ? `No ${activeLabel ? `${activeLabel} ` : ''}workouts in ${rangePhrase(range, new Date())}`
-                : activeLabel ? `No ${activeLabel} workouts yet` : 'No workouts yet'}
+                : advanced ? 'No matching workouts' : activeLabel ? `No ${activeLabel} workouts yet` : 'No workouts yet'}
             </Text>
             <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
               {range && history.length > 0
                 ? 'Try a wider range, or tap the calendar to change it.'
-                : activeLabel ? 'Finish this workout and it shows up here.' : 'Finished workouts show up here, a week at a time, newest week first.'}
+                : advanced ? 'Try another exercise or clear filters.' : activeLabel ? 'Finish this workout and it shows up here.' : 'Finished workouts show up here, a week at a time, newest week first.'}
             </Text>
             {/* Only when there's truly nothing yet: a narrowed view has its own way out */}
             {!activeLabel && !(range && history.length > 0) && (
@@ -450,6 +497,7 @@ export default function HistoryScreen() {
         }
       />
       <DateRangeSheet
+        sessions={matching} unit={unit}
         dates={dates}
         visible={showRangeSheet}
         range={range}
@@ -504,7 +552,7 @@ const styles = StyleSheet.create({
   detailsLoading: { marginVertical: Spacing.md },
   exercise: { paddingVertical: Spacing.md },
   divider: { borderTopWidth: StyleSheet.hairlineWidth },
-  editRow: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: Spacing.xs },
+  editRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', paddingTop: Spacing.xs },
   exerciseHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: Spacing.sm },
   exerciseName: { ...TextStyles.exerciseName, flex: 1 },
   exerciseMeta: { ...Typography.footnote, flexShrink: 0 },

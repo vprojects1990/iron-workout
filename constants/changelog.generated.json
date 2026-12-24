@@ -1,5 +1,28 @@
 [
   {
+    "version": "1.40.1",
+    "date": "2026-12-24",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Repeat a past workout with editable weights and reps, or compare it with the previous matching session.",
+            "sub": []
+          },
+          {
+            "text": "Search History by exercise and combine duration, personal record, split and date filters.",
+            "sub": []
+          },
+          {
+            "text": "See exercise progression and monthly calendar totals, training days and personal records.",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.40.0",
     "date": "2026-12-24",
     "groups": [
