@@ -88,3 +88,8 @@ export function chartWindow<T extends { s: { completedAt: Date } }>(
   const inWindow = items.filter(i => i.s.completedAt >= since);
   return { inWindow, hasOlder: inWindow.length < items.length };
 }
+
+/** Working sets only, in kg before display conversion. */
+export function sessionVolume(session: Pick<HistorySession, 'sets'>): number {
+  return session.sets.reduce((sum, set) => sum + set.weight * set.reps, 0);
+}

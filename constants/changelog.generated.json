@@ -1,5 +1,33 @@
 [
   {
+    "version": "1.40.0",
+    "date": "2026-12-24",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "History shows weekly and monthly workout totals. Tap a marked calendar day to view its sessions.",
+            "sub": []
+          },
+          {
+            "text": "Tap an exercise in a session to chart strength or training volume and see your best session volume.",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "Session details align weights, reps and effort, identify warm-ups and personal records, and put edit and delete actions together.",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.39.1",
     "date": "2026-12-20",
     "groups": [

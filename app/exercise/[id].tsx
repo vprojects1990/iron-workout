@@ -1,3 +1,4 @@
+import { stripDayPrefix } from '@/utils/nextWorkout';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, ScrollView, View as RNView, AccessibilityInfo } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -9,23 +10,23 @@ import { Button } from '@/components/ui/Button';
 import { LineChart, type SelectSource } from '@/components/charts/LineChart';
 import { useExerciseHistory } from '@/hooks/useExerciseHistory';
 import { useSettings, convertWeight, type WeightUnit } from '@/hooks/useSettings';
-import { formatSets, chartWindow } from '@/utils/exerciseHistory';
+import { formatSets, chartWindow, sessionVolume } from '@/utils/exerciseHistory';
 import { roundHalf, E1RM_MAX_REPS } from '@/utils/records';
 import { haptics } from '@/utils/haptics';
 import { Typography, TextStyles, FontFamilies } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
 
-type Metric = 'e1rm' | 'heaviest';
+type Metric = 'e1rm' | 'heaviest' | 'volume';
 
 /** The chart shows this many months back; the session list keeps everything. */
 const CHART_MONTHS = 12;
-const fmt = (n: number) => (Number.isInteger(n) ? `${n}` : n.toFixed(1));
+const fmt = (n: number) => (Number.isInteger(n) ? n.toLocaleString() : n.toFixed(1));
 const shortDate = (d: Date) => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 const longDate = (d: Date) => d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
-/** One exercise's progress: chart (estimated 1RM or heaviest set), bests, and every session. */
+/** One exercise's progress: chart (estimated 1RM, heaviest set or volume), bests, and every session. */
 export default function ExerciseHistoryScreen() {
-  const params = useLocalSearchParams<{ id: string | string[] }>();
+  const params = useLocalSearchParams<{ id: string | string[]; source?: string }>();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
   const colors = useColors();
   const { settings } = useSettings();
@@ -42,7 +43,7 @@ export default function ExerciseHistoryScreen() {
   const charted = useMemo(
     () =>
       sessions
-        .map(s => ({ s, value: metric === 'e1rm' ? s.bestE1rm : s.heaviest > 0 ? s.heaviest : null }))
+        .map(s => ({ s, value: metric === 'volume' ? sessionVolume(s) || null : metric === 'e1rm' ? s.bestE1rm : s.heaviest > 0 ? s.heaviest : null }))
         .filter((p): p is { s: (typeof sessions)[number]; value: number } => p.value != null),
     [sessions, metric]
   );
@@ -51,13 +52,13 @@ export default function ExerciseHistoryScreen() {
     return {
       hasOlder: older,
       points: inWindow.map(({ s, value }) => ({
-        value: roundHalf(convertWeight(value, unit)),
+        value: metric === 'volume' ? Math.round(convertWeight(value, unit)) : roundHalf(convertWeight(value, unit)),
         label: shortDate(s.completedAt),
-        highlight: s.isPR,
+        highlight: metric !== 'volume' && s.isPR,
         session: s,
       })),
     };
-  }, [charted, unit]);
+  }, [charted, unit, metric]);
 
   // The session the readout shows: picked on the chart, else the latest. Kept by session id, so
   // reloading the same data keeps the pick; changing metric starts over.
@@ -93,6 +94,8 @@ export default function ExerciseHistoryScreen() {
   const shownSets = shown ? formatSets(shown.session.sets, toDisplay) : '';
   const shownDescription = shown ? describe(shown) : undefined;
 
+  const bestVolume = useMemo(() => sessions.reduce((m, s) => Math.max(m, sessionVolume(s)), 0), [sessions]);
+  const volumeText = (kg: number) => Math.round(toDisplay(kg)).toLocaleString() + ' ' + unit;
   const bestE1rm = useMemo(() => sessions.reduce((m, s) => Math.max(m, s.bestE1rm ?? 0), 0), [sessions]);
   const heaviest = useMemo(() => sessions.reduce((m, s) => Math.max(m, s.heaviest), 0), [sessions]);
   // Stats and the session list don't depend on the chart selection: built once per data change,
@@ -104,6 +107,7 @@ export default function ExerciseHistoryScreen() {
           {[
             { label: 'Best estimated 1RM', value: bestE1rm > 0 ? `${fmt(roundHalf(toDisplay(bestE1rm)))} ${unit}` : 'None' },
             { label: 'Heaviest set', value: heaviest > 0 ? `${fmt(toDisplay(heaviest))} ${unit}` : 'None' },
+            { label: 'Best session volume', value: bestVolume ? volumeText(bestVolume) : 'None' },
             { label: 'Sessions', value: `${sessions.length}` },
           ].map((row, i) => (
             <RNView key={row.label}>
@@ -130,6 +134,9 @@ export default function ExerciseHistoryScreen() {
                 </RNView>
                 <Text style={[styles.sessionMeta, { color: colors.textSecondary }]}>{s.templateName}</Text>
                 <Text style={[styles.sets, { color: colors.text }]}>{formatSets(s.sets, toDisplay)}</Text>
+                {sessionVolume(s) > 0 && <Text style={[Typography.footnote, { color: colors.textSecondary }]}>
+                  Volume · {volumeText(sessionVolume(s))}
+                </Text>}
               </RNView>
             </RNView>
           ))}
@@ -138,10 +145,10 @@ export default function ExerciseHistoryScreen() {
     ),
     // toDisplay depends only on unit
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sessions, unit, colors, bestE1rm, heaviest]
+    [sessions, unit, colors, bestE1rm, heaviest, bestVolume]
   );
 
-  const metricName = metric === 'e1rm' ? 'Estimated 1RM' : 'Heaviest set';
+  const metricName = metric === 'volume' ? 'Session volume' : metric === 'e1rm' ? 'Estimated 1RM' : 'Heaviest set';
   const summary =
     points.length > 1
       ? `${metricName}, past ${CHART_MONTHS} months, ${fmt(points[0].value)} to ${fmt(points[points.length - 1].value)} ${unit} over ${points.length} sessions, best in that time ${fmt(
@@ -154,7 +161,7 @@ export default function ExerciseHistoryScreen() {
       <Stack.Screen
         options={{
           title: exercise?.name ?? 'Exercise',
-          headerBackTitle: 'Insights',
+          headerBackTitle: params.source === 'history' ? 'History' : 'Insights',
           headerTintColor: colors.tint,
           headerTitleStyle: { fontFamily: FontFamilies.body.semibold, color: colors.text },
           headerStyle: { backgroundColor: colors.groupedBackground },
@@ -191,8 +198,9 @@ export default function ExerciseHistoryScreen() {
           <>
             <SegmentedControl<Metric>
               options={[
-                { label: 'Estimated 1RM', value: 'e1rm' },
+                { label: 'Est. 1RM', value: 'e1rm' },
                 { label: 'Heaviest', value: 'heaviest' },
+                { label: 'Volume', value: 'volume' },
               ]}
               selectedValue={metric}
               onValueChange={m => {
@@ -211,7 +219,7 @@ export default function ExerciseHistoryScreen() {
                     {shown.highlight ? <PRTag /> : null}
                   </RNView>
                   <Text style={[styles.readoutMeta, { color: colors.textSecondary }]} numberOfLines={1}>
-                    {longDate(shown.session.completedAt)} · {shown.session.templateName}
+                    {longDate(shown.session.completedAt)} · {stripDayPrefix(shown.session.templateName)}
                   </Text>
                   <Text style={[styles.readoutMeta, { color: colors.text }]} numberOfLines={2}>
                     {shownSets}
@@ -257,6 +265,11 @@ export default function ExerciseHistoryScreen() {
               ) : null}
             </RNView>
 
+            {metric === 'volume' && (
+              <Text style={[styles.metricNote, { color: colors.textSecondary }]}>
+                Session volume adds up weight × reps across working sets for this exercise. Warm-ups are excluded.
+              </Text>
+            )}
             {metric === 'e1rm' ? (
               // Says what the number is, without a tap: the term is jargon to most lifters
               <Text style={[styles.metricNote, { color: colors.textSecondary }]}>

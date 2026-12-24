@@ -75,9 +75,14 @@ describe('History SessionCard, expanded', () => {
 describe('History SessionCard, refined', () => {
   it('lists sets one per line, numbered, and marks only the set that set the PR', () => {
     const utils = renderCard();
-    expect(utils.getByText('150 × 7')).toBeTruthy();
-    expect(utils.getByText('160 × 7')).toBeTruthy();
+    expect(utils.getByText('150')).toBeTruthy();
+    expect(utils.getByText('160')).toBeTruthy();
     expect(utils.getAllByTestId('history-pr-set')).toHaveLength(1);
+  });
+
+  it('opens the tapped exercise history', () => {
+    fireEvent.press(renderCard().getAllByTestId('history-exercise')[1]);
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/exercise/[id]', params: { id: 'thrust', source: 'history' } });
   });
 
   it('shows the equipment beside the exercise name', () => {

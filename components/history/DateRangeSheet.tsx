@@ -1,5 +1,6 @@
+import { HistoryCalendar } from './HistoryCalendar';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, ScrollView, Pressable, StyleSheet, View } from 'react-native';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
 import { Text, useColors } from '@/components/Themed';
@@ -10,6 +11,7 @@ import { RANGE_PRESETS, startOfDay, endOfDay, type DateRange, type RangePreset }
 import { haptics } from '@/utils/haptics';
 
 type Props = {
+  dates?: Date[];
   visible: boolean;
   /** null is All time. */
   range: DateRange | null;
@@ -20,7 +22,7 @@ type Props = {
 };
 
 /** Pick a preset (applies at once) or a custom From/To range (applies with Done). */
-export function DateRangeSheet({ visible, range, earliest, onClose, onApply }: Props) {
+export function DateRangeSheet({ dates, visible, range, earliest, onClose, onApply }: Props) {
   const colors = useColors();
   // Picker limits as whole days, rebuilt only when the sheet opens or the data changes
   const dayKey = visible ? new Date().toDateString() : '';
@@ -94,7 +96,12 @@ export function DateRangeSheet({ visible, range, earliest, onClose, onApply }: P
           left={{ label: 'Cancel', onPress: onClose }}
           right={custom ? { label: 'Done', onPress: () => onApply({ kind: 'custom', from, to }) } : undefined}
         />
-        <View style={styles.content}>
+        <ScrollView contentContainerStyle={styles.content}>
+          {visible && dates && (
+            <HistoryCalendar dates={dates}
+              selected={range?.kind === 'custom' && range.from.toDateString() === range.to.toDateString() ? range.from : undefined}
+              onPick={date => onApply({ kind: 'custom', from: date, to: date })} />
+          )}
           <View
             style={[styles.group, { backgroundColor: colors.card, borderColor: colors.separator }]}
             accessibilityRole="radiogroup"
@@ -137,7 +144,7 @@ export function DateRangeSheet({ visible, range, earliest, onClose, onApply }: P
               </View>
             </View>
           ) : null}
-        </View>
+        </ScrollView>
       </View>
     </Modal>
   );

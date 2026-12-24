@@ -166,7 +166,7 @@ export function LineChart({
       <View style={styles.row}>
         <View style={[styles.yAxis, { height }]} importantForAccessibility="no-hide-descendants">
           {[max, mid, min].map(v => (
-            <Text key={v} style={[styles.axisText, { color: colors.textSecondary }]}>
+            <Text key={v} numberOfLines={1} adjustsFontSizeToFit style={[styles.axisText, { color: colors.textSecondary }]}>
               {formatValue(v)}
             </Text>
           ))}
@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   yAxis: {
-    width: 44,
+    width: 60,
     justifyContent: 'space-between',
     paddingVertical: PAD_Y - 7,
     paddingRight: Spacing.sm,

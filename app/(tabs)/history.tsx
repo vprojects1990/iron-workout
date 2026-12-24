@@ -1,3 +1,4 @@
+import { stripDayPrefix } from '@/utils/nextWorkout';
 import { StyleSheet, Pressable, ActivityIndicator, Alert, ScrollView, View as RNView } from 'react-native';
 import { PRTag } from '@/components/ui/PRTag';
 import { FlashList } from '@shopify/flash-list';
@@ -18,7 +19,7 @@ import { Typography, TextStyles } from '@/constants/Typography';
 import { Spacing, Radius, Layout } from '@/constants/Spacing';
 import { haptics } from '@/utils/haptics';
 import { EQUIPMENT_LABELS } from '@/constants/Labels';
-import { formatDuration } from '@/utils/dates';
+import { getStartOfWeek, formatDuration } from '@/utils/dates';
 import { groupSessionsByWeek, formatSessionDate } from '@/components/history/groupSessionsByWeek';
 import { logError } from '@/utils/errorLog';
 import { setLabels } from '@/utils/previousSets';
@@ -36,12 +37,14 @@ export function SessionCard({
   item,
   unit,
   expanded,
+  onDelete,
   onToggle,
   refreshKey,
 }: {
   item: WorkoutHistoryItem;
   unit: WeightUnit;
   expanded: boolean;
+  onDelete?: () => void;
   onToggle: () => void;
   /** Changes each time History regains focus, so sets edited elsewhere show up. */
   refreshKey: number;
@@ -60,15 +63,18 @@ export function SessionCard({
         }}
         accessibilityRole="button"
         accessibilityState={{ expanded }}
-        accessibilityLabel={`${item.templateName}${item.prCount > 0 ? `, ${item.prCount} ${item.prCount === 1 ? 'personal record' : 'personal records'}` : ''}, ${formatSessionDate(item.completedAt)}, ${item.durationSeconds > 0 ? `${formatDuration(item.durationSeconds)}, ` : ''}${item.exerciseCount} exercises, ${item.totalSets} sets`}
+        accessibilityLabel={`${item.templateName}${item.prCount > 0 ? `, ${item.prCount} ${item.prCount === 1 ? 'personal record' : 'personal records'}` : ''}, ${formatSessionDate(item.completedAt)}, ${item.durationSeconds > 0 ? `${formatDuration(item.durationSeconds)}, ` : ''}${item.exerciseCount} exercises, ${item.totalSets} sets, ${Math.round(convertWeight(item.totalVolume ?? 0, unit))} ${unit}`}
       >
         <RNView style={styles.cardTitleBlock}>
+          <Text style={[styles.cardMeta, { color: colors.textSecondary }]}>
+            {formatSessionDate(item.completedAt)}{item.durationSeconds > 0 ? ' · ' + formatDuration(item.durationSeconds) : ''}
+          </Text>
           <RNView style={styles.cardTitleRow}>
-            <Text style={[styles.cardTitle, { color: colors.text }]} numberOfLines={1}>{item.templateName}</Text>
+            <Text style={[styles.cardTitle, { color: colors.text }]} numberOfLines={2}>{stripDayPrefix(item.templateName)}</Text>
             {item.prCount > 0 && <PRTag count={item.prCount} />}
           </RNView>
           <Text style={[styles.cardMeta, { color: colors.textSecondary }]}>
-            {formatSessionDate(item.completedAt)} · {item.durationSeconds > 0 ? `${formatDuration(item.durationSeconds)} · ` : ''}{item.exerciseCount} exercises · {item.totalSets} sets
+            {item.exerciseCount} exercises · {item.totalSets} sets · {Math.round(convertWeight(item.totalVolume ?? 0, unit)).toLocaleString()} {unit}
           </Text>
         </RNView>
         <IconSwap name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textTertiary} />
@@ -92,7 +98,10 @@ export function SessionCard({
                 .join('. ');
               return (
                 // Inset hairline between exercises (grouped-list style); the first sits under the header's line
-                <RNView
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityHint="Open exercise history"
+                  onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: exercise.exerciseId, source: 'history' } })}
                   key={exercise.exerciseId}
                   style={[styles.exercise, index > 0 && [styles.divider, { borderTopColor: colors.separator }]]}
                   accessible
@@ -100,40 +109,35 @@ export function SessionCard({
                   testID="history-exercise"
                 >
                   <RNView style={styles.exerciseHeader}>
-                    <Text style={[styles.exerciseName, { color: colors.text }]} numberOfLines={1}>{exercise.name}</Text>
+                    <Text style={[styles.exerciseName, { color: colors.text }]} numberOfLines={2}>{exercise.name}</Text>
                     <Text style={[styles.exerciseMeta, { color: colors.textTertiary }]} numberOfLines={1}>{equipment}</Text>
+                    <Ionicons name="chevron-forward" size={14} color={colors.textSecondary} />
                   </RNView>
-                  {/* One set per line, numbered; the set that set a PR is Effort Coral and labelled (the Signal Rule) */}
                   <RNView style={styles.setList}>
-                    {exercise.sets.map((s, i) => {
-                      const color = s.isPR ? colors.accentText : s.isWarmup ? colors.textSecondary : colors.text;
-                      const effort = s.isWarmup ? null : effortLabel(s.rir);
+                    <RNView style={styles.setRow}>
+                      {['Set', 'Weight (' + unit + ')', 'Reps', 'Effort'].map((title, i) => (
+                        <Text key={title} maxFontSizeMultiplier={Layout.maxLabelFontScale}
+                          style={[Typography.footnote, { flex: i === 1 ? 1.5 : 1, color: colors.textSecondary }]}>{title}</Text>
+                      ))}
+                    </RNView>
+                    {exercise.sets.map((set, i) => {
+                      const color = set.isPR ? colors.successText : set.isWarmup ? colors.textSecondary : colors.text;
+                      const cells = [set.isWarmup ? 'Warm-up' : labels[i], shownWeight(set.weight, unit), set.reps,
+                        set.isWarmup ? '—' : effortLabel(set.rir) || '—'];
                       return (
-                        <RNView key={i} style={styles.setRow} testID={s.isPR ? 'history-pr-set' : undefined}>
-                          <Text
-                            maxFontSizeMultiplier={Layout.maxNumericFontScale}
-                            numberOfLines={1}
-                            style={[styles.setNumber, { color: s.isPR ? colors.accentText : colors.textTertiary }]}
-                          >
-                            {labels[i]}
-                          </Text>
-                          <Text maxFontSizeMultiplier={Layout.maxNumericFontScale} style={[styles.sets, { color }]}>
-                            {shownWeight(s.weight, unit)} × {s.reps}
-                            {effort ? <Text style={{ color: colors.textSecondary }}>{`  ${effort}`}</Text> : null}
-                          </Text>
-                          {s.isPR && (
-                            <Text
-                              maxFontSizeMultiplier={Layout.maxLabelFontScale}
-                              style={[styles.setPR, { color: colors.accentText }]}
-                            >
-                              PR
+                        <RNView key={i} style={styles.setRow} testID={set.isPR ? 'history-pr-set' : undefined}>
+                          {cells.map((value, column) => (
+                            <Text key={column} maxFontSizeMultiplier={Layout.maxNumericFontScale}
+                              style={[styles.sets, (column === 0 || column === 3) && Typography.footnote,
+                                { color, flex: column === 1 ? 1.5 : 1 }]}>
+                              {value}{column === 0 && set.isPR ? ' PR' : ''}
                             </Text>
-                          )}
+                          ))}
                         </RNView>
                       );
                     })}
                   </RNView>
-                </RNView>
+                </Pressable>
               );
             })
           )}
@@ -148,6 +152,12 @@ export function SessionCard({
                 <Ionicons name="create-outline" size={18} color={colors.tint} />
                 <Text style={[styles.editText, { color: colors.tint }]}>Edit Sets</Text>
               </Pressable>
+              {onDelete && (
+                <Pressable accessibilityRole="button" accessibilityLabel="Delete workout" onPress={onDelete}
+                  style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name="trash-outline" size={20} color={colors.textSecondary} />
+                </Pressable>
+              )}
             </RNView>
           ) : null}
         </RNView>
@@ -186,20 +196,27 @@ export default function HistoryScreen() {
     [history]
   );
   // Presets follow the calendar: recompute when the day changes (on focus or when the app returns)
-  const [dayKey, setDayKey] = useState(() => new Date().toDateString());
-  const refreshDay = useCallback(() => setDayKey(new Date().toDateString()), []);
+  const [dayKey, setDayKey] = useState(() => new Date().setHours(0, 0, 0, 0));
+  const refreshDay = useCallback(() => setDayKey(new Date().setHours(0, 0, 0, 0)), []);
   useAppState(refreshDay);
+  const matching = useMemo(() => activeFilter === null ? history :
+    history.filter(h => workoutKey(h.templateName) === activeFilter), [history, activeFilter]);
+  const dates = useMemo(() => matching.map(h => h.completedAt), [matching]);
   const shown = useMemo(() => {
-    const bounds = range ? rangeBounds(range, new Date()) : null;
-    return history.filter(
-      h =>
-        (activeFilter === null || workoutKey(h.templateName) === activeFilter) &&
-        (bounds === null || inRange(h.completedAt, bounds))
-    );
-    // dayKey: a new day moves preset bounds
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [history, activeFilter, range, dayKey]
-  );
+    if (!range) return matching;
+    const bounds = rangeBounds(range, new Date(dayKey));
+    return matching.filter(h => inRange(h.completedAt, bounds));
+  }, [matching, range, dayKey]);
+  const summaries = useMemo(() => {
+    const now = new Date(dayKey);
+    const periods = range ? [['Selected', shown] as const] :
+      [ ['This week', getStartOfWeek(now)], ['This month', new Date(now.getFullYear(), now.getMonth(), 1)] ] as const;
+    return periods.map(([label, source]) => {
+      const rows = source instanceof Date ? matching.filter(h => h.completedAt >= source) : source;
+      return { label, count: rows.length, sets: rows.reduce((n, h) => n + h.totalSets, 0),
+        volume: rows.reduce((n, h) => n + h.totalVolume, 0) };
+    });
+  }, [matching, shown, dayKey, range]);
   // The most recent session starts open; others open on tap (several can be open).
   // Explicit choices are stored per session, so they survive the newest session changing.
   const [overrides, setOverrides] = useState<Map<string, boolean>>(new Map());
@@ -310,6 +327,18 @@ export default function HistoryScreen() {
                 </Pressable>
               ) : null}
             </RNView>
+            {history.length > 0 && (
+              <RNView style={[styles.card, { backgroundColor: colors.card, borderColor: colors.separator, padding: Spacing.md, gap: Spacing.sm, marginBottom: Spacing.md }]}>
+                {summaries.map(row => (
+                  <RNView key={row.label} style={styles.exerciseHeader}>
+                    <Text style={[Typography.footnote, { fontWeight: '600' }]}>{row.label}</Text>
+                    <Text style={[Typography.footnote, { color: colors.textSecondary }]}>
+                      {row.count} {row.count === 1 ? 'workout' : 'workouts'} · {row.sets} sets · {Math.round(convertWeight(row.volume, unit)).toLocaleString()} {unit}
+                    </Text>
+                  </RNView>
+                ))}
+              </RNView>
+            )}
             {range ? (
               <RNView style={styles.rangeRow}>
                 <Pressable
@@ -385,6 +414,7 @@ export default function HistoryScreen() {
               deleteLabel={`Delete ${row.item.templateName}, ${formatSessionDate(row.item.completedAt)}`}
             >
               <SessionCard
+                onDelete={() => handleDelete(row.item)}
                 item={row.item}
                 unit={unit}
                 expanded={isExpanded(row.item.id)}
@@ -420,6 +450,7 @@ export default function HistoryScreen() {
         }
       />
       <DateRangeSheet
+        dates={dates}
         visible={showRangeSheet}
         range={range}
         earliest={earliest}
@@ -473,15 +504,13 @@ const styles = StyleSheet.create({
   detailsLoading: { marginVertical: Spacing.md },
   exercise: { paddingVertical: Spacing.md },
   divider: { borderTopWidth: StyleSheet.hairlineWidth },
-  editRow: { paddingTop: Spacing.xs },
+  editRow: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: Spacing.xs },
   exerciseHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: Spacing.sm },
-  exerciseName: { ...TextStyles.exerciseName, flexShrink: 1 },
+  exerciseName: { ...TextStyles.exerciseName, flex: 1 },
   exerciseMeta: { ...Typography.footnote, flexShrink: 0 },
   setList: { marginTop: Spacing.sm, gap: Spacing.xs },
   setRow: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.md },
-  setNumber: { ...Typography.footnote, minWidth: 24, fontVariant: ['tabular-nums'] },
   sets: { ...TextStyles.numericSmall, lineHeight: 22, flex: 1 },
-  setPR: { ...Typography.footnote, fontWeight: '600' },
   filterScroll: { marginHorizontal: -Spacing.lg, marginBottom: Spacing.xs },
   filters: { paddingHorizontal: Spacing.lg, gap: Spacing.sm },
   editButton: {

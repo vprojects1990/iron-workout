@@ -76,3 +76,18 @@ describe('DateRangeSheet', () => {
   });
 });
 
+
+it('marks multiple sessions on a local day and filters across a year boundary', () => {
+  const onApply = jest.fn();
+  const from = new Date(2026, 0, 1);
+  const day = new Date(2025, 11, 31);
+  const ui = render(
+    <DateRangeSheet visible dates={[day, new Date(2025, 11, 31, 23, 59)]}
+      range={{ kind: 'custom', from, to: from }} earliest={day} onClose={jest.fn()} onApply={onApply} />
+  );
+  fireEvent.press(ui.getByLabelText('Previous month'));
+  fireEvent.press(ui.getByLabelText('December 30, 2025, 0 workouts'));
+  expect(onApply).not.toHaveBeenCalled();
+  fireEvent.press(ui.getByLabelText('December 31, 2025, 2 workouts'));
+  expect(onApply).toHaveBeenCalledWith({ kind: 'custom', from: day, to: day });
+});

@@ -68,7 +68,7 @@ export function useWorkoutHistory() {
             durationSeconds: session.durationSeconds || 0,
             exerciseCount: stats?.exerciseCount ?? 0,
             totalSets: stats?.totalSets ?? 0,
-            totalVolume: Math.round(stats?.totalVolume ?? 0),
+            totalVolume: stats?.totalVolume ?? 0,
             prCount: prCounts.get(session.id) ?? 0,
           };
         });

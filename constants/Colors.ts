@@ -142,7 +142,7 @@ const Colors = {
     accentText: '#C0283F',
 
     // Semantic colors for workout app
-    prBadge: BrandColors.accent.light, // Personal record
+    prBadge: BrandColors.success.light, // Personal record
     streakActive: '#FF9500', // Active streak flame
     completedSet: BrandColors.success.light,
     pendingSet: '#E5E5EA',
@@ -245,7 +245,7 @@ const Colors = {
     accentText: BrandColors.accent.dark,
 
     // Semantic colors for workout app
-    prBadge: BrandColors.accent.dark,
+    prBadge: BrandColors.success.dark,
     streakActive: '#FFD60A',
     completedSet: BrandColors.success.dark,
     pendingSet: '#38383A',

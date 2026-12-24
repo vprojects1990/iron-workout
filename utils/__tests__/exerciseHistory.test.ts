@@ -1,3 +1,4 @@
+import { sessionVolume } from '../exerciseHistory';
 import { buildExerciseHistory, formatSets, type HistoryRow, chartWindow } from '../exerciseHistory';
 
 const day = (d: number) => new Date(Date.UTC(2026, 10, d, 18));
@@ -67,4 +68,9 @@ describe('chartWindow', () => {
     expect(chartWindow([item(2023, 0, 1), recentPR], now, 12).inWindow[0]?.s.isPR).toBe(true);
     expect(chartWindow([recentPR], now, 12).hasOlder).toBe(false);
   });
+});
+
+it('sums each working weight times reps before rounding', () => {
+  expect(sessionVolume({ sets: [{ weight: 12.5, reps: 7 }, { weight: 15, reps: 5 }] })).toBe(162.5);
+  expect(sessionVolume({ sets: [] })).toBe(0);
 });
