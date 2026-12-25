@@ -90,9 +90,12 @@ function wordMatches(word: string, hay: Hay): boolean {
  */
 export function matchesExercise(query: string, exercise: { name: string; equipment: string; primaryMuscle: string }): boolean {
   if (!query.trim()) return true;
-  const words = normalize(query).split(' ').filter(Boolean);
+  return matchWords(normalize(query).split(' ').filter(Boolean), haystack(exercise));
+}
+
+function matchWords(words: string[], hay: Hay) {
+  // Empty after normalization means punctuation only.
   if (words.length === 0) return false;
-  const hay = haystack(exercise);
   if (words.every(w => wordMatches(w, hay))) return true;
   // The whole query squashed, inside the squashed name ("t-bar" in "T-Bar Row")
   const whole = words.join('');
@@ -105,10 +108,25 @@ export function matchesExercise(query: string, exercise: { name: string; equipme
  * and hyphens are ignored ("pullup" starts "Pull-Up").
  */
 export function matchRank(query: string, name: string): number {
-  const q = squash(query);
-  const n = squash(name);
+  return rank(squash(query), squash(name));
+}
+
+function rank(q: string, n: string) {
   if (!q) return 2;
   if (n === q) return -1;
   if (n.startsWith(q)) return 0;
   return n.includes(q) ? 1 : 2;
+}
+
+/** Prepare the library once per load, then normalize just the query on each keystroke. */
+export function indexExercises<T extends Parameters<typeof haystack>[0]>(rows: readonly T[]) {
+  const index = rows.map(row => ({ row, hay: haystack(row) }));
+  return (query: string) => {
+    if (!query.trim()) return rows.slice();
+    const words = normalize(query).split(' ').filter(Boolean);
+    const key = words.join('');
+    return index.filter(entry => matchWords(words, entry.hay))
+      .sort((a, b) => rank(key, a.hay.name) - rank(key, b.hay.name))
+      .map(entry => entry.row);
+  };
 }

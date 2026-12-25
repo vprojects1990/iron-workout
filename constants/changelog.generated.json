@@ -1,5 +1,37 @@
 [
   {
+    "version": "1.42.0",
+    "date": "2026-12-25",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Star favourite exercises, browse recent lifts and combine equipment and muscle filters with search.",
+            "sub": []
+          },
+          {
+            "text": "See the top working set from the last session in the exercise picker.",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "Index exercise names and aliases for faster search. Carry selected filters into custom exercise creation.",
+            "sub": []
+          },
+          {
+            "text": "Replace exercises consistently in new splits, workout templates and active sessions.",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.41.0",
     "date": "2026-12-25",
     "groups": [

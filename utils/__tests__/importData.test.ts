@@ -209,3 +209,8 @@ describe('restoreBackup', () => {
     expect(log).not.toContain('commit');
   });
 });
+
+it('restores a favourite with no rest or weight overrides', () => {
+  const result = parseBackup(backup({ exercisePreferences: [{ exerciseId: 'bench-press-barbell', favourite: true }] }), known);
+  expect(result.exercisePreferences).toEqual([{ exerciseId: 'bench-press-barbell', favourite: true, restSeconds: null, weightUnit: null }]);
+});

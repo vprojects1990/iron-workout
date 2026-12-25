@@ -52,6 +52,7 @@ export default function CreateSplitScreen() {
   // Step 3: Exercises per day
   const [dayExercises, setDayExercises] = useState<Map<string, Exercise[]>>(new Map());
   const [selectedDayId, setSelectedDayId] = useState<string | null>(null);
+  const [replacing, setReplacing] = useState<Exercise | null>(null);
   const [showExercisePicker, setShowExercisePicker] = useState(false);
 
   const [saving, setSaving] = useState(false);
@@ -140,7 +141,11 @@ export default function CreateSplitScreen() {
     };
 
     const currentExercises = dayExercises.get(selectedDayId) || [];
-    setDayExercises(new Map(dayExercises).set(selectedDayId, [...currentExercises, newExercise]));
+    const next = replacing ? currentExercises.map(row => row.id === replacing.id
+      ? { ...row, exerciseId: exercise.id, name: exercise.name, equipment: exercise.equipment }
+      : row) : [...currentExercises, newExercise];
+    setDayExercises(new Map(dayExercises).set(selectedDayId, next));
+    setReplacing(null);
     setShowExercisePicker(false);
   };
 
@@ -354,7 +359,11 @@ export default function CreateSplitScreen() {
                       <Text style={[styles.exerciseEquipment, { color: colors.textTertiary }]}>
                         {EQUIPMENT_LABELS[exercise.equipment]}
                       </Text>
-                      <Text style={[hasTargets(exercise) ? styles.targets : styles.targetsPrompt, { color: colors.tint }]}>{formatTargets(exercise)}</Text>
+                      <Text style={[hasTargets(exercise) ? styles.targets : styles.targetsPrompt, { color: colors.tint }]}>{formatTargets(exercise)}{exercise.restSeconds ? ' · ' + exercise.restSeconds + 's' : ''}</Text>
+                    </Pressable>
+                    <Pressable accessibilityRole="button" accessibilityLabel={'Replace ' + exercise.name}
+                      style={styles.removeButton} onPress={() => { setReplacing(exercise); setShowExercisePicker(true); }}>
+                      <Ionicons name="swap-horizontal" size={21} color={colors.tint} />
                     </Pressable>
                     <Pressable
                       onPress={() => removeExercise(exercise.id)}
@@ -418,7 +427,9 @@ export default function CreateSplitScreen() {
 
       <ExercisePickerModal
         visible={showExercisePicker}
-        onClose={() => setShowExercisePicker(false)}
+        title={replacing ? 'Replace ' + replacing.name : 'Add Exercise'}
+        similarTo={replacing?.exerciseId ?? null}
+        onClose={() => { setReplacing(null); setShowExercisePicker(false); }}
         onSelect={addExercise}
       />
     </View>

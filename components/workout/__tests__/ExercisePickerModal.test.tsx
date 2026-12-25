@@ -57,6 +57,12 @@ jest.mock('@/components/Themed', () => {
   return { Text, View, useColors: () => new Proxy({}, { get: () => '#000000' }) };
 });
 
+const mockSaveFavourite = jest.fn();
+jest.mock('@/db/exerciseLibrary', () => ({
+  readFavourites: () => new Set(),
+  saveFavourite: (...args: unknown[]) => mockSaveFavourite(...args),
+  readPerformance: async () => new Map([['bb-bench', '80 kg × 6']]),
+}));
 const mockRecentIds = jest.fn((_limit: number): string[] => []);
 jest.mock('@/db/queries', () => ({ fetchRecentExerciseIds: (limit: number) => mockRecentIds(limit) }));
 
@@ -403,3 +409,35 @@ describe('replacing an exercise', () => {
   });
 });
 
+
+describe('Library shortcuts', () => {
+  it('stars a movement without selecting it and filters favourites', async () => {
+    const ui = renderPicker();
+    expect(await ui.findByText('Last · 80 kg × 6')).toBeTruthy();
+    fireEvent.press(ui.getByLabelText('Favourite Bench Press, Barbell'));
+    expect(mockSaveFavourite).toHaveBeenCalledWith('bb-bench', true);
+    expect(ui.onSelect).not.toHaveBeenCalled();
+    fireEvent.press(ui.getByLabelText('Favourites'));
+    expect(ui.queryByLabelText('Bench Press, Dumbbell')).toBeNull();
+    fireEvent.press(ui.getByLabelText('Unfavourite Bench Press, Barbell'));
+    expect(ui.getByText(/Tap a star/)).toBeTruthy();
+  });
+
+  it('combines equipment and muscle filters and carries both into creation', () => {
+    const ui = renderPicker();
+    fireEvent.press(ui.getByLabelText('Equipment filters'));
+    fireEvent.press(within(ui.getByLabelText('Filter by equipment')).getByLabelText('Dumbbell'));
+    fireEvent.press(within(ui.getByLabelText('Filter by muscle')).getByLabelText('Chest'));
+    expect(ui.queryByLabelText('Bench Press, Barbell')).toBeNull();
+    expect(ui.getByLabelText('Bench Press, Dumbbell')).toBeTruthy();
+    search(ui, 'press variation');
+    fireEvent.press(ui.getByText('Create “press variation”'));
+    expect(ui.getByRole('button', { name: 'Create' }).props.accessibilityState.disabled).toBe(false);
+  });
+
+  it('does not offer the original movement as its own replacement', () => {
+    const ui = render(<ExercisePickerModal visible onClose={jest.fn()} onSelect={jest.fn()} similarTo="bb-bench" />);
+    expect(ui.queryByLabelText('Bench Press, Barbell')).toBeNull();
+    expect(ui.getByLabelText('Bench Press, Dumbbell')).toBeTruthy();
+  });
+});

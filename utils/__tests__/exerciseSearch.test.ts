@@ -1,4 +1,4 @@
-import { matchesExercise, matchRank } from '../exerciseSearch';
+import { indexExercises, matchesExercise, matchRank } from '../exerciseSearch';
 
 const ex = (name: string, equipment = 'barbell', primaryMuscle = 'chest') => ({ name, equipment, primaryMuscle });
 
@@ -104,4 +104,13 @@ describe('review cases', () => {
     expect(matchRank('pullup', 'Pull-Up')).toBe(-1);
     expect(matchRank('pull', 'Pull-Up')).toBe(0);
   });
+});
+
+it('keeps indexed search consistent with matching and ranking across edits', () => {
+  const rows = [ex('Incline Bench Press'), ex('Bench Press'), ex('Développé', 'dumbbell'), ex('T-Bar Row', 'machine', 'back')];
+  const search = indexExercises(rows);
+  for (const query of ['bench press', 'bb chest', 'db', 'developpe', 'rows', '!', '']) {
+    expect(search(query)).toEqual(rows.filter(row => matchesExercise(query, row))
+      .sort((a, b) => matchRank(query, a.name) - matchRank(query, b.name)));
+  }
 });

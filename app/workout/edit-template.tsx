@@ -252,6 +252,7 @@ export default function EditTemplateScreen() {
             setShowPicker(true);
           }}
           accessibilityRole="button"
+          accessibilityLabel="Add Exercise"
         >
           <Ionicons name="add-circle-outline" size={24} color={colors.primary} />
           <Text style={[styles.addButtonText, { color: colors.primary }]}>Add Exercise</Text>
@@ -290,7 +291,7 @@ export default function EditTemplateScreen() {
 
       <ExercisePickerModal
         visible={showPicker}
-        title={replacing === null ? 'Add Exercise' : 'Replace Exercise'}
+        title={replacing === null ? 'Add Exercise' : 'Replace ' + editedExercises[replacing]?.name}
         similarTo={replacing === null ? null : editedExercises[replacing]?.exerciseId}
         onClose={() => { setReplacing(null); setShowPicker(false); }}
         onSelect={handleAddExercise}

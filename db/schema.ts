@@ -122,6 +122,7 @@ export const userSettings = sqliteTable('user_settings', {
 
 // Per-exercise preferences that outlive a workout (rest time, unit override)
 export const exercisePreferences = sqliteTable('exercise_preferences', {
+  favourite: integer('favourite', { mode: 'boolean' }).notNull().default(false),
   exerciseId: text('exercise_id').primaryKey().references(() => exercises.id),
   restSeconds: integer('rest_seconds'), // null = use the default rest
   weightUnit: text('weight_unit'), // kg | lbs | null = use the app setting

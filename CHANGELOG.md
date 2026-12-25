@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.42.0] - 2026-12-25
+
+### Added
+- Star favourite exercises, browse recent lifts and combine equipment and muscle filters with search.
+- See the top working set from the last session in the exercise picker.
+
+### Changed
+- Index exercise names and aliases for faster search. Carry selected filters into custom exercise creation.
+- Replace exercises consistently in new splits, workout templates and active sessions.
+
 ## [1.41.0] - 2026-12-25
 
 ### Added

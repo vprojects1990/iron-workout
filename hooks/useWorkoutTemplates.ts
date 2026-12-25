@@ -397,6 +397,7 @@ export function useWorkoutMutations() {
 
   type ExerciseInput = {
     exerciseId: string;
+    restSeconds?: number | null;
     targetSets?: number | null;
     targetRepMin?: number | null;
     targetRepMax?: number | null;
@@ -445,6 +446,7 @@ export function useWorkoutMutations() {
             templateId,
             exerciseId: exercise.exerciseId,
             orderIndex: j,
+            restSeconds: exercise.restSeconds ?? null,
             targetSets: exercise.targetSets ?? null,
             targetRepMin: exercise.targetRepMin ?? null,
             targetRepMax: exercise.targetRepMax ?? null,

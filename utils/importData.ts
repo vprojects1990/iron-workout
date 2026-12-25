@@ -255,6 +255,7 @@ export function parseBackup(json: string, knownExerciseIds: Set<string>, builtIn
       const unit = r.weightUnit;
       return {
         exerciseId: str(r, 'exerciseId', 'exercise preference'),
+        ...(r.favourite === true ? { favourite: true } : {}),
         restSeconds: (REST_OPTIONS as readonly unknown[]).includes(rest) ? (rest as number) : null,
         weightUnit: unit === 'kg' || unit === 'lbs' ? unit : null,
       };
@@ -262,7 +263,7 @@ export function parseBackup(json: string, knownExerciseIds: Set<string>, builtIn
     .filter(p => {
       if (seenPrefs.has(p.exerciseId)) throw new BackupError('The backup lists the same exercise preference twice.');
       seenPrefs.add(p.exerciseId);
-      return keep(exerciseIds.has(p.exerciseId) && (p.restSeconds !== null || p.weightUnit !== null));
+      return keep(exerciseIds.has(p.exerciseId) && (p.favourite || p.restSeconds !== null || p.weightUnit !== null));
     });
 
   const settingsRow = rows(data, 'userSettings')[0];

@@ -48,7 +48,8 @@ import {
   type ExerciseLike,
 } from '@/utils/customExercise';
 import { logError } from '@/utils/errorLog';
-import { matchesExercise, matchRank } from '@/utils/exerciseSearch';
+import { readFavourites, readPerformance, saveFavourite } from '@/db/exerciseLibrary';
+import { indexExercises } from '@/utils/exerciseSearch';
 import { fetchRecentExerciseIds } from '@/db/queries';
 import { CreateExerciseForm, type ExistingNotice } from './CreateExerciseForm';
 
@@ -103,6 +104,11 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
   const { exercises: allExercises, loading, refetch, addLocal } = useAllExercises();
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [favourites, setFavourites] = useState<Set<string>>(new Set());
+  const [performance, setPerformance] = useState<Map<string, string>>(new Map());
+  const [scope, setScope] = useState<'Library' | 'Favourites' | 'Recent'>('Library');
+  const [gear, setGear] = useState<string | null>(null);
+  const [gearOpen, setGearOpen] = useState(false);
   const [muscleFilter, setMuscleFilter] = useState<string | null>(null);
   // Exercises logged most recently, newest first (read each time the sheet opens)
   const [recentIds, setRecentIds] = useState<string[]>([]);
@@ -124,6 +130,9 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
 
   const resetAll = useCallback(() => {
     setSearchQuery('');
+    setScope('Library');
+    setGear(null);
+    setGearOpen(false);
     setMuscleFilter(null);
     setMode('browse');
     setName('');
@@ -138,15 +147,19 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
   // Start fresh each time the sheet opens (resetting on close would show the reset
   // while the sheet slides away), and pick up exercises created or restored elsewhere
   const wasVisible = useRef(false);
-  const allExercisesRef = useRef(allExercises);
-  allExercisesRef.current = allExercises;
+  const pendingReplacement = useRef<string | null>(null);
   useEffect(() => {
     const opened = visible && !wasVisible.current;
     wasVisible.current = visible;
     if (!opened) return;
     resetAll();
-    const muscle = similarTo ? allExercisesRef.current.find(ex => ex.id === similarTo)?.primaryMuscle : undefined;
-    if (muscle) setMuscleFilter(muscle);
+    pendingReplacement.current = similarTo;
+    try {
+      setFavourites(readFavourites());
+    } catch (error) {
+      logError('load-favourites', error);
+      setFavourites(new Set());
+    }
     try {
       setRecentIds(fetchRecentExerciseIds(RECENT_COUNT));
     } catch (e) {
@@ -157,7 +170,44 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
     void refetch();
   }, [visible, resetAll, refetch, similarTo]);
 
+  useEffect(() => {
+    if (!visible || !pendingReplacement.current) return;
+    const original = allExercises.find(ex => ex.id === pendingReplacement.current);
+    if (original) {
+      setMuscleFilter(original.primaryMuscle);
+      pendingReplacement.current = null;
+    }
+  }, [allExercises, visible, similarTo]);
+
+  useEffect(() => {
+    if (!visible) return;
+    let cancelled = false;
+    setPerformance(new Map());
+    void readPerformance().then(rows => {
+      if (!cancelled) setPerformance(rows);
+    }).catch(error => logError('picker-performance', error));
+    return () => { cancelled = true; };
+  }, [visible]);
+
+  const toggleFavourite = useCallback((id: string, next: boolean) => {
+    try {
+      saveFavourite(id, next);
+      setFavourites(prev => {
+        const updated = new Set(prev);
+        if (next) updated.add(id);
+        else updated.delete(id);
+        return updated;
+      });
+      void Haptics.selectionAsync();
+    } catch (error) {
+      logError('save-favourite', error);
+      Alert.alert('Couldn’t save favourite', 'Please try again.');
+    }
+  }, []);
+  const search = useMemo(() => indexExercises(allExercises), [allExercises]);
   const query = cleanName(searchQuery);
+  const results = useMemo(() => search(query), [search, query]);
+  const gearOptions = useMemo(() => [...new Set(allExercises.map(ex => ex.equipment))].sort().slice(0, 25), [allExercises]);
 
   const muscleOptions = useMemo(() => muscleFilterOptions(allExercises), [allExercises]);
   // A filter for a muscle that's no longer in the list (e.g. after a restore) is ignored
@@ -166,17 +216,23 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
   // A new filter starts at the top, not part-way down a now shorter list
   useEffect(() => {
     listRef.current?.scrollToOffset({ offset: 0, animated: false });
-  }, [activeFilter]);
+  }, [activeFilter, gear, query, scope]);
 
   const listData = useMemo<ListItem[]>(() => {
     const q = query.toLowerCase();
-    // Forgiving: words in any order, short forms, plurals (utils/exerciseSearch.ts)
-    const filtered = allExercises.filter(
-      ex => (activeFilter === null || ex.primaryMuscle === activeFilter) && matchesExercise(query, ex)
+    const filtered = results.filter(ex =>
+      ex.id !== similarTo && (!activeFilter || ex.primaryMuscle === activeFilter) &&
+      (!gear || gear === ex.equipment) && (scope !== 'Favourites' || favourites.has(ex.id)) &&
+      (scope !== 'Recent' || recentIds.includes(ex.id))
     );
-    // Best names first: the exact name, then names starting with what was typed. Groups follow
-    // the order of their first exercise, so the group holding the best match leads too
-    if (q) filtered.sort((a, b) => matchRank(query, a.name) - matchRank(query, b.name));
+    if (scope === 'Recent') {
+      return filtered.length
+        ? filtered.sort((a, b) => recentIds.indexOf(a.id) - recentIds.indexOf(b.id)).map(ex => ({ ...ex, type: 'exercise' as const }))
+        : [{ type: 'empty', text: 'No recent exercises match. Try another filter or log a workout.' }];
+    }
+    if (!filtered.length && scope === 'Favourites') {
+      return [{ type: 'empty', text: favourites.size ? 'No favourites match these filters.' : 'Tap a star in Library to save an exercise here.' }];
+    }
 
     // A Map, not an object: a restored backup can hold any muscle string (even "toString")
     const grouped = new Map<string, PickerExercise[]>();
@@ -187,10 +243,10 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
     }
 
     const items: ListItem[] = [];
-    if (!q) items.push({ type: 'create', name: '' });
+    if (!q && scope === 'Library') items.push({ type: 'create', name: '' });
     // Recent first, when just browsing
-    if (!q && activeFilter === null) {
-      const byId = new Map(allExercises.map(ex => [ex.id, ex]));
+    if (!q && !gear && activeFilter === null && scope === 'Library') {
+      const byId = new Map(filtered.map(ex => [ex.id, ex]));
       const recent = recentIds.map(id => byId.get(id)).filter((ex): ex is PickerExercise => !!ex);
       if (recent.length > 0) {
         items.push({ type: 'header', muscle: 'recent', title: 'Recent' });
@@ -201,15 +257,16 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
       const muscle = labelFor(MUSCLE_LABELS, activeFilter).toLowerCase();
       items.push({ type: 'empty', text: q ? `No ${muscle} exercises match “${query}”` : `No ${muscle} exercises` });
     }
+    if (!filtered.length && !activeFilter) items.push({ type: 'empty', text: 'No exercises match. Try another search or create your own.' });
     for (const [muscle, exercises] of grouped) {
       items.push({ type: 'header', muscle });
       for (const ex of exercises) items.push({ type: 'exercise', ...ex });
     }
     // Offered even for an exact match: the same name with other equipment is allowed,
     // and the form points at the existing one with "Use it"
-    if (q) items.push({ type: 'create', name: query });
+    if (q && scope === 'Library') items.push({ type: 'create', name: query });
     return items;
-  }, [allExercises, query, activeFilter, recentIds]);
+  }, [results, query, activeFilter, recentIds, gear, scope, favourites, similarTo]);
 
   const handleClose = () => {
     Keyboard.dismiss();
@@ -240,14 +297,16 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
       setName(titleCase(prefill).substring(0, MAX_EXERCISE_NAME));
       // Browsing one muscle: the new exercise most likely works it too (only a muscle the form offers)
       setPrimaryMuscle(activeFilter !== null && Object.prototype.hasOwnProperty.call(MUSCLE_LABELS, activeFilter) ? activeFilter : null);
-      setEquipment(null);
+      setEquipment(gear && Object.prototype.hasOwnProperty.call(EQUIPMENT_LABELS, gear) ? gear : null);
+      setNameError(null);
       setMode('create');
       restAt.value = 1;
       slideTo(1);
       // Next frame, once the create view is no longer hidden from accessibility
-      requestAnimationFrame(() => nameRef.current?.focus());
+      if (prefill) Keyboard.dismiss();
+      else requestAnimationFrame(() => nameRef.current?.focus());
     },
-    [slideTo, restAt, activeFilter]
+    [slideTo, restAt, activeFilter, gear]
   );
 
   const goBack = useCallback(() => {
@@ -300,7 +359,7 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
   );
 
   // Duplicate / already-exists notice, recomputed on every keystroke (in-memory, ~200 rows)
-  const nameMatches = useMemo(() => findNameMatches(name, allExercises), [name, allExercises]);
+  const nameMatches = useMemo(() => mode === 'create' ? findNameMatches(name, allExercises) : [], [mode, name, allExercises]);
   const notice: ExistingNotice = useMemo(() => {
     if (nameMatches.length === 0) return null;
     if (equipment) {
@@ -310,7 +369,7 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
     return { kind: 'exists', matches: nameMatches };
   }, [nameMatches, equipment]);
 
-  const valid = validateCustomExercise({ name, primaryMuscle, equipment }, allExercises).ok;
+  const valid = mode === 'create' && validateCustomExercise({ name, primaryMuscle, equipment }, allExercises).ok;
 
   const handleCreate = () => {
     if (!valid || creatingRef.current) return;
@@ -376,30 +435,31 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
           </Pressable>
         );
       }
+      const favourite = favourites.has(item.id);
+      const last = performance.get(item.id);
+      const equipmentLabel = labelFor(EQUIPMENT_LABELS, item.equipment);
+      const label = item.name + ', ' + equipmentLabel + (item.isCustom ? ', custom' : '');
       return (
-        <Pressable
-          style={({ pressed }) => [
-            styles.exerciseItem,
-            { borderBottomColor: colors.separator },
-            pressed && { backgroundColor: colors.fillPrimary },
-          ]}
-          onPress={() => handleSelect(item)}
-          accessibilityRole="button"
-          accessibilityLabel={`${item.name}, ${labelFor(EQUIPMENT_LABELS, item.equipment)}${item.isCustom ? ', custom' : ''}`}
-        >
-          <Text style={[styles.exerciseItemName, { color: colors.text }]} numberOfLines={2}>
-            {item.name}
-          </Text>
-          <RNView style={styles.itemMeta}>
-            {item.isCustom ? <Badge label="Custom" size="sm" /> : null}
-            <Text style={[styles.exerciseItemEquipment, { color: colors.textTertiary }]}>
-              {labelFor(EQUIPMENT_LABELS, item.equipment)}
-            </Text>
-          </RNView>
-        </Pressable>
+        <RNView style={[styles.exerciseItem, { borderBottomColor: colors.separator }]}>
+          <Pressable style={({ pressed }) => [styles.pick, pressed && { backgroundColor: colors.fillPrimary }]}
+            onPress={() => handleSelect(item)} accessibilityRole="button" accessibilityLabel={label}
+            accessibilityHint={last ? 'Last session, top set ' + last : undefined}>
+            <Text style={[styles.exerciseItemName, { color: colors.text }]} numberOfLines={2}>{item.name}</Text>
+            <RNView style={styles.itemMeta}>
+              {item.isCustom && <Badge label="Custom" size="sm" />}
+              <Text style={[styles.exerciseItemEquipment, { color: colors.textSecondary }]}>{equipmentLabel}</Text>
+              {!!last && <Text style={[Typography.footnote, { color: colors.successText }]}>Last · {last}</Text>}
+            </RNView>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityState={{ selected: favourite }}
+            accessibilityLabel={(favourite ? 'Unfavourite ' : 'Favourite ') + label}
+            onPress={() => toggleFavourite(item.id, !favourite)} style={styles.star}>
+            <Ionicons name={favourite ? 'star' : 'star-outline'} size={21} color={favourite ? colors.tint : colors.textSecondary} />
+          </Pressable>
+        </RNView>
       );
     },
-    [colors, handleSelect, openCreate]
+    [colors, handleSelect, openCreate, favourites, performance, toggleFavourite]
   );
 
   const creating = mode === 'create';
@@ -416,7 +476,8 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
               accessibilityElementsHidden={creating}
               importantForAccessibility={creating ? 'no-hide-descendants' : 'auto'}
             >
-              <SheetHeader title={title} left={{ label: 'Cancel', onPress: handleClose }} />
+              <SheetHeader title={title} left={{ label: 'Cancel', onPress: handleClose }}
+                right={gear || activeFilter || query || scope !== 'Library' ? { label: 'Clear', onPress: resetAll } : undefined} />
 
               <RNView style={styles.searchContainer}>
                 <Ionicons name="search" size={20} color={colors.textTertiary} style={styles.searchIcon} />
@@ -427,23 +488,62 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
                   value={searchQuery}
                   onChangeText={setSearchQuery}
                   accessibilityLabel="Search exercises"
+                  clearButtonMode="while-editing"
                   autoCorrect={false}
                   returnKeyType="search"
                 />
               </RNView>
 
+              <RNView style={styles.tools}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+                  style={{ flexGrow: 1, flexShrink: 1 }} contentContainerStyle={{ gap: Spacing.lg }}>
+                  {(['Library', 'Favourites', 'Recent'] as const).map(option => (
+                    <Pressable key={option} accessibilityRole="button" accessibilityState={{ selected: scope === option }}
+                      accessibilityLabel={option === 'Recent' ? 'Recently used' : option}
+                      style={[styles.tool, { borderBottomWidth: 2, borderColor: scope === option ? colors.tint : 'transparent' }]}
+                      onPress={() => setScope(option)}>
+                      <Text style={[Typography.subhead, { fontWeight: '600', color: scope === option ? colors.tint : colors.textSecondary }]}>
+                        {option === 'Recent' ? 'Recent lifts' : option}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+                <Pressable style={styles.star} accessibilityRole="button" accessibilityLabel="Equipment filters"
+                  accessibilityState={{ expanded: gearOpen }} onPress={() => setGearOpen(!gearOpen)}>
+                  <Ionicons name="options-outline" size={23} color={gear || gearOpen ? colors.tint : colors.text} />
+                </Pressable>
+              </RNView>
+              {gearOpen && (
+                <ScrollView keyboardShouldPersistTaps="handled"
+                  style={[styles.filterScroll, { maxHeight: 165 }]}
+                  contentContainerStyle={[styles.filterRow, { flexDirection: 'row', flexWrap: 'wrap' }]}
+                  accessibilityRole="radiogroup" accessibilityLabel="Filter by equipment">
+                  <Chip label="Any equipment" selected={!gear} onPress={() => { setGear(null); setGearOpen(false); }} />
+                  {gearOptions.map(key => <Chip key={key} label={labelFor(EQUIPMENT_LABELS, key)}
+                    selected={gear === key} onPress={() => { setGear(gear === key ? null : key); setGearOpen(false); }} />)}
+                </ScrollView>
+              )}
+              {!gearOpen && gear && (
+                <Pressable accessibilityRole="button" accessibilityLabel={'Remove equipment filter ' + labelFor(EQUIPMENT_LABELS, gear)}
+                  style={[styles.gearTag, { backgroundColor: colors.fillPrimary }]} onPress={() => setGear(null)}>
+                  <Ionicons name="barbell-outline" size={18} color={colors.tint} />
+                  <Text style={[Typography.subhead, { flex: 1, color: colors.text }]}>{labelFor(EQUIPMENT_LABELS, gear)}</Text>
+                  <Ionicons name="close-circle" size={18} color={colors.textSecondary} />
+                </Pressable>
+              )}
               {muscleOptions.length > 1 ? (
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
                   keyboardShouldPersistTaps="handled"
+                  key={activeFilter ?? 'all'}
                   style={styles.filterScroll}
                   contentContainerStyle={styles.filterRow}
                   accessibilityRole="radiogroup"
                   accessibilityLabel="Filter by muscle"
                 >
                   <Chip label="All" selected={activeFilter === null} onPress={() => setMuscleFilter(null)} />
-                  {muscleOptions.map(muscle => (
+                  {(activeFilter ? [activeFilter, ...muscleOptions.filter(m => m !== activeFilter)] : muscleOptions).map(muscle => (
                     <Chip
                       key={muscle}
                       label={labelFor(MUSCLE_LABELS, muscle)}
@@ -461,6 +561,7 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
                 <FlashList
                   ref={listRef}
                   data={listData}
+                  extraData={performance}
                   renderItem={renderItem}
                   getItemType={item => item.type}
                   keyExtractor={item =>
@@ -529,8 +630,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginHorizontal: Spacing.lg,
-    marginTop: Spacing.lg,
-    marginBottom: Spacing.md,
+    marginTop: Spacing.sm,
   },
   filterScroll: {
     flexGrow: 0,
@@ -585,12 +685,17 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     flexShrink: 1,
   },
+  gearTag: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, minHeight: 44, marginHorizontal: Spacing.lg,
+    paddingHorizontal: Spacing.md, borderRadius: Radius.medium, marginBottom: Spacing.sm },
+  tools: { marginBottom: Spacing.sm, flexDirection: 'row', alignItems: 'center', paddingLeft: Spacing.lg, paddingRight: Spacing.xs },
+  tool: { minHeight: 44, justifyContent: 'center' },
+  star: { width: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  pick: { flex: 1, paddingLeft: Spacing.lg, paddingVertical: Spacing.md, gap: Spacing.xs },
   exerciseItem: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: Spacing.md,
-    padding: Spacing.lg,
+    paddingRight: Spacing.xs,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   exerciseItemName: {
@@ -598,6 +703,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   itemMeta: {
+    flexWrap: 'wrap',
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,

@@ -65,6 +65,12 @@ export const CreateExerciseForm = forwardRef<TextInput, CreateExerciseFormProps>
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
     >
+      <Text style={[Typography.footnote, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
+        {!name.trim() ? 'Enter a name to start.' : !primaryMuscle ? 'Choose the main muscle trained.' :
+          !equipment ? 'Choose the equipment used.' : notice?.kind === 'duplicate' ?
+            'Choose different equipment or use the saved exercise.' :
+            'Create adds this exercise to your library and selects it.'}
+      </Text>
       <View style={styles.group}>
         <Text style={[styles.groupLabel, { color: colors.textSecondary }]} accessibilityRole="header">
           Name

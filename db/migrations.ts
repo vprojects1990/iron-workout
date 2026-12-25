@@ -256,4 +256,9 @@ export async function runMigrations() {
   if (!columns.some(column => column.name === 'rest_seconds')) {
     await db.run(sql`ALTER TABLE template_exercises ADD COLUMN rest_seconds INTEGER`);
   }
+
+  const preferenceColumns = await db.all<{ name: string }>(sql`PRAGMA table_info(exercise_preferences)`);
+  if (!preferenceColumns.some(column => column.name === 'favourite')) {
+    await db.run(sql`ALTER TABLE exercise_preferences ADD COLUMN favourite INTEGER NOT NULL DEFAULT 0`);
+  }
 }
