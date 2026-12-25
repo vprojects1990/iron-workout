@@ -1,3 +1,5 @@
+import { ExerciseOrder } from '@/components/workout/ExerciseOrder';
+import { MUSCLE_LABELS } from '@/constants/Labels';
 import { useState, useEffect } from 'react';
 import { StyleSheet, ScrollView, Pressable, Alert } from 'react-native';
 import { Text, View, useColors } from '@/components/Themed';
@@ -29,12 +31,14 @@ export default function EditTemplateScreen() {
   const router = useRouter();
   const colors = useColors();
 
-  const { exercises: loadedExercises, loading } = useTemplateExercises(templateId || null);
+  const { exercises: loadedExercises, loading, error } = useTemplateExercises(templateId || null);
   const { replaceTemplateExercises } = useWorkoutMutations();
 
   const [templateName, setTemplateName] = useState('');
   const [editedExercises, setEditedExercises] = useState<EditableExercise[]>([]);
   const [isDirty, setIsDirty] = useState(false);
+  const [ordering, setOrdering] = useState(false);
+  const [replacing, setReplacing] = useState<number | null>(null);
   const [showPicker, setShowPicker] = useState(false);
   const [saving, setSaving] = useState(false);
   const [initialized, setInitialized] = useState(false);
@@ -63,7 +67,7 @@ export default function EditTemplateScreen() {
 
   // Initialize local state from loaded data (once)
   useEffect(() => {
-    if (!loading && loadedExercises.length >= 0 && !initialized) {
+    if (!loading && !error && !initialized) {
       setEditedExercises(
         loadedExercises.map((ex, i) => ({
           key: `loaded-${i}-${ex.exerciseId}`,
@@ -71,6 +75,7 @@ export default function EditTemplateScreen() {
           name: ex.name,
           equipment: ex.equipment,
           primaryMuscle: ex.primaryMuscle,
+          restSeconds: ex.restSeconds,
           targetSets: ex.targetSets,
           targetRepMin: ex.targetRepMin,
           targetRepMax: ex.targetRepMax,
@@ -78,10 +83,20 @@ export default function EditTemplateScreen() {
       );
       setInitialized(true);
     }
-  }, [loading, loadedExercises, initialized]);
+  }, [loading, error, loadedExercises, initialized]);
 
   const handleAddExercise = (exercise: { id: string; name: string; equipment: string; primaryMuscle: string }) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (replacing !== null) {
+      setEditedExercises(prev => prev.map((ex, i) => i === replacing ? {
+        ...ex, exerciseId: exercise.id, name: exercise.name, equipment: exercise.equipment,
+        primaryMuscle: exercise.primaryMuscle,
+      } : ex));
+      setIsDirty(true);
+      setReplacing(null);
+      setShowPicker(false);
+      return;
+    }
     setEditedExercises([...editedExercises, {
       key: `added-${Date.now()}-${exercise.id}`,
       exerciseId: exercise.id,
@@ -96,26 +111,14 @@ export default function EditTemplateScreen() {
 
   const handleRemoveExercise = (index: number) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setEditedExercises(editedExercises.filter((_, i) => i !== index));
-    setIsDirty(true);
-  };
-
-  const handleMoveUp = (index: number) => {
-    if (index === 0) return;
-    Haptics.selectionAsync();
-    const updated = [...editedExercises];
-    [updated[index - 1], updated[index]] = [updated[index], updated[index - 1]];
-    setEditedExercises(updated);
-    setIsDirty(true);
-  };
-
-  const handleMoveDown = (index: number) => {
-    if (index === editedExercises.length - 1) return;
-    Haptics.selectionAsync();
-    const updated = [...editedExercises];
-    [updated[index], updated[index + 1]] = [updated[index + 1], updated[index]];
-    setEditedExercises(updated);
-    setIsDirty(true);
+    Alert.alert('Remove ' + editedExercises[index].name + '?',
+      'This removes the exercise and its targets from this plan when you save. Logged sets stay in History.', [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Remove', style: 'destructive', onPress: () => {
+          setEditedExercises(prev => prev.filter((_, i) => i !== index));
+          setIsDirty(true);
+        } },
+      ]);
   };
 
   const handleSave = async () => {
@@ -151,6 +154,14 @@ export default function EditTemplateScreen() {
     }
   };
 
+  if (error) {
+    return (
+      <View style={styles.container}>
+        <SheetHeader title="Edit Workout" left={{ label: 'Close', onPress: () => router.back() }} />
+        <Text style={styles.scrollContent}>Couldn’t load this workout. Reopen it to try again.</Text>
+      </View>
+    );
+  }
   if (loading || !initialized) {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -172,6 +183,18 @@ export default function EditTemplateScreen() {
       />
 
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
+        {editedExercises.length > 0 && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: Spacing.md, gap: Spacing.sm, backgroundColor: 'transparent' }}>
+            <Text style={[Typography.footnote, { flex: 1, color: colors.textSecondary }]}>Tap an exercise to edit sets, reps and rest.</Text>
+            {editedExercises.length > 1 && (
+              <Pressable accessibilityRole="button" accessibilityLabel="Reorder exercises" onPress={() => setOrdering(true)}
+                style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: Spacing.xs }}>
+                <Ionicons name="reorder-three" size={22} color={colors.tint} />
+                <Text style={{ color: colors.tint }}>Reorder</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
         {editedExercises.length === 0 ? (
           <View style={styles.emptyState}>
             <Ionicons name="barbell-outline" size={48} color={colors.textTertiary} />
@@ -194,40 +217,19 @@ export default function EditTemplateScreen() {
                   onPress={() => openTargets(index)}
                   accessibilityRole="button"
                   accessibilityLabel={`${exercise.name}, ${formatTargets(exercise)}`}
-                  accessibilityHint="Edit sets and reps"
+                  accessibilityHint="Edit sets, reps and rest"
                 >
                   <Text style={[styles.exerciseName, { color: colors.text }]}>{exercise.name}</Text>
                   <Text style={[styles.exerciseEquipment, { color: colors.textTertiary }]}>
-                    {EQUIPMENT_LABELS[exercise.equipment] || exercise.equipment}
+                    {MUSCLE_LABELS[exercise.primaryMuscle] ?? exercise.primaryMuscle} · {EQUIPMENT_LABELS[exercise.equipment] || exercise.equipment}
                   </Text>
-                  <Text style={[hasTargets(exercise) ? styles.targets : styles.targetsPrompt, { color: colors.tint }]}>{formatTargets(exercise)}</Text>
+                  <Text style={[hasTargets(exercise) ? styles.targets : styles.targetsPrompt, { color: colors.tint }]}>{formatTargets(exercise)}{exercise.restSeconds ? ' · ' + exercise.restSeconds + 's' : ''}</Text>
                 </Pressable>
                 <View style={styles.exerciseActions}>
-                  <Pressable
-                    onPress={() => handleMoveUp(index)}
-                    style={({ pressed }) => [styles.actionButton, index === 0 && styles.actionDisabled, pressed && { opacity: 0.5 }]}
-                    disabled={index === 0}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Move ${exercise.name} up`}
-                  >
-                    <Ionicons
-                      name="chevron-up"
-                      size={20}
-                      color={index === 0 ? colors.textTertiary + '40' : colors.textSecondary}
-                    />
-                  </Pressable>
-                  <Pressable
-                    onPress={() => handleMoveDown(index)}
-                    style={({ pressed }) => [styles.actionButton, index === editedExercises.length - 1 && styles.actionDisabled, pressed && { opacity: 0.5 }]}
-                    disabled={index === editedExercises.length - 1}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Move ${exercise.name} down`}
-                  >
-                    <Ionicons
-                      name="chevron-down"
-                      size={20}
-                      color={index === editedExercises.length - 1 ? colors.textTertiary + '40' : colors.textSecondary}
-                    />
+                  <Pressable accessibilityRole="button" accessibilityLabel={'Replace ' + exercise.name}
+                    accessibilityHint="Choose another exercise and keep these targets"
+                    style={styles.actionButton} onPress={() => { setReplacing(index); setShowPicker(true); }}>
+                    <Ionicons name="swap-horizontal" size={21} color={colors.tint} />
                   </Pressable>
                   <Pressable
                     onPress={() => handleRemoveExercise(index)}
@@ -258,6 +260,16 @@ export default function EditTemplateScreen() {
         <View style={styles.bottomPadding} />
       </ScrollView>
 
+      {ordering && (
+        <ExerciseOrder template cards={editedExercises.map(ex => ({ id: ex.key, name: ex.name }))}
+          close={() => setOrdering(false)}
+          save={ids => {
+            const rows = new Map(editedExercises.map(ex => [ex.key, ex]));
+            setEditedExercises(ids.map(id => rows.get(id)!));
+            setOrdering(false);
+            setIsDirty(true);
+          }} />
+      )}
       <TargetsSheet
         key={`targets-${targetsOpens}`}
         visible={targetsIndex !== null}
@@ -278,7 +290,9 @@ export default function EditTemplateScreen() {
 
       <ExercisePickerModal
         visible={showPicker}
-        onClose={() => setShowPicker(false)}
+        title={replacing === null ? 'Add Exercise' : 'Replace Exercise'}
+        similarTo={replacing === null ? null : editedExercises[replacing]?.exerciseId}
+        onClose={() => { setReplacing(null); setShowPicker(false); }}
         onSelect={handleAddExercise}
       />
     </View>
@@ -361,9 +375,6 @@ const styles = StyleSheet.create({
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  actionDisabled: {
-    opacity: 0.3,
   },
   addButton: {
     flexDirection: 'row',

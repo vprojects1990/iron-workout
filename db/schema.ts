@@ -38,6 +38,7 @@ export const templateExercises = sqliteTable('template_exercises', {
   targetRepMin: integer('target_rep_min'),
   targetRepMax: integer('target_rep_max'),
   targetSets: integer('target_sets'),
+  restSeconds: integer('rest_seconds'),
 });
 
 // Workout sessions - completed workouts

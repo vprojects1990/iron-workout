@@ -1,6 +1,7 @@
+import { planOverview } from '@/utils/planOverview';
 import { useState, useEffect, useCallback } from 'react';
 import { db } from '@/db';
-import { workoutTemplates, templateExercises, exercises, workoutSplits } from '@/db/schema';
+import { workoutSessions, workoutTemplates, templateExercises, exercises, workoutSplits } from '@/db/schema';
 import { eq, inArray } from 'drizzle-orm';
 import { fetchTemplateDetails, fetchTemplateExercisesWithDetails } from '@/db/queries';
 import * as Crypto from 'expo-crypto';
@@ -8,6 +9,8 @@ import { validateCustomExercise, type CustomExerciseInput } from '@/utils/custom
 import type { TemplateTargets } from '@/utils/templateTargets';
 
 export type TemplateWithDetails = {
+  minutes?: number;
+  muscles?: string[];
   id: string;
   name: string;
   type: string;
@@ -59,10 +62,22 @@ export function useWorkoutSplits() {
       const templateIds = allTemplates.map(t => t.id);
       const { exerciseCounts, lastPerformed } = fetchTemplateDetails(templateIds);
 
+      const movements = await db.select({
+        templateId: templateExercises.templateId, muscle: exercises.primaryMuscle,
+        sets: templateExercises.targetSets, rest: templateExercises.restSeconds,
+      }).from(templateExercises).innerJoin(exercises, eq(exercises.id, templateExercises.exerciseId))
+        .orderBy(templateExercises.orderIndex);
+      const plans = new Map<string, typeof movements>();
+      for (const row of movements) {
+        const list = plans.get(row.templateId) ?? [];
+        list.push(row);
+        plans.set(row.templateId, list);
+      }
       // Build templates with details using the batch results
       const templatesWithDetails: TemplateWithSplitId[] = allTemplates.map(template => ({
         id: template.id,
         splitId: template.splitId,
+        ...planOverview(plans.get(template.id) ?? []),
         name: template.name,
         type: template.type,
         orderIndex: template.orderIndex,
@@ -162,6 +177,7 @@ export type TemplateExerciseWithDetails = {
   targetRepMin: number | null;
   targetRepMax: number | null;
   targetSets: number | null;
+  restSeconds?: number | null;
   orderIndex: number;
 };
 
@@ -337,6 +353,7 @@ export function useWorkoutMutations() {
 
       // Delete all template exercises for these templates
       if (templateIds.length > 0) {
+        tx.update(workoutSessions).set({ templateId: null }).where(inArray(workoutSessions.templateId, templateIds)).run();
         tx
           .delete(templateExercises)
           .where(inArray(templateExercises.templateId, templateIds)).run();
@@ -357,6 +374,7 @@ export function useWorkoutMutations() {
   // Delete a single workout template
   async function deleteWorkoutTemplate(templateId: string): Promise<void> {
     db.transaction((tx) => {
+      tx.update(workoutSessions).set({ templateId: null }).where(eq(workoutSessions.templateId, templateId)).run();
       // Delete all template exercises for this template
       tx
         .delete(templateExercises)
@@ -458,6 +476,7 @@ export function useWorkoutMutations() {
           templateId,
           exerciseId: exercise.exerciseId,
           orderIndex: i,
+          restSeconds: exercise.restSeconds ?? null,
           // Keep the targets: progression ("ready to increase") reads targetRepMax
           targetSets: exercise.targetSets ?? null,
           targetRepMin: exercise.targetRepMin ?? null,

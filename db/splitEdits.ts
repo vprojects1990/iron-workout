@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { db } from '@/db';
-import { templateExercises, workoutSplits, workoutTemplates } from '@/db/schema';
+import { workoutSessions, templateExercises, workoutSplits, workoutTemplates } from '@/db/schema';
 import { fetchTemplateDetails } from '@/db/queries';
 import type { OriginalDay, SplitEditPlan } from '@/utils/splitEdit';
 
@@ -52,6 +52,7 @@ export function applySplitEdit(splitId: string | null, plan: SplitEditPlan, data
         .all()
         .map(r => r.id);
       if (ids.length > 0) {
+        tx.update(workoutSessions).set({ templateId: null }).where(inArray(workoutSessions.templateId, ids)).run();
         tx.delete(templateExercises).where(inArray(templateExercises.templateId, ids)).run();
         tx.delete(workoutTemplates).where(inArray(workoutTemplates.id, ids)).run();
       }

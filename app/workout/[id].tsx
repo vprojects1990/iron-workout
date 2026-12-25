@@ -231,7 +231,10 @@ export default function ActiveWorkoutScreen() {
                 isWarmup: i < warmups,
                 rir: null,
               })),
-              settings: toExerciseSettings(prefs.get(ex.exerciseId)),
+              settings: {
+                ...toExerciseSettings(prefs.get(ex.exerciseId)),
+                ...(ex.restSeconds != null ? { restSecondsOverride: ex.restSeconds } : {}),
+              },
             };
           });
           await startWorkout(templateId, nameRow[0]?.name ?? 'Workout', initialExercises);

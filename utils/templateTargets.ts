@@ -1,6 +1,7 @@
 /** Sets and rep-range targets for an exercise in a template. Pure helpers, no database. */
 
 export type TemplateTargets = {
+  restSeconds?: number | null;
   targetSets: number | null;
   targetRepMin: number | null;
   targetRepMax: number | null;
@@ -86,6 +87,7 @@ export function toSaveRows<T extends { exerciseId: string } & TemplateTargets>(
 ): Array<{ exerciseId: string } & TemplateTargets> {
   return exercises.map(ex => ({
     exerciseId: ex.exerciseId,
+    ...(ex.restSeconds != null ? { restSeconds: ex.restSeconds } : {}),
     targetSets: ex.targetSets,
     targetRepMin: ex.targetRepMin,
     targetRepMax: ex.targetRepMax,

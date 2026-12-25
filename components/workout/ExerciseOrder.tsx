@@ -40,7 +40,8 @@ function Handle({ name, move, preview, height }: {
   );
 }
 
-export function ExerciseOrder({ cards, close, save }: {
+export function ExerciseOrder({ cards, close, save, template }: {
+  template?: boolean;
   cards: Card[];
   close: () => void;
   save: (ids: string[]) => void;
@@ -63,7 +64,7 @@ export function ExerciseOrder({ cards, close, save }: {
           />
           <ScrollView scrollEnabled={!drag} contentContainerStyle={styles.content}>
             <Text style={[Typography.subhead, { color: colors.textSecondary }]}>
-              Drag the handles to reorder this workout only.
+              {template ? 'Drag the handles, then tap Done and save the workout.' : 'Drag the handles to reorder this workout only.'}
             </Text>
             <View style={styles.list}>
               {rows.map((row, i) => (

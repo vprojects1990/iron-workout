@@ -74,3 +74,13 @@ describe('Workout tab split header', () => {
     expect(utils.getByText('1 workout')).toBeTruthy();
   });
 });
+
+it('opens the template editor from a scheduled day and leaves rest days disabled', () => {
+  const ui = render(<TemplateGroup title="Weekly" templates={[template]} onDeleteTemplate={jest.fn()}
+    editLabel="Edit Split" onEdit={jest.fn()} />);
+  expect(ui.getAllByText('Rest')).toHaveLength(6);
+  fireEvent.press(ui.getByLabelText('Mon, rest'));
+  expect(mockPush).not.toHaveBeenCalled();
+  fireEvent.press(ui.getByLabelText('Thu, edit Upper'));
+  expect(mockPush).toHaveBeenCalledWith({ pathname: '/workout/edit-template', params: { templateId: 'upper' } });
+});

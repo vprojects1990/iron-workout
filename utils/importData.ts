@@ -183,6 +183,7 @@ export function parseBackup(json: string, knownExerciseIds: Set<string>, builtIn
       exerciseId: str(r, 'exerciseId', 'workout exercise'),
       orderIndex: int(r, 'orderIndex', 'workout exercise', 0, 10_000),
       targetRepMin: optInt(r, 'targetRepMin', 'workout exercise', 0, 999),
+      restSeconds: (REST_OPTIONS as readonly unknown[]).includes(r.restSeconds) ? r.restSeconds as number : null,
       targetRepMax: optInt(r, 'targetRepMax', 'workout exercise', 0, 999),
       targetSets: optInt(r, 'targetSets', 'workout exercise', 0, 100),
     }))

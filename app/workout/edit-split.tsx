@@ -189,13 +189,13 @@ export default function EditSplitScreen() {
       return;
     }
     // Removing a day also removes its exercise list; say so before it happens
-    const removedWithExercises = original.days.filter(d => plan.deletes.includes(d.id) && d.exerciseCount > 0);
-    if (removedWithExercises.length > 0) {
-      const names = removedWithExercises.map(d => d.name).join(', ');
+    const removedDays = original.days.filter(d => plan.deletes.includes(d.id));
+    if (removedDays.length > 0) {
+      const names = removedDays.map(d => d.name).join(', ');
       haptics.warning();
       Alert.alert(
-        removedWithExercises.length === 1 ? 'Remove 1 day?' : `Remove ${removedWithExercises.length} days?`,
-        `${names} and ${removedWithExercises.length === 1 ? 'its' : 'their'} exercises will be removed. Your logged workouts stay in History.`,
+        removedDays.length === 1 ? 'Remove 1 day?' : `Remove ${removedDays.length} days?`,
+        `${names} and ${removedDays.length === 1 ? 'its' : 'their'} exercises will be removed. Your logged workouts stay in History.`,
         [
           { text: 'Cancel', style: 'cancel' },
           { text: 'Remove and Save', style: 'destructive', onPress: save },

@@ -77,6 +77,7 @@ export function fetchTemplateExercisesWithDetails(templateId: string) {
       targetRepMin: templateExercises.targetRepMin,
       targetRepMax: templateExercises.targetRepMax,
       targetSets: templateExercises.targetSets,
+      restSeconds: templateExercises.restSeconds,
       orderIndex: templateExercises.orderIndex,
     })
     .from(templateExercises)

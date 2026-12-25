@@ -250,4 +250,10 @@ export async function runMigrations() {
   } catch (e) {
     // Migration already applied or table doesn't exist yet (will be created above)
   }
+
+  // Add after the legacy nullable-target rebuild so upgrades keep the new column.
+  const columns = await db.all<{ name: string }>(sql`PRAGMA table_info(template_exercises)`);
+  if (!columns.some(column => column.name === 'rest_seconds')) {
+    await db.run(sql`ALTER TABLE template_exercises ADD COLUMN rest_seconds INTEGER`);
+  }
 }

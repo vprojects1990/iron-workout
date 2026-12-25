@@ -1,3 +1,5 @@
+import { MUSCLE_LABELS } from '@/constants/Labels';
+import { copyPlan } from '@/db/copyPlan';
 import { useLaunchReady } from '@/components/animations/LaunchTransition';
 import { useState, useCallback, useRef, useMemo } from 'react';
 import { StyleSheet, ScrollView, Pressable, Alert, View as RNView } from 'react-native';
@@ -25,11 +27,13 @@ import { fetchLastWorkingSetCount, fetchRecentDurations } from '@/db/queries';
 
 const DAY_ABBREVIATIONS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-export function TemplateRow({ template, isLast }: { template: TemplateWithDetails; isLast: boolean }) {
+export function TemplateRow({ template, isLast, onOptions }: {
+  template: TemplateWithDetails; isLast: boolean; onOptions?: () => void;
+}) {
   const router = useRouter();
   const colors = useColors();
   const day = template.dayOfWeek !== null ? DAY_ABBREVIATIONS[template.dayOfWeek] : null;
-  const meta = [day, `${template.exerciseCount} exercises`, formatLastPerformed(template.lastPerformed)]
+  const meta = [day, template.minutes ? '~' + template.minutes + ' min' : null, `${template.exerciseCount} exercises`, formatLastPerformed(template.lastPerformed)]
     .filter(Boolean)
     .join(' · ');
 
@@ -43,15 +47,26 @@ export function TemplateRow({ template, isLast }: { template: TemplateWithDetail
         }}
         accessibilityRole="button"
         accessibilityLabel={`Start ${template.name}`}
-        accessibilityHint={meta}
+        accessibilityHint={[meta, ...(template.muscles ?? [])].join(', ')}
       >
         <Text style={[styles.templateName, { color: colors.text }]} numberOfLines={1}>
-          {template.name}
+          {stripDayPrefix(template.name)}
         </Text>
-        <Text style={[styles.templateMeta, { color: colors.textSecondary }]} numberOfLines={1}>
+        <Text style={[styles.templateMeta, { color: colors.textSecondary }]}>
           {meta}
         </Text>
+        {!!template.muscles?.length && (
+          <Text style={[styles.templateMeta, { color: colors.textSecondary }]}>
+            {template.muscles.map(key => MUSCLE_LABELS[key] ?? key).join(' · ')}
+          </Text>
+        )}
       </Pressable>
+      {onOptions && (
+        <Pressable accessibilityRole="button" accessibilityLabel={'Options for ' + template.name}
+          onPress={onOptions} style={styles.iconButton}>
+          <Ionicons name="ellipsis-horizontal" size={21} color={colors.tint} />
+        </Pressable>
+      )}
       {!isLast && <RNView style={[styles.rowSeparator, { backgroundColor: colors.separator }]} />}
     </RNView>
   );
@@ -62,6 +77,8 @@ export function TemplateGroup({
   description,
   templates,
   onDeleteTemplate,
+  onCopySplit,
+  onOptions,
   onEdit,
   editLabel,
   countNoun = 'days',
@@ -69,6 +86,8 @@ export function TemplateGroup({
   title: string;
   description?: string | null;
   templates: TemplateWithDetails[];
+  onCopySplit?: () => void;
+  onOptions?: (template: TemplateWithDetails) => void;
   onDeleteTemplate: (template: { id: string; name: string }) => void;
   /** Opens Edit Split, where a day or the whole split is changed (and the split deleted). */
   onEdit: () => void;
@@ -78,6 +97,10 @@ export function TemplateGroup({
 }) {
   const [expanded, setExpanded] = useState(true);
   const colors = useColors();
+  const router = useRouter();
+  const minutes = templates.reduce((sum, t) => sum + (t.minutes ?? 0), 0);
+  const count = templates.reduce((sum, t) => sum + t.exerciseCount, 0);
+  const trainingDays = new Set(templates.flatMap(t => t.dayOfWeek === null ? [] : [t.dayOfWeek])).size;
   const subtitle =
     description ||
     `${templates.length} ${templates.length === 1 ? (countNoun === 'days' ? 'day' : 'workout') : countNoun}`;
@@ -128,6 +151,31 @@ export function TemplateGroup({
 
       {expanded && (
         <RNView style={[styles.groupBody, { backgroundColor: colors.card, borderColor: colors.separator }]}>
+          {countNoun === 'days' && (
+            <RNView style={{ paddingHorizontal: Spacing.md, paddingTop: Spacing.md, gap: Spacing.sm }}>
+              <Text style={[Typography.footnote, { color: colors.textSecondary }]}>
+                {trainingDays ? trainingDays + (trainingDays === 1 ? ' day/week' : ' days/week') : 'Flexible'} · {count} {count === 1 ? 'exercise' : 'exercises'}{minutes ? ' · ~' + minutes + ' min total' : ''}
+              </Text>
+              {trainingDays > 0 && (
+                <RNView style={{ flexDirection: 'row', gap: 3 }}>
+                  {DAY_ABBREVIATIONS.map((label, i) => {
+                    const plan = templates.find(t => t.dayOfWeek === i);
+                    return (
+                      <Pressable key={label} disabled={!plan} accessibilityRole="button"
+                        accessibilityLabel={label + ', ' + (plan ? 'edit ' + stripDayPrefix(plan.name) : 'rest')}
+                        onPress={() => plan && router.push({ pathname: '/workout/edit-template', params: { templateId: plan.id } })}
+                        style={{ flex: 1, minHeight: 56, borderRadius: Radius.medium, alignItems: 'center',
+                          justifyContent: 'center', backgroundColor: plan ? colors.success + '1F' : colors.fillPrimary }}>
+                        <Text maxFontSizeMultiplier={1.2} style={[Typography.footnote, { color: plan ? colors.successText : colors.textSecondary }]}>{label}</Text>
+                        {plan ? <Ionicons name="barbell-outline" color={colors.successText} size={18} /> :
+                          <Text maxFontSizeMultiplier={1.1} style={[Typography.footnote, { color: colors.textSecondary }]}>Rest</Text>}
+                      </Pressable>
+                    );
+                  })}
+                </RNView>
+              )}
+            </RNView>
+          )}
           {templates.map((template, i) => (
             <SwipeableRow
               key={template.id}
@@ -137,9 +185,15 @@ export function TemplateGroup({
               style={styles.flatSwipe}
               variant="flat"
             >
-              <TemplateRow template={template} isLast={i === templates.length - 1} />
+              <TemplateRow onOptions={onOptions ? () => onOptions(template) : undefined} template={template} isLast={i === templates.length - 1} />
             </SwipeableRow>
           ))}
+          {onCopySplit && (
+            <Pressable accessibilityRole="button" accessibilityLabel={'Duplicate split ' + title}
+              onPress={onCopySplit} style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center' }}>
+              <Text style={[Typography.subhead, { color: colors.tint }]}>Duplicate Split</Text>
+            </Pressable>
+          )}
         </RNView>
       )}
     </View>
@@ -217,8 +271,39 @@ export default function WorkoutScreen() {
     refetchDashboard();
   };
 
-  // A swipe asks first, like deleting a logged workout in History or a meal
+  const duplicate = (kind: 'split' | 'workout', id: string, name: string) => {
+    const split = kind === 'split';
+    Alert.prompt(split ? 'Duplicate Split' : 'Duplicate Workout',
+      split ? 'Copy the weekly schedule and targets. History stays with the original.' :
+        'Create an independent copy in Other Workouts, without scheduling a second training day.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Create Copy', onPress: (title?: string) => {
+          if (!title?.trim()) return Alert.alert('Enter a name for your copy');
+          try {
+            const copy = copyPlan(kind, id, title);
+            reload();
+            router.push(split ? { pathname: '/workout/edit-split', params: { splitId: copy } } : { pathname: '/workout/edit-template', params: { templateId: copy } });
+          } catch (error) {
+            logError('duplicate-plan', error);
+            Alert.alert('Could not duplicate this plan', 'Please try again.');
+          }
+        } },
+      ], 'plain-text', (split ? name : stripDayPrefix(name)) + ' Copy');
+  };
+
+  const options = (template: TemplateWithDetails) => Alert.alert(template.name, 'Workout plan', [
+    { text: 'Edit Workout', onPress: () => router.push({ pathname: '/workout/edit-template', params: { templateId: template.id } }) },
+    { text: 'Duplicate Workout', onPress: () => duplicate('workout', template.id, template.name) },
+    { text: 'Delete Workout', style: 'destructive', onPress: () => handleDeleteTemplate(template) },
+    { text: 'Cancel', style: 'cancel' },
+  ]);
+
   const handleDeleteTemplate = (template: { id: string; name: string }) => {
+    if (restoring || template.id === activeTemplateId) {
+      Alert.alert('Workout in progress', 'Finish or discard the active workout before deleting its plan.');
+      return;
+    }
     Alert.alert(`Delete ${template.name}?`, 'The workout and its exercises are removed from your splits. Workouts you’ve already logged stay in History.', [
       { text: 'Cancel', style: 'cancel' },
       {
@@ -263,6 +348,9 @@ export default function WorkoutScreen() {
     );
   }
 
+  const withDuration = (template: TemplateWithDetails) => template.lastPerformed
+    ? { ...template, minutes: estimateFor(template.id)?.minutes ?? template.minutes }
+    : template;
   const allTemplates = [...splits.flatMap(s => s.templates), ...standaloneTemplates];
   const plannedDays = allTemplates.flatMap(t => t.dayOfWeek === null ? [] : [t.dayOfWeek]);
 
@@ -325,8 +413,8 @@ export default function WorkoutScreen() {
 
   return (
     <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.sm }]}
+      style={[styles.container, { backgroundColor: colors.background, marginTop: insets.top }]}
+      contentContainerStyle={[styles.content, { paddingTop: Spacing.sm }]}
     >
       <RNView style={styles.header}>
         {/* Recomputed on every render, and the tab re-renders each time it comes into focus */}
@@ -392,7 +480,9 @@ export default function WorkoutScreen() {
           key={split.id}
           title={split.name}
           description={split.description}
-          templates={split.templates}
+          templates={split.templates.map(withDuration)}
+          onCopySplit={() => duplicate('split', split.id, split.name)}
+          onOptions={options}
           onDeleteTemplate={handleDeleteTemplate}
           editLabel="Edit Split"
           onEdit={() => router.push(`/workout/edit-split?splitId=${split.id}`)}
@@ -402,7 +492,8 @@ export default function WorkoutScreen() {
       {standaloneTemplates.length > 0 && (
         <TemplateGroup
           title="Other Workouts"
-          templates={standaloneTemplates}
+          templates={standaloneTemplates.map(withDuration)}
+          onOptions={options}
           onDeleteTemplate={handleDeleteTemplate}
           editLabel="Edit"
           countNoun="workouts"

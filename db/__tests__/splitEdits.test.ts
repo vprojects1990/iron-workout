@@ -52,7 +52,7 @@ describe('applySplitEdit', () => {
   it('writes the split, day changes, new days and removals in one synchronous transaction', () => {
     const { log, database } = fakeDb(['tue']);
     applySplitEdit('split-1', plan, database as never);
-    expect(log).toEqual(['begin', 'update', 'update', 'values:Sunday - Arms', 'insert', 'delete', 'delete', 'commit']);
+    expect(log).toEqual(['begin', 'update', 'update', 'values:Sunday - Arms', 'insert', 'update', 'delete', 'delete', 'commit']);
   });
 
   it('only deletes days that belong to this split', () => {

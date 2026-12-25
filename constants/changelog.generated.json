@@ -1,5 +1,33 @@
 [
   {
+    "version": "1.41.0",
+    "date": "2026-12-25",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Plan training and rest days from split cards with muscle groups, exercise counts and estimated duration.",
+            "sub": []
+          },
+          {
+            "text": "Duplicate a split or workout, drag exercises into order, swap movements and set workout-specific rest and rep targets.",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "Confirm removals and protect active plans while keeping logged workouts in History.",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.40.1",
     "date": "2026-12-24",
     "groups": [

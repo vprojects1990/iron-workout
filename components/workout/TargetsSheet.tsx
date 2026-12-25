@@ -1,5 +1,7 @@
+import { REST_OPTIONS } from '@/constants/Training';
+import { Chip } from '@/components/ui/Chip';
 import React, { useEffect, useState } from 'react';
-import { Modal, StyleSheet, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, useColors } from '@/components/Themed';
 import { SheetHeader } from '@/components/ui/SheetHeader';
 import { Stepper } from '@/components/ui/Stepper';
@@ -13,7 +15,7 @@ import {
   type TemplateTargets,
 } from '@/utils/templateTargets';
 
-type Targets = { targetSets: number; targetRepMin: number; targetRepMax: number };
+type Targets = { restSeconds?: number | null; targetSets: number; targetRepMin: number; targetRepMax: number };
 
 interface TargetsSheetProps {
   visible: boolean;
@@ -25,6 +27,7 @@ interface TargetsSheetProps {
 }
 
 const fill = (t: TemplateTargets): Targets => ({
+  ...(t.restSeconds != null ? { restSeconds: t.restSeconds } : {}),
   targetSets: t.targetSets ?? DEFAULT_TARGETS.targetSets,
   targetRepMin: t.targetRepMin ?? t.targetRepMax ?? DEFAULT_TARGETS.targetRepMin,
   targetRepMax: t.targetRepMax ?? t.targetRepMin ?? DEFAULT_TARGETS.targetRepMax,
@@ -55,12 +58,19 @@ export function TargetsSheet({ visible, exerciseName, initial, onCancel, onDone 
           left={{ label: 'Cancel', onPress: onCancel }}
           right={{ label: 'Done', emphasis: true, disabled: !!error, onPress: () => !error && onDone(targets) }}
         />
-        <View style={styles.content}>
+        <ScrollView contentContainerStyle={styles.content}>
           <Text style={[styles.exercise, { color: colors.text }]} numberOfLines={2}>
             {exerciseName}
           </Text>
           <Text style={[styles.summary, { color: colors.textSecondary }]}>{formatTargets(targets)}</Text>
 
+          <View style={styles.choices}>
+            {[[3, 8, 12], [4, 6, 8], [5, 5, 5]].map(([sets, low, high]) => (
+              <Chip key={sets} label={sets + ' × ' + low + (high !== low ? '–' + high : '')}
+                selected={targets.targetSets === sets && targets.targetRepMin === low && targets.targetRepMax === high}
+                onPress={() => setTargets(t => ({ ...t, targetSets: sets, targetRepMin: low, targetRepMax: high }))} />
+            ))}
+          </View>
           <View style={[styles.group, { backgroundColor: colors.card, borderColor: colors.separator }]}>
             <Stepper
               label="Sets"
@@ -90,18 +100,28 @@ export function TargetsSheet({ visible, exerciseName, initial, onCancel, onDone 
             />
           </View>
 
+          <Text style={[Typography.headline, { marginTop: Spacing.lg }]}>Rest between sets</Text>
+          <View style={styles.choices}>
+            {[null, ...REST_OPTIONS].map(seconds => (
+              <Chip key={seconds ?? 'default'} label={seconds ? seconds + 's' : 'Default'}
+                selected={(targets.restSeconds ?? null) === seconds}
+                onPress={() => setTargets(t => ({ ...t, restSeconds: seconds }))} />
+            ))}
+          </View>
           <Text style={[styles.footnote, { color: colors.textSecondary }]}>
+            Rest applies to this workout only. Default uses your exercise or app preference.{' '}
             A workout opens with this many sets. When every set reaches the max reps, Insights marks the exercise
             ready to increase.
           </Text>
           {error ? <Text style={[styles.footnote, { color: colors.error }]}>{error}</Text> : null}
-        </View>
+        </ScrollView>
       </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs, marginVertical: Spacing.md },
   container: {
     flex: 1,
   },

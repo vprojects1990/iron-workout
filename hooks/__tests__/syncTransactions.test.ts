@@ -8,7 +8,7 @@ let mockFailOnTable: string | null = null;
 function mockChain(kind: string, table: { _name?: string }) {
   const c: Record<string, unknown> = {};
   const self = () => c;
-  for (const m of ['where', 'values', 'from', 'onConflictDoUpdate']) c[m] = self;
+  for (const m of ['where', 'set', 'values', 'from', 'onConflictDoUpdate']) c[m] = self;
   c.run = () => {
     if (mockFailOnTable && table._name === mockFailOnTable) throw new Error('constraint failed');
     mockLog.push(`${kind}:${table._name}`);
@@ -22,6 +22,7 @@ function mockChain(kind: string, table: { _name?: string }) {
 
 jest.mock('@/db', () => {
   const tx = {
+    update: (t: { _name?: string }) => mockChain('update', t),
     delete: (t: { _name?: string }) => mockChain('delete', t),
     insert: (t: { _name?: string }) => mockChain('insert', t),
     select: () => ({ from: (t: { _name?: string }) => mockChain('select', t) }),
@@ -74,7 +75,7 @@ describe('synchronous transactions', () => {
 
   it('deletes a split, its templates and their exercises atomically', async () => {
     await useWorkoutMutations().deleteWorkoutSplit('split1');
-    expect(mockLog).toEqual(['begin', 'select', 'delete:template_exercises', 'delete:workout_templates', 'delete:workout_splits', 'commit']);
+    expect(mockLog).toEqual(['begin', 'select', 'update:workout_sessions', 'delete:template_exercises', 'delete:workout_templates', 'delete:workout_splits', 'commit']);
   });
 
   it('rolls back a failed delete and reports the error', async () => {
