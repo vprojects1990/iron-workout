@@ -1,5 +1,24 @@
 [
   {
+    "version": "1.43.1",
+    "date": "2026-12-26",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Compare cumulative workouts, working sets and training volume in History. Switch between week and month, or choose a date range.",
+            "sub": []
+          },
+          {
+            "text": "Tap or drag across the chart to compare daily progress with the previous period.",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.43.0",
     "date": "2026-12-26",
     "groups": [

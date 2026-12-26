@@ -1,3 +1,4 @@
+import { HistoryProgress } from '@/components/history/HistoryProgress';
 import { durations, matchesHistory, type Duration } from '@/utils/historyTools';
 import { stripDayPrefix } from '@/utils/nextWorkout';
 import { StyleSheet, TextInput, Pressable, ActivityIndicator, Alert, ScrollView, View as RNView } from 'react-native';
@@ -20,7 +21,7 @@ import { Typography, TextStyles } from '@/constants/Typography';
 import { Spacing, Radius, Layout } from '@/constants/Spacing';
 import { haptics } from '@/utils/haptics';
 import { EQUIPMENT_LABELS } from '@/constants/Labels';
-import { getStartOfWeek, formatDuration } from '@/utils/dates';
+import { formatDuration } from '@/utils/dates';
 import { groupSessionsByWeek, formatSessionDate } from '@/components/history/groupSessionsByWeek';
 import { logError } from '@/utils/errorLog';
 import { setLabels } from '@/utils/previousSets';
@@ -224,16 +225,6 @@ export default function HistoryScreen() {
     const bounds = rangeBounds(range, new Date(dayKey));
     return matching.filter(h => inRange(h.completedAt, bounds));
   }, [matching, range, dayKey]);
-  const summaries = useMemo(() => {
-    const now = new Date(dayKey);
-    const periods = range ? [['Selected', shown] as const] :
-      [ ['This week', getStartOfWeek(now)], ['This month', new Date(now.getFullYear(), now.getMonth(), 1)] ] as const;
-    return periods.map(([label, source]) => {
-      const rows = source instanceof Date ? matching.filter(h => h.completedAt >= source) : source;
-      return { label, count: rows.length, sets: rows.reduce((n, h) => n + h.totalSets, 0),
-        volume: rows.reduce((n, h) => n + h.totalVolume, 0) };
-    });
-  }, [matching, shown, dayKey, range]);
   // The most recent session starts open; others open on tap (several can be open).
   // Explicit choices are stored per session, so they survive the newest session changing.
   const [overrides, setOverrides] = useState<Map<string, boolean>>(new Map());
@@ -375,16 +366,7 @@ export default function HistoryScreen() {
               </RNView>
             )}
             {history.length > 0 && (
-              <RNView style={[styles.card, { backgroundColor: colors.card, borderColor: colors.separator, padding: Spacing.md, gap: Spacing.sm, marginBottom: Spacing.md }]}>
-                {summaries.map(row => (
-                  <RNView key={row.label} style={styles.exerciseHeader}>
-                    <Text style={[Typography.footnote, { fontWeight: '600' }]}>{row.label}</Text>
-                    <Text style={[Typography.footnote, { color: colors.textSecondary }]}>
-                      {row.count} {row.count === 1 ? 'workout' : 'workouts'} · {row.sets} sets · {Math.round(convertWeight(row.volume, unit)).toLocaleString()} {unit}
-                    </Text>
-                  </RNView>
-                ))}
-              </RNView>
+              <HistoryProgress rows={matching} range={range} today={dayKey} unit={unit} />
             )}
             {range ? (
               <RNView style={styles.rangeRow}>
