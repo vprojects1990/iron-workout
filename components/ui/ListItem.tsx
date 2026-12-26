@@ -6,7 +6,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/utils/feedback';
 import { useColors } from '@/components/Themed';
 import { Typography } from '@/constants/Typography';
 import { Spacing, Layout } from '@/constants/Spacing';

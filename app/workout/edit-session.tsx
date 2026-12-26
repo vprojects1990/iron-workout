@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, ScrollView, TextInput, Pressable, Alert, AccessibilityInfo, View as RNView } from 'react-native';
 import { useLocalSearchParams, useRouter, useNavigation } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/utils/feedback';
 import { eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { setLogs, workoutSessions } from '@/db/schema';

@@ -112,6 +112,7 @@ export const foodSearchCache = sqliteTable('food_search_cache', {
 
 // User settings
 export const userSettings = sqliteTable('user_settings', {
+  personalisation: text('personalisation').notNull().default('{}'),
   id: text('id').primaryKey().default('default'),
   weightUnit: text('weight_unit').notNull().default('kg'), // kg | lbs
   defaultRestSeconds: integer('default_rest_seconds').notNull().default(90),

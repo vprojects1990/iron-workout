@@ -1,3 +1,4 @@
+import { applyPreferences, decodePreferences } from '@/utils/personalisation';
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useColorScheme as useSystemColorScheme } from 'react-native';
 import { db } from '@/db';
@@ -32,6 +33,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
           .where(eq(userSettings.id, 'default'))
           .limit(1);
 
+        applyPreferences(decodePreferences(result[0]?.personalisation));
         if (result.length > 0 && result[0].theme) {
           setThemeState(result[0].theme as Theme);
         }

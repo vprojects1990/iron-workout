@@ -15,7 +15,7 @@ import { useWorkoutMutations } from '@/hooks/useWorkoutTemplates';
 import { Ionicons } from '@expo/vector-icons';
 import { StepIndicator } from '@/components/wizard/StepIndicator';
 import { DayPicker, WorkoutDay } from '@/components/wizard/DayPicker';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/utils/feedback';
 import { Card, Button, Badge, SheetHeader, SheetAction } from '@/components/ui';
 import { ExercisePickerModal, EQUIPMENT_LABELS, TargetsSheet } from '@/components/workout';
 import { DEFAULT_TARGETS, formatTargets, hasTargets, toSaveRows, type TemplateTargets } from '@/utils/templateTargets';

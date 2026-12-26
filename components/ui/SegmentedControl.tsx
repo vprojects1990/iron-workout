@@ -5,7 +5,7 @@ import Animated, {
   useAnimatedStyle,
   withSpring,
 } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/utils/feedback';
 import { useColors } from '@/components/Themed';
 import { Typography } from '@/constants/Typography';
 import { Radius, Spacing } from '@/constants/Spacing';

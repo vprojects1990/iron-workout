@@ -1,4 +1,4 @@
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/utils/feedback';
 
 /**
  * Standardized haptic feedback patterns for the app

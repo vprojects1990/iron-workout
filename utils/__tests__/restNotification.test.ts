@@ -1,3 +1,4 @@
+import { applyPreferences, defaultPreferences } from '../personalisation';
 import * as Notifications from 'expo-notifications';
 import {
   scheduleRestEnd,
@@ -103,3 +104,15 @@ describe('installForegroundNotificationHandler', () => {
 });
 
 afterAll(() => jest.restoreAllMocks());
+
+it('schedules a silent lock-screen alert when timer sound is off', async () => {
+  applyPreferences({ ...defaultPreferences, timerSound: false });
+  try {
+    await scheduleRestEnd(NOW + 75000, NOW);
+    expect(N.scheduleNotificationAsync).toHaveBeenCalledWith(expect.objectContaining({
+      content: expect.objectContaining({ sound: false }),
+    }));
+  } finally {
+    applyPreferences(defaultPreferences);
+  }
+});

@@ -24,7 +24,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/utils/feedback';
 import { Text, View, useColors } from '@/components/Themed';
 import { SheetHeader } from '@/components/ui/SheetHeader';
 import { Badge } from '@/components/ui/Badge';

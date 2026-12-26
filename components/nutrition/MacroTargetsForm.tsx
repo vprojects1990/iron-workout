@@ -1,3 +1,4 @@
+import { macroBalance } from '@/utils/personalisation';
 import React, { useState } from 'react';
 import { View, Text, TextInput, Pressable, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
 import { useColors } from '@/components/Themed';
@@ -34,11 +35,12 @@ export function MacroTargetsForm({ currentTargets, onSave, onCancel, saving = fa
     fat: currentTargets.fat.toString(),
   });
 
+  const clamp = (key: keyof Targets) => Math.min(MAX[key], Math.max(0, Math.round(Number(values[key]) || 0)));
+  const targets = { calories: clamp('calories'), protein: clamp('protein'), carbs: clamp('carbs'), fat: clamp('fat') };
+  const balance = macroBalance(targets);
+  const palette = [colors.macroProteinText, colors.macroCarbsText, colors.macroFat];
   const handleSave = () => {
-    if (saving) return;
-    // The success haptic waits for the screen to confirm the save
-    const clamp = (key: keyof Targets) => Math.min(MAX[key], Math.max(0, Number(values[key]) || 0));
-    onSave({ calories: clamp('calories'), protein: clamp('protein'), carbs: clamp('carbs'), fat: clamp('fat') });
+    if (!saving) onSave(targets);
   };
 
   const inputStyle = [
@@ -59,6 +61,21 @@ export function MacroTargetsForm({ currentTargets, onSave, onCancel, saving = fa
         Daily Macro Targets
       </Text>
 
+      <View style={{ gap: 10, marginBottom: Spacing.lg }}>
+        <Text style={[Typography.headline, { color: colors.text }]}>{balance.total.toLocaleString()} kcal from macros</Text>
+        <View style={{ height: 10, borderRadius: 5, overflow: 'hidden', flexDirection: 'row', backgroundColor: colors.fillTertiary }}>
+          {balance.shares.map((share, i) => share > 0 && <View key={i} style={{ flex: share, backgroundColor: palette[i] }} />)}
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+          {balance.percentages.map((percent, i) => (
+            <Text key={i} style={[Typography.footnote, { color: palette[i] }]}>{FIELDS[i + 1].label} {percent}%</Text>
+          ))}
+        </View>
+        <Text style={[Typography.subhead, { color: balance.remaining === 0 ? colors.successText : colors.textSecondary }]}>
+          {balance.remaining === 0 ? 'Macros match your calorie target' :
+            Math.abs(balance.remaining).toLocaleString() + (balance.remaining > 0 ? ' kcal left to allocate' : ' kcal over target')}
+        </Text>
+      </View>
       {FIELDS.map(field => (
         <View key={field.key} style={styles.targetRow}>
           {/* The visible label is for sight; VoiceOver hears the field's own label */}

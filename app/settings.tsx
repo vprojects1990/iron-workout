@@ -1,3 +1,6 @@
+import { PersonalSettings } from '@/components/PersonalSettings';
+import { applyPreferences, decodePreferences } from '@/utils/personalisation';
+import { useMacroTargets } from '@/hooks/useMealTracking';
 import { StyleSheet, ScrollView, Pressable, ActivityIndicator, Alert, View as RNView } from 'react-native';
 import { useRef, useState } from 'react';
 import { exportData } from '@/utils/exportData';
@@ -29,15 +32,9 @@ const VERSION_LABEL = versionLabel();
 
 type Theme = 'light' | 'dark' | 'system';
 
-const REST_OPTIONS = [
-  { label: '60s', value: 60 },
-  { label: '90s', value: 90 },
-  { label: '120s', value: 120 },
-  { label: '180s', value: 180 },
-];
-
 export default function SettingsScreen() {
   const router = useRouter();
+  const nutrition = useMacroTargets();
   const hasLoadedRef = useRef(false);
   const colors = useColors();
   const {
@@ -187,6 +184,8 @@ export default function SettingsScreen() {
             } catch (e) {
               logError('theme-apply', e);
             }
+            if (parsed.settings?.personalisation) applyPreferences(decodePreferences(parsed.settings.personalisation));
+            void nutrition.fetchTargets();
             void refetchSettings();
             setRestoring(false);
             Alert.alert('Backup restored', 'Your workouts, meals and settings are back.');
@@ -244,51 +243,10 @@ export default function SettingsScreen() {
       {header}
 
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         style={styles.content}
         contentContainerStyle={styles.contentContainer}
       >
-        {/* Units Section */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-            UNITS
-          </Text>
-          <Card variant="filled" style={styles.card}>
-            <Text style={[styles.settingLabel, { color: colors.text }]}>
-              Weight Unit
-            </Text>
-            <SegmentedControl<WeightUnit>
-              options={[
-                { label: 'kg', value: 'kg' },
-                { label: 'lbs', value: 'lbs' },
-              ]}
-              selectedValue={settings.weightUnit as WeightUnit}
-              onValueChange={updateWeightUnit}
-              style={styles.segmentedControl}
-            />
-          </Card>
-        </View>
-
-        {/* Rest Timer Section */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-            REST TIMER
-          </Text>
-          <Card variant="filled" style={styles.card}>
-            <Text style={[styles.settingLabel, { color: colors.text }]}>
-              Default Rest Time
-            </Text>
-            <SegmentedControl
-              options={REST_OPTIONS.map(opt => ({
-                label: opt.label,
-                value: String(opt.value)
-              }))}
-              selectedValue={String(settings.defaultRestSeconds)}
-              onValueChange={(value) => updateDefaultRestSeconds(Number(value))}
-              style={styles.segmentedControl}
-            />
-          </Card>
-        </View>
-
         {/* Appearance Section */}
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
@@ -311,10 +269,12 @@ export default function SettingsScreen() {
           </Card>
         </View>
 
+        <PersonalSettings nutrition={nutrition} unit={settings.weightUnit as WeightUnit}
+          onUnit={updateWeightUnit} rest={settings.defaultRestSeconds} onRest={updateDefaultRestSeconds} />
         {/* Data Section */}
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-            DATA
+            DATA MANAGEMENT
           </Text>
           <Card variant="filled" style={styles.card} padding="none">
             <Pressable
@@ -373,7 +333,7 @@ export default function SettingsScreen() {
         {/* Change Log Section */}
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-            CHANGE LOG
+            ABOUT
           </Text>
           <Card variant="filled" style={styles.card} padding="none">
             <Pressable
@@ -444,7 +404,7 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.xl,
   },
   section: {
-    marginBottom: Spacing.xxl,
+    marginBottom: Spacing.xl,
   },
   sectionTitle: {
     ...Typography.footnote,
@@ -485,7 +445,7 @@ const styles = StyleSheet.create({
   versionText: {
     ...Typography.footnote,
     textAlign: 'center',
-    marginBottom: Spacing.xxl,
+    marginBottom: Spacing.xl,
   },
   actionText: {
     ...Typography.body,

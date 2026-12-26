@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, Pressable, TextInput, Modal, AccessibilityInfo } from 'react-native';
 import { View, Text, useColors } from '@/components/Themed';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/utils/feedback';
 import { Button } from '@/components/ui';
 import { Typography } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';

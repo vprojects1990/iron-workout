@@ -5,7 +5,7 @@ import { Typography, TextStyles } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
 import { Ionicons } from '@expo/vector-icons';
 import { Confetti } from './Confetti';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/utils/feedback';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,

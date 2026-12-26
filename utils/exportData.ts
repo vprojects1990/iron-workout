@@ -33,6 +33,7 @@ export async function exportData(): Promise<void> {
       weightUnit: userSettings.weightUnit,
       defaultRestSeconds: userSettings.defaultRestSeconds,
       theme: userSettings.theme,
+      personalisation: userSettings.personalisation,
     }).from(userSettings).all(),
   };
 

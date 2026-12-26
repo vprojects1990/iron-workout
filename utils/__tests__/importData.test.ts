@@ -214,3 +214,10 @@ it('restores a favourite with no rest or weight overrides', () => {
   const result = parseBackup(backup({ exercisePreferences: [{ exerciseId: 'bench-press-barbell', favourite: true }] }), known);
   expect(result.exercisePreferences).toEqual([{ exerciseId: 'bench-press-barbell', favourite: true, restSeconds: null, weightUnit: null }]);
 });
+
+it('preserves saved preferences and body metrics when importing a backup', () => {
+  const personalisation = JSON.stringify({ currentKg: 75, weeklyKg: -0.25, haptics: false });
+  const parsed = parseBackup(backup({ userSettings: [{ personalisation, defaultRestSeconds: 75 }] }), known);
+  expect(JSON.parse(parsed.settings!.personalisation!)).toMatchObject({ currentKg: 75, weeklyKg: -0.25, haptics: false });
+  expect(parsed.settings?.defaultRestSeconds).toBe(75);
+});

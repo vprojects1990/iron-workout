@@ -85,24 +85,10 @@ export function recentMealsFrom(rows: MealLog[]): MealLog[] {
 export function useMealTracking(selectedDate: string, weekOffset: number = 0) {
   const [recentMeals, setRecentMeals] = useState<MealLog[]>([]);
   const [meals, setMeals] = useState<MealLog[]>([]);
-  const [targets, setTargets] = useState<MealTarget | null>(null);
+  const { targets, fetchTargets, updateTargets, error: targetError } = useMacroTargets();
   const [weekSummary, setWeekSummary] = useState<WeekDaySummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
-
-  // ── Fetch targets ──
-
-  const fetchTargets = useCallback(async () => {
-    try {
-      const result = await db
-        .select()
-        .from(mealTargets)
-        .where(eq(mealTargets.id, 'default'));
-      setTargets(result[0] ?? null);
-    } catch (e) {
-      setError(e instanceof Error ? e : new Error('Failed to fetch targets'));
-    }
-  }, []);
 
   // ── Fetch meals for selected date ──
 
@@ -184,9 +170,9 @@ export function useMealTracking(selectedDate: string, weekOffset: number = 0) {
 
   // ── Effects ──
 
-  useEffect(() => {
-    fetchTargets();
-  }, [fetchTargets]);
+  const refetch = useCallback(async () => {
+    await Promise.all([fetchTargets(), fetchMeals()]);
+  }, [fetchTargets, fetchMeals]);
 
   useEffect(() => {
     fetchMeals();
@@ -268,6 +254,47 @@ export function useMealTracking(selectedDate: string, weekOffset: number = 0) {
     }
   }, [fetchMeals, fetchWeekSummary]);
 
+  // ── Computed ──
+
+  const totals = useMemo(() => computeMacroTotals(meals), [meals]);
+
+  return {
+    meals,
+    recentMeals,
+    targets,
+    totals,
+    weekSummary,
+    loading,
+    error: error ?? targetError,
+    addMeal,
+    updateMeal,
+    deleteMeal,
+    updateTargets,
+    refetch,
+  };
+}
+
+export function useMacroTargets() {
+  const [targets, setTargets] = useState<MealTarget | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
+  // ── Fetch targets ──
+
+  const fetchTargets = useCallback(async () => {
+    try {
+      const result = await db
+        .select()
+        .from(mealTargets)
+        .where(eq(mealTargets.id, 'default'));
+      setError(null);
+      setTargets(result[0] ?? null);
+    } catch (e) {
+      setError(e instanceof Error ? e : new Error('Failed to fetch targets'));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   const updateTargets = useCallback(async (
     newTargets: { calories: number; protein: number; carbs: number; fat: number }
   ): Promise<boolean> => {
@@ -281,30 +308,13 @@ export function useMealTracking(selectedDate: string, weekOffset: number = 0) {
         set: { ...newTargets, updatedAt: new Date() },
       });
       await fetchTargets();
-      await fetchWeekSummary();
       return true;
     } catch (e) {
       logError('update-targets', e);
       return false;
     }
-  }, [fetchTargets, fetchWeekSummary]);
+  }, [fetchTargets]);
 
-  // ── Computed ──
-
-  const totals = useMemo(() => computeMacroTotals(meals), [meals]);
-
-  return {
-    meals,
-    recentMeals,
-    targets,
-    totals,
-    weekSummary,
-    loading,
-    error,
-    addMeal,
-    updateMeal,
-    deleteMeal,
-    updateTargets,
-    refetch: fetchMeals,
-  };
+  useEffect(() => { void fetchTargets(); }, [fetchTargets]);
+  return { targets, loading, error, fetchTargets, updateTargets };
 }

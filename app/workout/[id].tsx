@@ -1,3 +1,4 @@
+import { getPreferences } from '@/utils/personalisation';
 import { useState, useEffect, useRef } from 'react';
 import { StyleSheet, ScrollView, Pressable, Modal, KeyboardAvoidingView, View as RNView, Alert, Keyboard } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,7 +16,7 @@ import { workoutTemplates } from '@/db/schema';
 import { fetchLastSessionSets, fetchPreviousBests, fetchTemplateSchedule, type PreviousSet } from '@/db/queries';
 import { findNextWorkout, formatNextWorkout } from '@/utils/nextWorkout';
 import { eq } from 'drizzle-orm';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/utils/feedback';
 import { Audio } from 'expo-av';
 import { Button, SegmentedControl, Skeleton, Bone, CardBones, Toast, useToast, TOAST_SPACE } from '@/components/ui';
 import { Typography, TextStyles } from '@/constants/Typography';
@@ -276,7 +277,7 @@ export default function ActiveWorkoutScreen() {
       const { sound } = await Audio.Sound.createAsync(require('@/assets/sounds/timer-complete.mp3'));
       soundRef.current = sound;
     };
-    void loadSound();
+    void loadSound().catch(e => logError('load-sound', e));
     return () => {
       void soundRef.current?.unloadAsync();
     };
@@ -284,8 +285,8 @@ export default function ActiveWorkoutScreen() {
 
   useEffect(() => {
     if (restSeconds === 0) {
-      void soundRef.current?.replayAsync();
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      if (getPreferences().timerSound) void soundRef.current?.replayAsync().catch(e => logError('timer-sound', e));
+      void Haptics.timerAlert();
     }
   }, [restSeconds]);
 
@@ -501,18 +502,20 @@ export default function ActiveWorkoutScreen() {
     // The celebration has its own haptic; don't stack two
     if (!pr) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     try {
-      await contextCompleteSet(exercise.id, setNumber, reps, weightKg, rest);
+      await contextCompleteSet(exercise.id, setNumber, reps, weightKg, getPreferences().autoRest ? rest : null);
       setFollow({ card: exercise.id });
-      setRestAnchor({ exerciseInstanceId: exercise.id, setNumber });
-      startRestTimer(
-        rest,
-        exercises =>
-          buildRestInfo(exercises, exercise.id, setNumber, previousSets, (kg, ex) => {
-            const exUnit = ex.settings.weightUnitOverride ?? weightUnit;
-            // kg logged in lbs is stored to 3 decimals; one decimal is plenty on the Lock Screen
-            return `${Math.round(convertWeight(kg, exUnit) * 10) / 10} ${exUnit}`;
-          })
-      );
+      if (getPreferences().autoRest) {
+        setRestAnchor({ exerciseInstanceId: exercise.id, setNumber });
+        startRestTimer(
+          rest,
+          exercises =>
+            buildRestInfo(exercises, exercise.id, setNumber, previousSets, (kg, ex) => {
+              const exUnit = ex.settings.weightUnitOverride ?? weightUnit;
+              // kg logged in lbs is stored to 3 decimals; one decimal is plenty on the Lock Screen
+              return `${Math.round(convertWeight(kg, exUnit) * 10) / 10} ${exUnit}`;
+            })
+        );
+      }
       if (pr && previous) {
         setCelebration({
           id: Date.now(),
@@ -548,6 +551,7 @@ export default function ActiveWorkoutScreen() {
     });
     try {
       await contextCompleteWorkout();
+      if (getPreferences().completionSound) void soundRef.current?.replayAsync().catch(e => logError('finish-sound', e));
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setIsComplete(true);
     } catch (e) {
@@ -840,7 +844,8 @@ export default function ActiveWorkoutScreen() {
 
               <Text style={[styles.settingLabel, { color: colors.textSecondary }]}>Rest Timer</Text>
               <SegmentedControl
-                options={REST_OPTIONS.map(s => ({ label: `${s}s`, value: String(s) }))}
+                options={[...new Set([...REST_OPTIONS, defaultRestSeconds])].sort((a, b) => a - b)
+                  .map(s => ({ label: `${s}s`, value: String(s) }))}
                 selectedValue={String(menuExercise?.settings.restSecondsOverride ?? defaultRestSeconds)}
                 onValueChange={(value) => {
                   if (!activeExerciseMenu || !menuExercise) return;

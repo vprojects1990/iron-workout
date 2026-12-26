@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, View, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/utils/feedback';
 import { Text, useColors } from '@/components/Themed';
 import { Typography, TextStyles } from '@/constants/Typography';
 import { Spacing, Radius, Layout } from '@/constants/Spacing';

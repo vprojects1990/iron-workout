@@ -1,3 +1,4 @@
+import { decodePreferences } from './personalisation';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import { db } from '@/db';
@@ -107,7 +108,7 @@ export interface ParsedBackup {
   setLogs: (typeof setLogs.$inferInsert)[];
   mealTargets: (typeof mealTargets.$inferInsert)[];
   meals: (typeof mealLogs.$inferInsert)[];
-  settings: { weightUnit: 'kg' | 'lbs'; defaultRestSeconds: number; theme: 'light' | 'dark' | 'system' } | null;
+  settings: { personalisation?: string; weightUnit: 'kg' | 'lbs'; defaultRestSeconds: number; theme: 'light' | 'dark' | 'system' } | null;
   /** Remembered rest/unit per exercise (absent from backups made before 1.8.2). */
   exercisePreferences: (typeof exercisePreferences.$inferInsert)[];
   /** Entries left out: unknown exercises, unfinished sessions, ids clashing with built-in exercises. */
@@ -271,6 +272,8 @@ export function parseBackup(json: string, knownExerciseIds: Set<string>, builtIn
   if (settingsRow) {
     const rest = settingsRow.defaultRestSeconds;
     settings = {
+      ...(typeof settingsRow.personalisation === 'string'
+        ? { personalisation: JSON.stringify(decodePreferences(settingsRow.personalisation)) } : {}),
       weightUnit: settingsRow.weightUnit === 'lbs' ? 'lbs' : 'kg',
       theme: settingsRow.theme === 'light' || settingsRow.theme === 'dark' ? settingsRow.theme : 'system',
       defaultRestSeconds: typeof rest === 'number' && Number.isInteger(rest) && rest > 0 && rest <= 600 ? rest : 90,

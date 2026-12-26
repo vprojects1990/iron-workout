@@ -191,6 +191,9 @@ export async function runMigrations() {
 
   // Migration: one-time workout hints already seen (v1.27.0)
   const settingsCols = await db.all<{ name: string }>(sql`PRAGMA table_info(user_settings)`);
+  if (!settingsCols.some(c => c.name === 'personalisation')) {
+    await db.run(sql`ALTER TABLE user_settings ADD COLUMN personalisation TEXT NOT NULL DEFAULT '{}'`);
+  }
   if (!settingsCols.some(col => col.name === 'hints_seen')) {
     await db.run(sql`ALTER TABLE user_settings ADD COLUMN hints_seen TEXT NOT NULL DEFAULT ''`);
   }

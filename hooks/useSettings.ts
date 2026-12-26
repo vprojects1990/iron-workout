@@ -14,6 +14,7 @@ const DEFAULT_SETTINGS: UserSettings = {
   defaultRestSeconds: 90,
   theme: 'system',
   hintsSeen: '',
+  personalisation: '{}',
 };
 
 

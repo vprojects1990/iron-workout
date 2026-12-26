@@ -9,7 +9,7 @@ import { db } from '@/db';
 import { workoutTemplates } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/utils/feedback';
 import { Card, Badge, SheetHeader, Skeleton, CardBones } from '@/components/ui';
 import { ExercisePickerModal, EQUIPMENT_LABELS, TargetsSheet } from '@/components/workout';
 import { DEFAULT_TARGETS, formatTargets, hasTargets, toSaveRows, type TemplateTargets } from '@/utils/templateTargets';

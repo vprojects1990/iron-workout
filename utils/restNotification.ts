@@ -1,3 +1,4 @@
+import { getPreferences } from './personalisation';
 import * as Notifications from 'expo-notifications';
 import { logError } from '@/utils/errorLog';
 
@@ -47,7 +48,7 @@ export function scheduleRestEnd(endTimeMs: number, now = Date.now()): Promise<vo
     if (endTimeMs - Date.now() < 1000) return;
     await Notifications.scheduleNotificationAsync({
       identifier: REST_NOTIFICATION_ID,
-      content: { title: 'Rest over', body: 'Time for your next set.', sound: true },
+      content: { title: 'Rest over', body: 'Time for your next set.', sound: getPreferences().timerSound },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(endTimeMs) },
     });
   });
