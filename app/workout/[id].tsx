@@ -6,7 +6,7 @@ import { Text, View, useColors } from '@/components/Themed';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTemplateExercises } from '@/hooks/useWorkoutTemplates';
 import { useNextSessionProgress } from '@/hooks/useNextSessionProgress';
-import { suggestNextWeight } from '@/utils/progression';
+import { DEFAULT_REP_MAX, suggestNextWeight } from '@/utils/progression';
 import { ExercisePickerModal, ExerciseCard } from '@/components/workout';
 import { useSettings, convertToKg, convertWeight, WeightUnit } from '@/hooks/useSettings';
 import { useActiveWorkoutContext, WorkoutExercise, type RemovedSet } from '@/contexts/ActiveWorkoutContext';
@@ -544,7 +544,10 @@ export default function ActiveWorkoutScreen() {
       next: nextWorkoutNote(activeWorkout?.templateId ?? null),
       // The best moments, for the last screen (peak-end). Derived from the logged sets, so a
       // corrected or deleted set is reflected
-      records: sessionRecords(exercises, previousBests),
+      records: sessionRecords(exercises, previousBests).map(record => {
+        const best = previousBests?.get(record.exerciseId);
+        return { ...record, previousKg: record.kind === 'weight' ? best?.maxWeight : best?.maxE1rm };
+      }),
       comparison: volumeComparison(exercises, previousSets),
       // An exercise on two cards shows its record in the first card's unit
       units: new Map([...exercises].reverse().map(ex => [ex.exerciseId, (ex.settings.weightUnitOverride ?? weightUnit) as WeightUnit])),
@@ -594,14 +597,22 @@ export default function ActiveWorkoutScreen() {
    */
   const suggestionFor = (exercise: WorkoutExercise) => {
     const p = nextProgress.find(x => x.exerciseId === exercise.exerciseId);
-    if (!p?.readyToIncrease || p.currentWeight === null) return undefined;
+    if (!p || p.currentWeight === null) return undefined;
     const unit = exercise.settings.weightUnitOverride ?? weightUnit;
+    const top = p.targetRepMax ?? DEFAULT_REP_MAX;
+    if (!p.readyToIncrease) {
+      const lowest = Math.min(...p.lastSessionReps);
+      if (!(lowest > 0 && lowest < top)) return undefined;
+      const load = p.currentWeight > 0 ? convertWeight(p.currentWeight, unit) + ' ' + unit + ' × ' : '';
+      return { text: `Aim for ${load}${lowest + 1} reps on your ${lowest}-rep set`, prefill: null };
+    }
     const next = suggestNextWeight(p.currentWeight, exercise.equipment, unit);
-    if (!next) return { text: 'Add reps', prefill: null };
+    if (!next) return { text: `Reached ${top} reps · Try one more rep`, prefill: null };
+    const reps = p.targetRepMin ?? Math.min(8, top);
     return {
-      text: `Add weight: ${next.display} ${unit} (+${next.increase})`,
+      text: `Target · ${next.display} ${unit} × ${reps}\nReached ${top} reps on every top set`,
       // The bottom of the range; without one, 8 (or the top, if the range ends below 8)
-      prefill: { weight: next.kg, reps: p.targetRepMin ?? Math.min(8, p.targetRepMax ?? 8) },
+      prefill: { weight: next.kg, reps },
     };
   };
 

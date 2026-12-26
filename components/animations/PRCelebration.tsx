@@ -67,6 +67,10 @@ export function PRCelebration({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
 
+  const badgeStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: reduceMotion ? 1 : 1 + (scale.value - 1) * 4 }],
+  }));
+
   const containerStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
   }));
@@ -96,9 +100,9 @@ export function PRCelebration({
 
       <Animated.View style={[styles.card, { backgroundColor: colors.card }, containerStyle]} pointerEvents="none">
         {/* Trophy/star icon */}
-        <View style={[styles.iconContainer, { backgroundColor: colors.prBadge + '20' }]}>
+        <Animated.View style={[styles.iconContainer, badgeStyle, { backgroundColor: colors.prBadge + '20' }]}>
           <Ionicons name="trophy" size={48} color={colors.prBadge} />
-        </View>
+        </Animated.View>
 
         {/* Title */}
         <Text style={[styles.title, { color: colors.prBadge }]}>New PR</Text>

@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.44.0] - 2026-12-26
+
+### Added
+- Explore all-time best lifts, strength trends and a personal record timeline in Insights. Open a milestone to review the workout.
+- Switch strength charts between one, three, six or twelve months and all time.
+- See why a target increased, celebrate with an animated trophy and compare records with previous bests after training.
+
 ## [1.43.1] - 2026-12-26
 
 ### Added

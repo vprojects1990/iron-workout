@@ -1,5 +1,28 @@
 [
   {
+    "version": "1.44.0",
+    "date": "2026-12-26",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Explore all-time best lifts, strength trends and a personal record timeline in Insights. Open a milestone to review the workout.",
+            "sub": []
+          },
+          {
+            "text": "Switch strength charts between one, three, six or twelve months and all time.",
+            "sub": []
+          },
+          {
+            "text": "See why a target increased, celebrate with an animated trophy and compare records with previous bests after training.",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.43.1",
     "date": "2026-12-26",
     "groups": [

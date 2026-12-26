@@ -138,7 +138,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
   const handleForeground = useCallback(() => {
     void onAppActive();
     if (activeWorkout) {
-      setElapsedSeconds(Math.floor((Date.now() - activeWorkout.startedAt.getTime()) / 1000));
+      setElapsedSeconds(elapsedSince(activeWorkout.startedAt));
 
       if (activeWorkout.restEndTime !== null) {
         const remainingMs = activeWorkout.restEndTime - Date.now();
@@ -246,10 +246,10 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
       return;
     }
 
-    setElapsedSeconds(Math.floor((Date.now() - activeWorkout.startedAt.getTime()) / 1000));
+    setElapsedSeconds(elapsedSince(activeWorkout.startedAt));
 
     timerRef.current = setInterval(() => {
-      setElapsedSeconds(Math.floor((Date.now() - activeWorkout.startedAt.getTime()) / 1000));
+      setElapsedSeconds(elapsedSince(activeWorkout.startedAt));
     }, 1000);
 
     return () => {
@@ -785,7 +785,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
     if (!workout) return;
 
     // Compute duration at call time to avoid stale elapsedSeconds
-    const durationSeconds = Math.floor((Date.now() - workout.startedAt.getTime()) / 1000);
+    const durationSeconds = elapsedSince(workout.startedAt);
 
     try {
       await db
@@ -911,4 +911,9 @@ function rebuildExerciseState(
     extraInfo,
     id => toExerciseSettings(prefs.get(id))
   );
+}
+
+// A restored session can be ahead of the device clock after a clock change.
+function elapsedSince(start: Date) {
+  return Math.max(0, Math.floor((Date.now() - start.getTime()) / 1000));
 }

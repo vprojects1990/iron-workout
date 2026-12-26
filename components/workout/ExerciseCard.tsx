@@ -124,17 +124,17 @@ export function ExerciseCard({
           </Text>
           <Text style={[styles.meta, { color: colors.textTertiary }]}>
             {EQUIPMENT_LABELS[exercise.equipment as keyof typeof EQUIPMENT_LABELS] ?? exercise.equipment}
-            {suggestion ? (
-              <Text style={[styles.suggestion, { color: colors.successText }]} testID="suggestion">
-                {'  ·  '}↑ {suggestion.text}
-              </Text>
-            ) : null}
           </Text>
           {previous && (
             <Text style={[styles.meta, { color: colors.textSecondary }]}>
               Last time · {shownWeight(previous.weight, weightUnit)} {weightUnit} × {previous.reps}
             </Text>
           )}
+          {suggestion ? (
+            <Text style={[styles.suggestion, { color: colors.successText }]} testID="suggestion">
+              ↑ {suggestion.text}
+            </Text>
+          ) : null}
         </View>
         <Pressable
           onPress={onOpenMenu}
@@ -232,6 +232,8 @@ export function ExerciseCard({
 
 const styles = StyleSheet.create({
   suggestion: {
+    ...Typography.footnote,
+    marginTop: 4,
     fontWeight: '600',
   },
   card: {

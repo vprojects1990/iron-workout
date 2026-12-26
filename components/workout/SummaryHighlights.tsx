@@ -58,10 +58,15 @@ export function SummaryHighlights({ records, comparison, unitFor, unit }: Summar
               <Text style={[styles.recordText, { color: colors.text }]} numberOfLines={1}>
                 {r.exerciseName}
               </Text>
+              <View style={{alignItems: "flex-end"}}>
               <Text style={[styles.recordValue, { color: colors.text }]}>
                 {r.kind === 'e1rm' ? 'est. 1RM ' : ''}
                 {formatKg(r.valueKg, unitFor(r.exerciseId), r.kind === 'e1rm' ? 'half' : 'tenth')}
               </Text>
+              {r.previousKg != null && (
+                <Text style={{color:colors.textSecondary}}>From {formatKg(r.previousKg, unitFor(r.exerciseId), r.kind === 'e1rm' ? 'half' : 'tenth')}</Text>
+              )}
+              </View>
             </View>
           ))}
         </View>

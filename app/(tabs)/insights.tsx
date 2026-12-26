@@ -1,3 +1,4 @@
+import {Strength} from "@/components/insights/Strength";
 import { useState, useCallback, useMemo, useRef } from 'react';
 import { StyleSheet, ScrollView, Pressable, Modal, Platform, useWindowDimensions, View as RNView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -239,6 +240,7 @@ export default function InsightsScreen() {
           </RNView>
         </RNView>
 
+        <Strength data={data} unit={unit} />
         {/* Consistency */}
         <ChartCard
           label="Weekly workouts"

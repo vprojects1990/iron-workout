@@ -12,15 +12,16 @@ import { LineChart, type SelectSource } from '@/components/charts/LineChart';
 import { useExerciseHistory } from '@/hooks/useExerciseHistory';
 import { useSettings, convertWeight, type WeightUnit } from '@/hooks/useSettings';
 import { formatSets, chartWindow, sessionVolume } from '@/utils/exerciseHistory';
-import { roundHalf, E1RM_MAX_REPS } from '@/utils/records';
+import { beats, roundHalf, E1RM_MAX_REPS } from '@/utils/records';
 import { haptics } from '@/utils/haptics';
 import { Typography, TextStyles, FontFamilies } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
 
 type Metric = 'e1rm' | 'heaviest' | 'volume';
 
-/** The chart shows this many months back; the session list keeps everything. */
-const CHART_MONTHS = 12;
+/** Only the chart is filtered. The session list keeps everything. */
+const ranges = ['1M', '3M', '6M', '1Y', 'All'] as const;
+type Range = typeof ranges[number];
 const fmt = (n: number) => (Number.isInteger(n) ? n.toLocaleString() : n.toFixed(1));
 const shortDate = (d: Date) => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 const longDate = (d: Date) => d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
@@ -35,10 +36,14 @@ export default function ExerciseHistoryScreen() {
   const { exercise, sessions, loading, error, reload } = useExerciseHistory(id);
   const [metric, setMetric] = useState<Metric>('e1rm');
 
+  const [range, setRange] = useState<Range>('1Y');
+  const months = range === 'All' ? 0 : range === '1Y' ? 12 : parseInt(range,10);
+  const period = months === 1 ? 'past month' : months ? `past ${months} months` : 'all time';
+
   const toDisplay = (kg: number) => convertWeight(kg, unit);
 
   // Sessions that can be charted for the chosen metric (bodyweight-only sessions have no value),
-  // from the past CHART_MONTHS months only, so the trend stays readable. PRs are still judged on
+  // from the selected period only, so the trend stays readable. PRs are still judged on
   // all time, and the session list below keeps every session. The window is worked out again
   // whenever the history reloads (each time the screen comes into focus).
   const charted = useMemo(
@@ -49,17 +54,26 @@ export default function ExerciseHistoryScreen() {
     [sessions, metric]
   );
   const { points, hasOlder } = useMemo(() => {
-    const { inWindow, hasOlder: older } = chartWindow(charted, new Date(), CHART_MONTHS);
+    // Calculate before filtering so the first visible point keeps its all-time context.
+    const records = new Set<string>();
+    let best = 0;
+    for (const { s, value } of charted) {
+      if (metric !== 'volume' && best > 0 && beats({maxWeight:value,maxE1rm:0}, {maxWeight:best,maxE1rm:0})) {
+        records.add(s.sessionId);
+      }
+      best = Math.max(best, value);
+    }
+    const { inWindow, hasOlder: older } = months ? chartWindow(charted, new Date(), months) : { inWindow: charted, hasOlder: false };
     return {
       hasOlder: older,
       points: inWindow.map(({ s, value }) => ({
         value: metric === 'volume' ? Math.round(convertWeight(value, unit)) : roundHalf(convertWeight(value, unit)),
         label: shortDate(s.completedAt),
-        highlight: metric !== 'volume' && s.isPR,
+        highlight: records.has(s.sessionId),
         session: s,
       })),
     };
-  }, [charted, unit, metric]);
+  }, [charted, unit, metric, months]);
 
   // The session the readout shows: picked on the chart, else the latest. Kept by session id, so
   // reloading the same data keeps the pick; changing metric starts over.
@@ -156,7 +170,7 @@ export default function ExerciseHistoryScreen() {
   const metricName = metric === 'volume' ? 'Session volume' : metric === 'e1rm' ? 'Estimated 1RM' : 'Heaviest set';
   const summary =
     points.length > 1
-      ? `${metricName}, past ${CHART_MONTHS} months, ${fmt(points[0].value)} to ${fmt(points[points.length - 1].value)} ${unit} over ${points.length} sessions, best in that time ${fmt(
+      ? `${metricName}, ${period}, ${fmt(points[0].value)} to ${fmt(points[points.length - 1].value)} ${unit} over ${points.length} sessions, best in that time ${fmt(
           Math.max(...points.map(p => p.value))
         )}`
       : metricName;
@@ -201,6 +215,11 @@ export default function ExerciseHistoryScreen() {
           </RNView>
         ) : (
           <>
+            <SegmentedControl<Range>
+              options={ranges.map(value => ({ label: value, value }))}
+              selectedValue={range}
+              onValueChange={value => { setSelectedId(null); setRange(value); }}
+            />
             <SegmentedControl<Metric>
               options={[
                 { label: 'Est. 1RM', value: 'e1rm' },
@@ -248,9 +267,9 @@ export default function ExerciseHistoryScreen() {
               ) : (
                 <Text style={[styles.message, { color: colors.textSecondary }]}>
                   {points.length === 0 && hasOlder
-                    ? `No sessions in the past ${CHART_MONTHS} months. Older ones are listed below.`
+                    ? `No sessions in the ${period}. Older ones are listed below.`
                     : points.length === 1 && hasOlder
-                    ? `Only one session in the past ${CHART_MONTHS} months. Older ones are listed below.`
+                    ? `Only one session in the ${period}. Older ones are listed below.`
                     : points.length === 1
                     ? 'First result: ' + fmt(points[0].value) + ' ' + unit + '. Log another session to compare.'
                     : metric === 'e1rm'
@@ -267,7 +286,7 @@ export default function ExerciseHistoryScreen() {
                     </>
                   ) : null}
                   <Text style={[styles.legendText, styles.legendRange, { color: colors.textTertiary }]}>
-                    Past {CHART_MONTHS} months
+                    {period[0]!.toUpperCase() + period.slice(1)}
                   </Text>
                 </RNView>
               ) : null}

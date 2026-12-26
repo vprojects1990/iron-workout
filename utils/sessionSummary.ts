@@ -30,6 +30,7 @@ function loggedWorking(sets: readonly SetRow[]): SetLike[] {
 }
 
 export type SessionRecord = {
+  previousKg?: number;
   exerciseId: string;
   exerciseName: string;
   kind: PRKind;

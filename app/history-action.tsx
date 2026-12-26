@@ -18,6 +18,7 @@ const date = (item: WorkoutHistoryItem) => item.completedAt.toLocaleDateString(u
 
 export default function HistoryAction() {
   const { id, mode } = useLocalSearchParams<{ id: string; mode: string }>();
+  const record = mode === 'record';
   const compare = mode === 'compare';
   const colors = useColors();
   const { history, loading, error } = useWorkoutHistory();
@@ -30,7 +31,7 @@ export default function HistoryAction() {
   const failed = error || now.error || before.error;
   return (
     <>
-      <Stack.Screen options={{ title: compare ? 'Compare' : 'Repeat Workout', headerBackTitle: 'History', headerTintColor: colors.tint, headerStyle: { backgroundColor: colors.background }, headerTitleStyle: { color: colors.text } }} />
+      <Stack.Screen options={{ title: record ? 'Record workout' : compare ? 'Compare' : 'Repeat Workout', headerBackTitle: record ? 'Insights' : 'History', headerTintColor: colors.tint, headerStyle: { backgroundColor: colors.background }, headerTitleStyle: { color: colors.text } }} />
       <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.page}
         keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive">
         {failed ? <Text>Could not load this session. Reopen it from History.</Text> :
@@ -38,7 +39,21 @@ export default function HistoryAction() {
           !current || !now.details.length ? <Text>No logged sets available.</Text> : (
             <>
               <Text style={Typography.headline}>{current.templateName}</Text>
-              {compare ? previous ? (
+              {record ? (
+                <>
+                  <Text style={{color:colors.textSecondary}}>{date(current)}</Text>
+                  {now.details.map(ex => (
+                    <View key={ex.exerciseId} style={[styles.card,{backgroundColor:colors.card}]}>
+                      <Text style={Typography.headline}>{ex.name}</Text>
+                      {ex.sets.map((set,i) => (
+                        <Text key={i} style={{color:set.isPR ? colors.successText : colors.text}}>
+                          {shownWeight(set.weight,unit)} {unit} × {set.reps}{set.isWarmup ? ' · Warm-up' : set.isPR ? ' · PR' : ''}
+                        </Text>
+                      ))}
+                    </View>
+                  ))}
+                </>
+              ) : compare ? previous ? (
                 <Comparison current={current} previous={previous} unit={unit} now={now.details} before={before.details} />
               ) : <Text>No earlier matching workout yet. Repeat this session to build a comparison.</Text> : (
                 <Repeat current={current} details={now.details} unit={unit} />
