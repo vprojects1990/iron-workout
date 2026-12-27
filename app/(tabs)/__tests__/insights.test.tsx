@@ -89,9 +89,9 @@ describe('Insights', () => {
   it('leads each card with its number for the default 12 weeks', () => {
     const utils = render(<InsightsScreen />);
     expect(utils.getByLabelText(/^Workout time: average 53 minutes\./)).toBeTruthy();
-    expect(utils.getByLabelText('Workouts, 2')).toBeTruthy();
-    expect(utils.getByLabelText('Working sets, 2')).toBeTruthy();
-    expect(utils.getByLabelText('Avg time, 53 min')).toBeTruthy();
+    expect(utils.queryByLabelText('Workouts, 2')).toBeNull();
+    expect(utils.queryByLabelText('Working sets, 2')).toBeNull();
+    expect(utils.queryByLabelText('Avg time, 53 min')).toBeNull();
     expect(utils.getByText('53m')).toBeTruthy();
     expect(utils.getByRole('header', { name: 'Average workout time' })).toBeTruthy();
   });
@@ -102,7 +102,7 @@ describe('Insights', () => {
     fireEvent.press(utils.getByRole('button', { name: 'Lift range All' }));
     expect(utils.getByLabelText('Barbell Row, Volume, All')).toBeTruthy();
     expect(utils.getByText('+14.3%')).toBeTruthy();
-    expect(utils.getByLabelText('Workouts, 2')).toBeTruthy();
+    expect(utils.getByLabelText('Range 12 weeks')).toBeTruthy();
   });
 
   it('switches workout averages without changing the selected range', () => {
@@ -112,7 +112,7 @@ describe('Insights', () => {
     expect(utils.queryByLabelText(/^Workout time:/)).toBeNull();
     fireEvent.press(utils.getByRole('button', { name: 'Range Rest' }));
     expect(utils.getByLabelText(/^Planned rest: average 2 minutes\./)).toBeTruthy();
-    expect(utils.getByLabelText('Workouts, 2')).toBeTruthy();
+    expect(utils.getByLabelText('Range 12 weeks')).toBeTruthy();
   });
 
   it('offers all history instead of empty charts for a quiet range', () => {
@@ -120,13 +120,12 @@ describe('Insights', () => {
     const utils = render(<InsightsScreen />);
     expect(utils.queryByLabelText(/^Consistency:/)).toBeNull();
     fireEvent.press(utils.getByRole('button', { name: 'Show all history' }));
-    expect(utils.getByLabelText('Workouts, 1')).toBeTruthy();
+    expect(utils.getByLabelText(/^Workout time: average 90 minutes/)).toBeTruthy();
   });
 
   it('includes older workouts when the range is All', () => {
     const utils = render(<InsightsScreen />);
     fireEvent.press(utils.getByRole('button', { name: 'Range All' }));
-    expect(utils.getByLabelText('Workouts, 3')).toBeTruthy();
     expect(utils.getByLabelText(/^Workout time: average 65 minutes\./)).toBeTruthy();
   });
 

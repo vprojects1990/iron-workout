@@ -1,5 +1,29 @@
 [
   {
+    "version": "1.45.0",
+    "date": "2026-12-27",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Explore front and back muscle maps in Insights. Select a muscle to see direct and assisting sets, latest effort and a daily perceived recovery check-in.",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "Removed the summary strip above Personal Records.",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.44.0",
     "date": "2026-12-26",
     "groups": [

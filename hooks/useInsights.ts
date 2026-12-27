@@ -1,3 +1,4 @@
+import { secondaryGroups } from '@/utils/muscleLoad';
 import { useCallback, useRef, useState } from 'react';
 import { and, desc, eq, isNotNull } from 'drizzle-orm';
 import { db } from '@/db';
@@ -55,6 +56,7 @@ export function useInsights() {
           rir: setLogs.rir,
           name: exercises.name,
           primaryMuscle: exercises.primaryMuscle,
+          secondary: exercises.secondaryMuscles,
         })
         .from(setLogs)
         .innerJoin(workoutSessions, eq(setLogs.sessionId, workoutSessions.id))
@@ -78,7 +80,7 @@ export function useInsights() {
       const exerciseMap = new Map<string, InsightExercise>();
       const sets: InsightSet[] = setRows.map(r => {
         if (!exerciseMap.has(r.exerciseId)) {
-          exerciseMap.set(r.exerciseId, { id: r.exerciseId, name: r.name, primaryMuscle: r.primaryMuscle });
+          exerciseMap.set(r.exerciseId, { id: r.exerciseId, name: r.name, primaryMuscle: r.primaryMuscle, secondary: secondaryGroups(r.secondary) });
         }
         return {
           sessionId: r.sessionId,

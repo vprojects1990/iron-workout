@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.45.0] - 2026-12-27
+
+### Added
+- Explore front and back muscle maps in Insights. Select a muscle to see direct and assisting sets, latest effort and a daily perceived recovery check-in.
+
+### Changed
+- Removed the summary strip above Personal Records.
+
 ## [1.44.0] - 2026-12-26
 
 ### Added

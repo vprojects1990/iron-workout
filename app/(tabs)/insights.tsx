@@ -1,6 +1,7 @@
+import { MuscleMap } from '@/components/insights/MuscleMap';
 import {Strength} from "@/components/insights/Strength";
 import { useState, useCallback, useMemo, useRef } from 'react';
-import { StyleSheet, ScrollView, Pressable, Modal, Platform, useWindowDimensions, View as RNView } from 'react-native';
+import { StyleSheet, ScrollView, Pressable, Modal, Platform, View as RNView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, View, useColors } from '@/components/Themed';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -74,8 +75,6 @@ export default function InsightsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
-  const { width, fontScale } = useWindowDimensions();
-  const stacked = width < 360 || fontScale > 1.2;
   const [metric, setMetric] = useState<Metric>('time');
   const [range, setRange] = useState<InsightRange>('12w');
   const [dayFilter, setDayFilter] = useState<string | null>(null);
@@ -118,7 +117,7 @@ export default function InsightsScreen() {
       start,
       now,
       sessions,
-      workingSets: sets.length,
+      sets,
       time: workoutTime(sessions),
       volume: volume(sessions, sets),
       rest: rest(sessions, sets),
@@ -202,11 +201,6 @@ export default function InsightsScreen() {
         </RNView>
       );
     }
-    const summary = [
-      { label: 'Workouts', value: String(insights.sessions.length) },
-      { label: 'Working sets', value: String(insights.workingSets) },
-      { label: 'Avg time', value: time.averageMinutes === null ? '—' : `${time.averageMinutes} min` },
-    ];
     const thisWeek = cons.weeks[cons.weeks.length - 1]?.count ?? 0;
     const consCaption = [
       cons.perWeek === null ? 'first full week in progress' : null,
@@ -224,23 +218,8 @@ export default function InsightsScreen() {
 
     return (
       <>
-        <RNView style={[styles.summary, { backgroundColor: colors.card, borderColor: colors.separator }]}>
-          <Text style={[styles.date, { color: colors.textSecondary }]}>
-            {insights.start.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: insights.start.getFullYear() === insights.now.getFullYear() ? undefined : 'numeric' })}
-            {' – '}{insights.now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
-          </Text>
-          <RNView style={stacked ? styles.summaryStack : styles.summaryRow}>
-            {summary.map(item => (
-              <RNView key={item.label} accessible accessibilityLabel={`${item.label}, ${item.value}`}
-                style={stacked ? styles.statRow : styles.stat}>
-                <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{item.label}</Text>
-                <Text style={[styles.statValue, { color: colors.text }]}>{item.value}</Text>
-              </RNView>
-            ))}
-          </RNView>
-        </RNView>
-
         <Strength data={data} unit={unit} />
+        <MuscleMap sessions={insights.sessions} sets={insights.sets} exercises={data.exercises} />
         {/* Consistency */}
         <ChartCard
           label="Weekly workouts"
@@ -507,16 +486,9 @@ const styles = StyleSheet.create({
   legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: Spacing.sm, paddingBottom: Spacing.md, borderBottomWidth: StyleSheet.hairlineWidth },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  summary: { padding: Spacing.lg, gap: Spacing.sm, borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.large },
-  date: { ...Typography.footnote, fontWeight: '600' },
   // Reserve the plot while the new chart measures its width to keep the scroll position stable.
   metricCard: { minHeight: 300 },
-  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.xs },
-  summaryStack: { gap: Spacing.xs },
-  stat: { flexShrink: 1, gap: Spacing.xxs },
-  statRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap' },
   statLabel: { ...Typography.footnote },
-  statValue: { ...Typography.title2, fontVariant: ['tabular-nums'] },
   title: { ...TextStyles.screenTitle },
   card: { borderRadius: Radius.large, borderWidth: StyleSheet.hairlineWidth, padding: Spacing.lg, gap: Spacing.xs },
   chipScroll: { marginHorizontal: -Spacing.lg },

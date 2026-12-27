@@ -32,7 +32,7 @@ export type InsightSet = {
   rir?: number | null;
 };
 
-export type InsightExercise = { id: string; name: string; primaryMuscle: string };
+export type InsightExercise = { id: string; name: string; primaryMuscle: string; secondary?: string[] };
 
 /** A workout this long was left running; it would skew the average. */
 export const MAX_WORKOUT_SECONDS = 3 * 60 * 60;
