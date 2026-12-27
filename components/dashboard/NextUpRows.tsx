@@ -1,3 +1,4 @@
+import { Spark } from '@/components/charts/Compact';
 import { Pressable, StyleSheet, useWindowDimensions, View as RNView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -48,8 +49,9 @@ export function NextUpRows({ rows }: { rows: readonly NextUpRow[] }) {
               <Text style={[styles.detail, { color: colors.textSecondary }]}>
                 {row.targetWeight ? `Last: ${row.lastSet}` : row.detail}
               </Text>
-              {stacked && status}
+              {stacked && <><Spark values={row.trend} />{status}</>}
             </RNView>
+            {!stacked && <Spark values={row.trend} width={50} />}
             {!stacked && status}
             <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
             {i < rows.length - 1 && <RNView style={[styles.separator, { backgroundColor: colors.separator }]} />}

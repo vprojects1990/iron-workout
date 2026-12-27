@@ -353,6 +353,7 @@ export function bodyPartOf(muscle: string): BodyPartKey {
 }
 
 export type LiftSummary = {
+  weightTrend: number[];
   exerciseId: string;
   name: string;
   /** Latest working weight (kg) and the first working set's reps, e.g. 105 × 8. */
@@ -411,6 +412,7 @@ export function progressionByBodyPart(
     const curr = sessions[index]!;
     const verdict = judge(sessions, targetFor(exerciseId, sessionById.get(curr.sessionId)?.templateId ?? null), index);
     const latest: LiftSummary = {
+      weightTrend: sessions.slice(0,5).map(s=>s.weight).reverse(),
       exerciseId,
       name: exercise.name,
       weight: curr.weight,

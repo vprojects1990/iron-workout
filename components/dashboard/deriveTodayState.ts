@@ -3,7 +3,7 @@ import type { NextWorkoutNote } from '@/utils/nextWorkout';
 import { describeWorkoutSize, type WorkoutEstimate } from '@/utils/workoutEstimate';
 
 export type TodayKind =
-  | { kind: 'resume'; name: string; templateId: string | null; detail: string }
+  | { kind: 'resume'; completion?: number; name: string; templateId: string | null; detail: string }
   | { kind: 'start'; template: TemplateWithDetails; detail: string; context?: string; restUntil?: string }
   | { kind: 'done'; next: NextWorkoutNote | null }
   | { kind: 'setup' }
@@ -40,6 +40,7 @@ export function deriveTodayState({ active, templates, workedOutToday, suggestion
     return {
       kind: 'resume',
       name: active.templateName,
+      completion: active.totalSets ? Math.min(1,active.loggedSets/active.totalSets) : undefined,
       templateId: active.templateId,
       detail: active.totalSets > 0
         ? `In progress · ${elapsed} · ${active.loggedSets} of ${active.totalSets} sets logged`

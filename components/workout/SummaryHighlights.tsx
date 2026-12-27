@@ -1,3 +1,4 @@
+import { Pair } from '@/components/charts/Compact';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -29,11 +30,17 @@ export function formatKg(kg: number, unit: WeightUnit, round: 'whole' | 'tenth' 
 }
 
 /** How volume moved against last time, rounded to the display unit. */
-export function volumeChange(c: VolumeComparison, unit: WeightUnit): { direction: 'up' | 'down' | 'same'; text: string } {
+export function volumeChange(
+  c: VolumeComparison,
+  unit: WeightUnit,
+): { direction: 'up' | 'down' | 'same'; text: string } {
   const delta = Math.round(convertWeight(Math.abs(c.deltaKg), unit));
   if (delta === 0) return { direction: 'same', text: 'Same as last time' };
   const direction = c.deltaKg > 0 ? 'up' : 'down';
-  return { direction, text: `${direction === 'up' ? 'Up' : 'Down'} ${delta.toLocaleString()} ${unit} on last time` };
+  return {
+    direction,
+    text: `${direction === 'up' ? 'Up' : 'Down'} ${delta.toLocaleString()} ${unit} on last time`,
+  };
 }
 
 /**
@@ -52,21 +59,26 @@ export function SummaryHighlights({ records, comparison, unitFor, unit }: Summar
           <Text style={[styles.heading, { color: colors.accentText }]} accessibilityRole="header">
             {records.length === 1 ? 'New personal record' : `${records.length} new personal records`}
           </Text>
-          {records.map(r => (
-            <View key={r.exerciseId} style={styles.recordRow} testID="summary-record">
-              <Ionicons name="trophy" size={14} color={colors.prBadge} />
-              <Text style={[styles.recordText, { color: colors.text }]} numberOfLines={1}>
-                {r.exerciseName}
-              </Text>
-              <View style={{alignItems: "flex-end"}}>
-              <Text style={[styles.recordValue, { color: colors.text }]}>
-                {r.kind === 'e1rm' ? 'est. 1RM ' : ''}
-                {formatKg(r.valueKg, unitFor(r.exerciseId), r.kind === 'e1rm' ? 'half' : 'tenth')}
-              </Text>
-              {r.previousKg != null && (
-                <Text style={{color:colors.textSecondary}}>From {formatKg(r.previousKg, unitFor(r.exerciseId), r.kind === 'e1rm' ? 'half' : 'tenth')}</Text>
-              )}
+          {records.map((r) => (
+            <View key={r.exerciseId} style={{ alignSelf: 'stretch', gap: 6 }}>
+              <View style={styles.recordRow} testID="summary-record">
+                <Ionicons name="trophy" size={14} color={colors.prBadge} />
+                <Text style={[styles.recordText, { color: colors.text }]} numberOfLines={1}>
+                  {r.exerciseName}
+                </Text>
+                <View style={{ alignItems: 'flex-end' }}>
+                  <Text style={[styles.recordValue, { color: colors.text }]}>
+                    {r.kind === 'e1rm' ? 'est. 1RM ' : ''}
+                    {formatKg(r.valueKg, unitFor(r.exerciseId), r.kind === 'e1rm' ? 'half' : 'tenth')}
+                  </Text>
+                  {r.previousKg != null && (
+                    <Text style={{ color: colors.textSecondary }}>
+                      From {formatKg(r.previousKg, unitFor(r.exerciseId), r.kind === 'e1rm' ? 'half' : 'tenth')}
+                    </Text>
+                  )}
+                </View>
               </View>
+              {r.previousKg != null && <Pair previous={r.previousKg} current={r.valueKg} />}
             </View>
           ))}
         </View>
@@ -76,7 +88,9 @@ export function SummaryHighlights({ records, comparison, unitFor, unit }: Summar
           Volume {formatKg(comparison.currentKg, unit, 'whole')}
           {' · '}
           {/* More volume is an achievement, so Effort Coral (the Signal Rule); otherwise neutral */}
-          <Text style={{ color: change.direction === 'up' ? colors.accentText : colors.textSecondary }}>{change.text}</Text>
+          <Text style={{ color: change.direction === 'up' ? colors.accentText : colors.textSecondary }}>
+            {change.text}
+          </Text>
         </Text>
       ) : null}
     </View>

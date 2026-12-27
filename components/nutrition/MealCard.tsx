@@ -1,3 +1,4 @@
+import { macroEnergy } from '@/utils/metricCharts';
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { View, Text, Image, Pressable, StyleSheet } from 'react-native';
@@ -15,6 +16,7 @@ interface MealCardProps {
 
 export function MealCard({ meal, onPress, onDuplicate }: MealCardProps) {
   const colors = useColors();
+  const energy=macroEnergy(meal.protein,meal.carbs,meal.fat);
 
   return (
     <View style={[styles.shell, { backgroundColor: colors.card }]}>
@@ -40,6 +42,11 @@ export function MealCard({ meal, onPress, onDuplicate }: MealCardProps) {
             </Text>
             <Text style={[styles.energy, { color: colors.text }]}>{meal.calories} kcal</Text>
           </View>
+          {energy.some(n=>n>0) && (
+            <View style={{height:7,borderRadius:4,overflow:'hidden',flexDirection:'row',marginTop:6}}>
+              {energy.map((part,i)=><View key={i} style={{flex:part,backgroundColor:[colors.macroProteinText,colors.macroCarbsText,colors.macroFat][i]}}/>)}
+            </View>
+          )}
           <View style={styles.macros}>
             <Text style={[styles.macroText, { color: colors.macroProteinText }]}>{Math.round(meal.protein)}g protein</Text>
             <Text style={[styles.macroText, { color: colors.macroCarbsText }]}>{Math.round(meal.carbs)}g carbs</Text>

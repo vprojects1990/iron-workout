@@ -17,7 +17,7 @@ describe('deriveTodayState', () => {
       suggestion: { template: lowerA, reason: 'Scheduled for today' },
       now,
     });
-    expect(r).toEqual({ kind: 'resume', name: 'Upper A', templateId: 'ua', detail: 'In progress · 23 min · 5 of 12 sets logged' });
+    expect(r).toEqual({ kind: 'resume', completion: 5 / 12, name: 'Upper A', templateId: 'ua', detail: 'In progress · 23 min · 5 of 12 sets logged' });
   });
 
   it('omits the set count when the restored workout has no sets', () => {

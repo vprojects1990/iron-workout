@@ -10,7 +10,7 @@ import type { NextUpRow } from '@/utils/nextUpProgress';
 import { NextUpRows } from './NextUpRows';
 
 export type TodayState =
-  | { kind: 'resume'; name: string; detail: string; onPress: () => void }
+  | { kind: 'resume'; completion?: number; name: string; detail: string; onPress: () => void }
   | { kind: 'start'; name: string; context?: string; restUntil?: string; detail: string; onPress: () => void }
   | { kind: 'done'; next: NextWorkoutNote | null }
   | { kind: 'setup'; onPress: () => void };
@@ -73,6 +73,13 @@ export function TodayCard({ state, lifts }: { state: TodayState; lifts?: TodayLi
             {state.name}
           </Text>
           <Text style={[styles.detail, { color: colors.textSecondary }]}>{state.detail}</Text>
+          {state.kind==='resume' && state.completion!=null && (
+            <View accessibilityRole="progressbar" accessibilityLabel="Sets logged"
+              accessibilityValue={{min:0,max:100,now:Math.round(state.completion*100)}}
+              style={{height:7,marginTop:8,borderRadius:4,backgroundColor:colors.fillSecondary}}>
+              <View style={{width:`${100*state.completion}%`,height:7,borderRadius:4,backgroundColor:colors.tint}} />
+            </View>
+          )}
           <Button
             title={state.kind === 'resume' ? 'Resume Workout' : state.restUntil ? 'Start Workout Early' : 'Start Workout'}
             onPress={state.onPress}

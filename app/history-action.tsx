@@ -1,3 +1,4 @@
+import { Pair } from '@/components/charts/Compact';
 import { useMemo, useRef, useState } from 'react';
 import { Alert, ScrollView, View, TextInput, StyleSheet } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -101,11 +102,12 @@ function Comparison({ current, previous, now, before, unit }: {
   return (
     <>
       <Text style={{ color: colors.textSecondary }}>{date(previous)} → {date(current)}</Text>
+      <Text style={[Typography.footnote,{color:colors.textSecondary}]}>Previous above · Current below</Text>
       {line('Volume', volume(previous.totalVolume), volume(current.totalVolume), current.totalVolume - previous.totalVolume,
-        percent(current.totalVolume, previous.totalVolume) ?? 'New baseline')}
+        percent(current.totalVolume, previous.totalVolume) ?? 'New baseline', <Pair previous={previous.totalVolume} current={current.totalVolume}/>)}
       {line('Duration', duration(previous.durationSeconds), duration(current.durationSeconds), 0,
-        previous.durationSeconds && current.durationSeconds ? (minutes > 0 ? '+' : '') + minutes + ' min' : '')}
-      {line('Personal records', String(previous.prCount), String(current.prCount), 0)}
+        previous.durationSeconds && current.durationSeconds ? (minutes > 0 ? '+' : '') + minutes + ' min' : '', previous.durationSeconds && current.durationSeconds ? <Pair previous={previous.durationSeconds} current={current.durationSeconds}/> : null)}
+      {line('Personal records', String(previous.prCount), String(current.prCount), 0, "", <Pair previous={previous.prCount} current={current.prCount}/>)}
       {!!records.length && <Text style={{ color: colors.successText }}>{records.join(' · ')}</Text>}
       <Text style={Typography.headline}>Heaviest working sets</Text>
       {now.map(ex => {
@@ -114,11 +116,13 @@ function Comparison({ current, previous, now, before, unit }: {
         const weight = old && value ? Number(shownWeight(value.weight, unit)) - Number(shownWeight(old.weight, unit)) : 0;
         const reps = old && value ? value.reps - old.reps : 0;
         const note = !value ? 'Warm-ups only' : !old ? 'New' : weight || reps ? '' : 'Same';
-        return line(ex.name, setText(old), setText(value), 0, note, !note && (
+        return line(ex.name, setText(old), setText(value), 0, note, old && value && (<>
+          <Pair previous={old.weight} current={value.weight} label="Weight"/>
+          <Pair previous={old.reps} current={value.reps} label="Reps"/>
           <View style={styles.row}>
             {difference(Math.round(weight * 100) / 100, unit)}
             {difference(reps, Math.abs(reps) === 1 ? 'rep' : 'reps')}
-          </View>
+          </View></>
         ));
       })}
       {before.filter(ex => !now.some(item => item.exerciseId === ex.exerciseId)).map(ex =>

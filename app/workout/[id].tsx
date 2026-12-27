@@ -1,3 +1,4 @@
+import { FinishTrend } from '@/components/workout/FinishTrend';
 import { getPreferences } from '@/utils/personalisation';
 import { useState, useEffect, useRef } from 'react';
 import { StyleSheet, ScrollView, Pressable, Modal, KeyboardAvoidingView, View as RNView, Alert, Keyboard } from 'react-native';
@@ -139,6 +140,7 @@ export default function ActiveWorkoutScreen() {
     unit: WeightUnit;
   } | null>(null);
   const [summary, setSummary] = useState<{
+    sessionId?: string;
     exercises: number;
     sets: number;
     seconds: number;
@@ -536,6 +538,7 @@ export default function ActiveWorkoutScreen() {
     // Snapshot the summary first: completing clears the active workout
     const exercises = activeWorkout?.exercises ?? [];
     setSummary({
+      sessionId:activeWorkout?.sessionId,
       // Count each performed lift once, even when it appears on multiple cards.
       exercises: new Set(exercises.filter(ex => ex.sets.some(s => s.completed && !s.isWarmup)).map(ex => ex.exerciseId)).size,
       // Working sets only: warm-ups are logged but not counted
@@ -647,6 +650,7 @@ export default function ActiveWorkoutScreen() {
         <Text style={[styles.completeStats, { color: colors.textSecondary }]}>
           {summary.exercises} {summary.exercises === 1 ? 'exercise' : 'exercises'} · {summary.sets} {summary.sets === 1 ? 'set' : 'sets'}
         </Text>
+        {summary.sessionId && <FinishTrend id={summary.sessionId} unit={weightUnit}/>}
         <SummaryHighlights
           records={summary.records}
           comparison={summary.comparison}

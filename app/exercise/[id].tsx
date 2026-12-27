@@ -1,7 +1,9 @@
+import { Spark } from '@/components/charts/Compact';
+import { weeklyCounts } from '@/utils/metricCharts';
 import { percent } from '@/utils/historyTools';
 import { stripDayPrefix } from '@/utils/nextWorkout';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, ScrollView, View as RNView, AccessibilityInfo } from 'react-native';
+import { StyleSheet, ScrollView, Pressable, View as RNView, AccessibilityInfo } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { Text, useColors } from '@/components/Themed';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
@@ -97,28 +99,19 @@ export default function ExerciseHistoryScreen() {
   const volumeText = (kg: number) => Math.round(toDisplay(kg)).toLocaleString() + ' ' + unit;
   const bestE1rm = useMemo(() => sessions.reduce((m, s) => Math.max(m, s.bestE1rm ?? 0), 0), [sessions]);
   const heaviest = useMemo(() => sessions.reduce((m, s) => Math.max(m, s.heaviest), 0), [sessions]);
+  const [frequency,setFrequency]=useState(false);
+  const counts=useMemo(()=>weeklyCounts(sessions,new Date()),[sessions]);
+  const cards=useMemo(()=>[
+    {id:'e1rm',label:'Best estimated 1RM',value:bestE1rm>0?fmt(roundHalf(toDisplay(bestE1rm)))+' '+unit:'None',values:sessions.map(s=>s.bestE1rm??0).filter(Boolean).slice(-8)},
+    {id:'heaviest',label:'Heaviest set',value:heaviest>0?fmt(toDisplay(heaviest))+' '+unit:'None',values:sessions.map(s=>s.heaviest).filter(Boolean).slice(-8)},
+    {id:'volume',label:'Best session volume',value:bestVolume?volumeText(bestVolume):'None',values:sessions.map(sessionVolume).filter(Boolean).slice(-8)},
+    {id:'sessions',label:'Sessions',value:String(sessions.length),values:counts},
+  ] as const,[sessions,unit,bestE1rm,heaviest,bestVolume,counts]);
   // Stats and the session list don't depend on the chart selection: built once per data change,
   // so scrubbing re-renders only the readout and the chart
   const details = useMemo(
     () => (
       <>
-        <RNView style={[styles.group, { backgroundColor: colors.card, borderColor: colors.separator }]}>
-          {[
-            { label: 'Best estimated 1RM', value: bestE1rm > 0 ? `${fmt(roundHalf(toDisplay(bestE1rm)))} ${unit}` : 'None' },
-            { label: 'Heaviest set', value: heaviest > 0 ? `${fmt(toDisplay(heaviest))} ${unit}` : 'None' },
-            { label: 'Best session volume', value: bestVolume ? volumeText(bestVolume) : 'None' },
-            { label: 'Sessions', value: `${sessions.length}` },
-          ].map((row, i) => (
-            <RNView key={row.label}>
-              {i > 0 ? <RNView style={[styles.separator, { backgroundColor: colors.separator }]} /> : null}
-              <RNView style={styles.statRow} accessible accessibilityLabel={`${row.label}, ${row.value}`}>
-                <Text style={[styles.statLabel, { color: colors.text }]}>{row.label}</Text>
-                <Text style={[styles.statValue, { color: colors.text }]}>{row.value}</Text>
-              </RNView>
-            </RNView>
-          ))}
-        </RNView>
-
         <Text style={[styles.sectionTitle, { color: colors.textSecondary }]} accessibilityRole="header">
           Sessions
         </Text>
@@ -195,24 +188,41 @@ export default function ExerciseHistoryScreen() {
           </RNView>
         ) : (
           <>
+            <Text style={[Typography.footnote,{color:colors.textSecondary}]}>All-time results · Select a chart</Text>
+            <RNView style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:8}}>
+              {cards.map(card=>{
+                const active=frequency?card.id==='sessions':card.id===metric;
+                return <Pressable key={card.id} accessibilityRole="button" accessibilityState={{selected:active}}
+                  accessibilityLabel={card.label+', '+card.value}
+                  onPress={()=>{
+                    setSelectedId(null);
+                    setFrequency(card.id==='sessions');
+                    if(card.id!=='sessions') setMetric(card.id);
+                  }}
+                  style={{width:'49%',padding:12,gap:4,borderWidth:1,borderRadius:14,backgroundColor:colors.card,borderColor:active?colors.tint:colors.separator}}>
+                  <Text style={[Typography.footnote,{color:colors.textSecondary}]}>{card.label}</Text>
+                  <Text style={Typography.headline}>{card.value}</Text>
+                  <Spark values={card.values} width={104}/>
+                </Pressable>
+              })}
+            </RNView>
+            {frequency?<RNView style={[styles.card,{backgroundColor:colors.card,borderColor:colors.separator}]}>
+              <Text style={Typography.headline}>Sessions per week</Text>
+              <RNView style={{flexDirection:'row',alignItems:'flex-end',gap:8}}>
+                {counts.map((count,i)=><RNView key={i} style={{flex:1,alignItems:'center',gap:5}}>
+                  <Text style={Typography.footnote}>{count}</Text>
+                  <RNView style={{width:'100%',height:Math.max(2,100*count/Math.max(1,...counts)),borderRadius:4,backgroundColor:count?colors.tint:colors.separator}}/>
+                </RNView>)}
+              </RNView>
+              <RNView style={{flexDirection:'row',justifyContent:'space-between'}}>
+                <Text style={Typography.footnote}>7 weeks ago</Text><Text style={Typography.footnote}>This week</Text>
+              </RNView>
+            </RNView>:<>
             <SegmentedControl<Range>
               options={ranges.map(value => ({ label: value, value }))}
               selectedValue={range}
               onValueChange={value => { setSelectedId(null); setRange(value); }}
             />
-            <SegmentedControl<Metric>
-              options={[
-                { label: 'Est. 1RM', value: 'e1rm' },
-                { label: 'Heaviest', value: 'heaviest' },
-                { label: 'Volume', value: 'volume' },
-              ]}
-              selectedValue={metric}
-              onValueChange={m => {
-                setSelectedId(null);
-                setMetric(m);
-              }}
-            />
-
             <RNView style={[styles.card, { backgroundColor: colors.card, borderColor: colors.separator }]}>
               {shown && points.length > 1 ? (
                 <RNView style={styles.readout} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
@@ -284,6 +294,7 @@ export default function ExerciseHistoryScreen() {
               </Text>
             ) : null}
 
+            </>}
             {details}
           </>
         )}
@@ -373,22 +384,6 @@ const styles = StyleSheet.create({
   separator: {
     height: StyleSheet.hairlineWidth,
     marginLeft: Spacing.lg,
-  },
-  statRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    minHeight: 44,
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.md,
-  },
-  statLabel: {
-    ...Typography.body,
-  },
-  statValue: {
-    ...Typography.body,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
   },
   sectionTitle: {
     ...TextStyles.statLabel,

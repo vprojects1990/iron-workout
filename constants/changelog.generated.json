@@ -1,5 +1,28 @@
 [
   {
+    "version": "1.45.1",
+    "date": "2026-12-27",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Compare workouts with paired bars and see recent volume trends in History and after finishing a workout.",
+            "sub": []
+          },
+          {
+            "text": "Track lift trends on Home and Insights, explore exercise records and weekly frequency, and see progress when resuming a workout.",
+            "sub": []
+          },
+          {
+            "text": "See the calorie contribution of protein, carbs and fat on each meal.",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.45.0",
     "date": "2026-12-27",
     "groups": [

@@ -1,3 +1,6 @@
+import { Spark } from '@/components/charts/Compact';
+import { workoutTrends } from '@/utils/metricCharts';
+import { percent } from '@/utils/historyTools';
 import { HistoryProgress } from '@/components/history/HistoryProgress';
 import { durations, matchesHistory, type Duration } from '@/utils/historyTools';
 import { stripDayPrefix } from '@/utils/nextWorkout';
@@ -37,6 +40,7 @@ function shownWeight(kg: number, unit: WeightUnit): number {
 
 export function SessionCard({
   item,
+  trend,
   unit,
   expanded,
   onDelete,
@@ -44,6 +48,7 @@ export function SessionCard({
   refreshKey,
 }: {
   item: WorkoutHistoryItem;
+  trend?: WorkoutHistoryItem[];
   unit: WeightUnit;
   expanded: boolean;
   onDelete?: () => void;
@@ -78,6 +83,14 @@ export function SessionCard({
           <Text style={[styles.cardMeta, { color: colors.textSecondary }]}>
             {item.exerciseCount} exercises · {item.totalSets} sets · {Math.round(convertWeight(item.totalVolume ?? 0, unit)).toLocaleString()} {unit}
           </Text>
+          {trend && trend.length>1 && trend.some(r=>r.totalVolume>0) && (
+            <RNView style={{flexDirection:'row',alignItems:'center',gap:8}}>
+              <Spark values={trend.map(r=>r.totalVolume)} />
+              <Text style={[Typography.footnote,{color:colors.textSecondary}]}>
+                Volume · {percent(item.totalVolume,trend[trend.length-2]!.totalVolume)??'New baseline'} vs last
+              </Text>
+            </RNView>
+          )}
         </RNView>
         <IconSwap name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textTertiary} />
       </Pressable>
@@ -183,6 +196,7 @@ export default function HistoryScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { history, loading, error, refetch } = useWorkoutHistory();
+  const trends = useMemo(()=>workoutTrends(history),[history]);
   const { deleteWorkoutSession } = useHistoryMutations();
   const { refetch: refetchDashboard } = useWorkoutDashboard();
   const { settings, refetch: refetchSettings } = useSettings();
@@ -445,6 +459,7 @@ export default function HistoryScreen() {
               <SessionCard
                 onDelete={() => handleDelete(row.item)}
                 item={row.item}
+                trend={trends.get(row.item.id)}
                 unit={unit}
                 expanded={isExpanded(row.item.id)}
                 onToggle={() => toggle(row.item.id)}

@@ -1,9 +1,10 @@
+import { Spark } from '@/components/charts/Compact';
 import { StyleSheet, useWindowDimensions, Pressable, View as RNView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Text, useColors } from '@/components/Themed';
 import type { ExerciseProgress } from '@/hooks/useProgressiveOverload';
-import type { WeightUnit } from '@/hooks/useSettings';
+import { convertWeight, type WeightUnit } from '@/hooks/useSettings';
 import { describeProgress, type ProgressTone } from '@/components/insights/describeProgress';
 import { Typography, TextStyles } from '@/constants/Typography';
 import { Spacing } from '@/constants/Spacing';
@@ -23,6 +24,10 @@ export function ExerciseRow({ progress, unit, isLast }: { progress: ExerciseProg
   const stacked = width < 360 || fontScale > 1.2;
   const d = describeProgress(progress, unit);
   const router = useRouter();
+  const weights = progress.weightTrend;
+  const recent = weights.length > 2
+    ? convertWeight(weights[0]!, unit) + ' → ' + convertWeight(weights[weights.length - 1]!, unit) + ' ' + unit
+    : d.trend;
   const status = <Text style={[styles.statusLabel, { color: toneColor(d.tone) }]}>{d.label}</Text>;
 
   return (
@@ -47,7 +52,10 @@ export function ExerciseRow({ progress, unit, isLast }: { progress: ExerciseProg
         {!stacked && status}
         <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} style={styles.chevron} />
       </RNView>
-      {d.trend && <Text style={[styles.trend, { color: colors.text }]}>{d.trend}</Text>}
+      <RNView style={{flexDirection:"row",alignItems:"center",gap:10,flexWrap:"wrap"}}>
+        <Spark values={progress.weightTrend} />
+        {d.trend && <Text style={[styles.trend, { color: colors.text }]}>{recent}</Text>}
+      </RNView>
       <Text style={[styles.reason, { color: colors.textSecondary }]}>{d.reason}</Text>
       {!isLast && <RNView style={[styles.separator, { backgroundColor: colors.separator }]} />}
     </Pressable>
@@ -62,7 +70,7 @@ const styles = StyleSheet.create({
   exerciseMeta: { ...Typography.footnote },
   statusLabel: { ...Typography.subhead, fontWeight: '600' },
   chevron: { marginTop: 1, marginLeft: -Spacing.xs },
-  trend: { ...TextStyles.numericSmall, marginTop: Spacing.sm },
+  trend: { ...TextStyles.numericSmall, },
   reason: { ...Typography.footnote, marginTop: Spacing.xs },
   separator: { position: 'absolute', left: Spacing.lg, right: 0, bottom: 0, height: StyleSheet.hairlineWidth },
 });

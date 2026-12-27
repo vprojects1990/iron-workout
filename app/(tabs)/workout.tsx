@@ -377,6 +377,7 @@ export default function WorkoutScreen() {
     case 'resume':
       today = {
         kind: 'resume',
+        completion: derived.completion,
         name: stripDayPrefix(derived.name),
         detail: derived.detail,
         onPress: () => {

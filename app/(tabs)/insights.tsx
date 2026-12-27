@@ -1,3 +1,4 @@
+import { Spark } from '@/components/charts/Compact';
 import { MuscleMap } from '@/components/insights/MuscleMap';
 import {Strength} from "@/components/insights/Strength";
 import { useState, useCallback, useMemo, useRef } from 'react';
@@ -462,6 +463,7 @@ export default function InsightsScreen() {
                         {weight(l.weight)} {unit} × {l.reps}
                       </Text>
                     </RNView>
+                    <Spark width={54} values={l.weightTrend} />
                     <Text style={[styles.liftVerdict, { color: tone }]}>{VERDICT_LABEL[l.verdict]}</Text>
                     <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
                     {i < all.length - 1 && <RNView style={[styles.separator, { backgroundColor: colors.separator }]} />}
