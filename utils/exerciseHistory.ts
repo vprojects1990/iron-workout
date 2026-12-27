@@ -93,3 +93,18 @@ export function chartWindow<T extends { s: { completedAt: Date } }>(
 export function sessionVolume(session: Pick<HistorySession, 'sets'>): number {
   return session.sets.reduce((sum, set) => sum + set.weight * set.reps, 0);
 }
+
+export type StrengthMetric = 'heaviest' | 'e1rm' | 'volume';
+
+// Calculate records before filtering. The first eligible result is a baseline.
+export function strengthSeries(history: readonly HistorySession[], metric: StrengthMetric, months: number, now: Date) {
+  let best = 0;
+  const series = history.flatMap(s => {
+    const value = metric === 'volume' ? sessionVolume(s) : metric === 'e1rm' ? s.bestE1rm : s.heaviest;
+    if (!value || value <= 0) return [];
+    const highlight = best > 0 && beats({maxWeight:value,maxE1rm:0}, {maxWeight:best,maxE1rm:0}) !== null;
+    best = Math.max(best, value);
+    return [{s,value,highlight}];
+  });
+  return months ? chartWindow(series, now, months) : {inWindow:series,hasOlder:false};
+}

@@ -11,8 +11,8 @@ import { Button } from '@/components/ui/Button';
 import { LineChart, type SelectSource } from '@/components/charts/LineChart';
 import { useExerciseHistory } from '@/hooks/useExerciseHistory';
 import { useSettings, convertWeight, type WeightUnit } from '@/hooks/useSettings';
-import { formatSets, chartWindow, sessionVolume } from '@/utils/exerciseHistory';
-import { beats, roundHalf, E1RM_MAX_REPS } from '@/utils/records';
+import { formatSets, sessionVolume, strengthSeries } from '@/utils/exerciseHistory';
+import { roundHalf, E1RM_MAX_REPS } from '@/utils/records';
 import { haptics } from '@/utils/haptics';
 import { Typography, TextStyles, FontFamilies } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
@@ -42,38 +42,18 @@ export default function ExerciseHistoryScreen() {
 
   const toDisplay = (kg: number) => convertWeight(kg, unit);
 
-  // Sessions that can be charted for the chosen metric (bodyweight-only sessions have no value),
-  // from the selected period only, so the trend stays readable. PRs are still judged on
-  // all time, and the session list below keeps every session. The window is worked out again
-  // whenever the history reloads (each time the screen comes into focus).
-  const charted = useMemo(
-    () =>
-      sessions
-        .map(s => ({ s, value: metric === 'volume' ? sessionVolume(s) || null : metric === 'e1rm' ? s.bestE1rm : s.heaviest > 0 ? s.heaviest : null }))
-        .filter((p): p is { s: (typeof sessions)[number]; value: number } => p.value != null),
-    [sessions, metric]
-  );
   const { points, hasOlder } = useMemo(() => {
-    // Calculate before filtering so the first visible point keeps its all-time context.
-    const records = new Set<string>();
-    let best = 0;
-    for (const { s, value } of charted) {
-      if (metric !== 'volume' && best > 0 && beats({maxWeight:value,maxE1rm:0}, {maxWeight:best,maxE1rm:0})) {
-        records.add(s.sessionId);
-      }
-      best = Math.max(best, value);
-    }
-    const { inWindow, hasOlder: older } = months ? chartWindow(charted, new Date(), months) : { inWindow: charted, hasOlder: false };
+    const { inWindow, hasOlder: older } = strengthSeries(sessions, metric, months, new Date());
     return {
       hasOlder: older,
-      points: inWindow.map(({ s, value }) => ({
+      points: inWindow.map(({ s, value, highlight }) => ({
         value: metric === 'volume' ? Math.round(convertWeight(value, unit)) : roundHalf(convertWeight(value, unit)),
         label: shortDate(s.completedAt),
-        highlight: records.has(s.sessionId),
+        highlight: metric !== 'volume' && highlight,
         session: s,
       })),
     };
-  }, [charted, unit, metric, months]);
+  }, [sessions, unit, metric, months]);
 
   // The session the readout shows: picked on the chart, else the latest. Kept by session id, so
   // reloading the same data keeps the pick; changing metric starts over.

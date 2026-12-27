@@ -43,9 +43,9 @@ jest.mock('@/components/ui', () => {
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={title} />
     ),
     SheetHeader: ({ title }: { title: string }) => <Text>{title}</Text>,
-    SegmentedControl: ({ options, onValueChange }: any) =>
+    SegmentedControl: ({ options, onValueChange, accessibilityPrefix = 'Range' }: any) =>
       options.map((o: any) => (
-        <Pressable key={o.value} onPress={() => onValueChange(o.value)} accessibilityRole="button" accessibilityLabel={`Range ${o.label}`} />
+        <Pressable key={o.value} onPress={() => onValueChange(o.value)} accessibilityRole="button" accessibilityLabel={`${accessibilityPrefix} ${o.label}`} />
       )),
   };
 });
@@ -94,6 +94,15 @@ describe('Insights', () => {
     expect(utils.getByLabelText('Avg time, 53 min')).toBeTruthy();
     expect(utils.getByText('53m')).toBeTruthy();
     expect(utils.getByRole('header', { name: 'Average workout time' })).toBeTruthy();
+  });
+
+  it('keeps lift volume and date filters independent from workout averages', () => {
+    const utils = render(<InsightsScreen />);
+    fireEvent.press(utils.getByRole('button', { name: 'Lift metric Volume' }));
+    fireEvent.press(utils.getByRole('button', { name: 'Lift range All' }));
+    expect(utils.getByLabelText('Barbell Row, Volume, All')).toBeTruthy();
+    expect(utils.getByText('+14.3%')).toBeTruthy();
+    expect(utils.getByLabelText('Workouts, 2')).toBeTruthy();
   });
 
   it('switches workout averages without changing the selected range', () => {

@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.44.0] - 2026-12-26
 
 ### Added
-- Explore all-time best lifts, strength trends and a personal record timeline in Insights. Open a milestone to review the workout.
+- Explore strength trends on an interactive graph in Insights. It remembers your lift and metric. Open a milestone to review the workout.
 - Switch strength charts between one, three, six or twelve months and all time.
 - See why a target increased, celebrate with an animated trophy and compare records with previous bests after training.
 

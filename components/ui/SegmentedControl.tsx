@@ -14,6 +14,7 @@ interface SegmentedControlProps<T extends string> {
   options: { label: string; value: T }[];
   selectedValue: T;
   onValueChange: (value: T) => void;
+  accessibilityPrefix?: string;
   hapticFeedback?: boolean;
   style?: ViewStyle;
 }
@@ -22,6 +23,7 @@ export function SegmentedControl<T extends string>({
   options,
   selectedValue,
   onValueChange,
+  accessibilityPrefix,
   hapticFeedback = true,
   style,
 }: SegmentedControlProps<T>) {
@@ -51,6 +53,7 @@ export function SegmentedControl<T extends string>({
             key={option.value}
             onPress={() => handleSelect(option.value)}
             accessibilityRole="button"
+            accessibilityLabel={accessibilityPrefix ? accessibilityPrefix + ' ' + option.label : undefined}
             accessibilityState={{ selected: isSelected }}
             style={styles.option}
           >

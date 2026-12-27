@@ -1,3 +1,4 @@
+import { buildExerciseHistory, strengthSeries } from "../exerciseHistory";
 import { strengthDashboard, strengthTrend } from '../strength';
 
 test('one off day does not turn consistent lifts into a decline', () => {
@@ -40,4 +41,13 @@ test('records use earlier workouts only and keep separate best set and estimated
     ['c', 'Est. 1RM'],
     ['b', 'Heaviest'],
   ]);
+});
+
+test('the selected period keeps all-time records and actual declines', () => {
+  const history = buildExerciseHistory([100,90,105,95].map((weight,i) => ({
+    sessionId:String(i),completedAt:new Date(2026,i===0?0:5,1+i),templateName:'Upper',setNumber:1,weight,reps:5
+  })));
+  const {inWindow} = strengthSeries(history,'heaviest',1,new Date(2026,5,20));
+  expect(inWindow.map(p=>[p.value,p.highlight])).toEqual([[90,false],[105,true],[95,false]]);
+  expect(strengthSeries(history,'volume',0,new Date()).inWindow[0]?.value).toBe(500);
 });

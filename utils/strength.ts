@@ -62,10 +62,24 @@ export function strengthDashboard(data: Pick<InsightsData, 'sessions' | 'sets' |
         }
       }
     }
-    return { id, name, ...best, weightDate, estimateDate, volume, volumeDate, trend: strengthTrend(estimates) };
+    return {
+      id,
+      name,
+      history,
+      ...best,
+      weightDate,
+      estimateDate,
+      volume,
+      volumeDate,
+      trend: strengthTrend(estimates),
+    };
   });
   return {
-    lifts: lifts.sort((a, b) => b.maxWeight - a.maxWeight),
+    lifts: lifts.sort(
+      (a, b) =>
+        +b.history[b.history.length - 1]!.completedAt - +a.history[a.history.length - 1]!.completedAt ||
+        a.name.localeCompare(b.name),
+    ),
     timeline: timeline.sort((a, b) => +b.date - +a.date),
   };
 }

@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View, LayoutChangeEvent, type AccessibilityActionEvent } from 'react-native';
-import Svg, { Circle, Line, Path } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Stop, Circle, Line, Path } from 'react-native-svg';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { Text, useColors } from '@/components/Themed';
 import { Typography } from '@/constants/Typography';
@@ -17,6 +17,7 @@ interface LineChartProps {
   /** VoiceOver reads this instead of the drawing. */
   accessibilityLabel: string;
   height?: number;
+  accent?: string;
   /** The session picked by touch (shown with a guide line and a larger dot). */
   selectedIndex?: number;
   /** Makes the chart scrubbable: called with the nearest point when it changes, and how it was picked. */
@@ -60,6 +61,7 @@ export function LineChart({
   formatValue,
   accessibilityLabel,
   height = 180,
+  accent,
   selectedIndex,
   onSelect,
   selectedDescription,
@@ -85,8 +87,19 @@ export function LineChart({
           {[max, mid, min].map(v => (
             <Line key={v} x1={0} x2={width} y1={y(v)} y2={y(v)} stroke={colors.separator} strokeWidth={StyleSheet.hairlineWidth} />
           ))}
+          {accent && points.length > 1 && (
+            <>
+              <Defs>
+                <LinearGradient id="strengthFill" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <Stop offset="0%" stopColor={accent} stopOpacity={0.17} />
+                  <Stop offset="100%" stopColor={accent} stopOpacity={0} />
+                </LinearGradient>
+              </Defs>
+              <Path d={path + ' L' + (width-DOT) + ',' + height + ' L' + DOT + ',' + height + ' Z'} fill="url(#strengthFill)" />
+            </>
+          )}
           {points.length > 1 ? (
-            <Path d={path} stroke={colors.textSecondary} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+            <Path d={path} stroke={accent ?? colors.textSecondary} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
           ) : null}
           {/* Only personal records get a dot: the line alone shows the trend */}
           {points.map((p, i) =>
@@ -99,7 +112,7 @@ export function LineChart({
     },
     // x and y are derived from these
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [points, width, height, min, max, colors]
+    [points, width, height, min, max, colors, accent]
   );
 
   const scrubbable = onSelect !== undefined && points.length > 1;
@@ -184,7 +197,7 @@ export function LineChart({
                     cx={x(selectedIndex)}
                     cy={y(sel.value)}
                     r={DOT + 2.5}
-                    fill={sel.highlight ? colors.prBadge : colors.text}
+                    fill={sel.highlight ? colors.prBadge : accent ?? colors.text}
                     stroke={colors.card}
                     strokeWidth={2}
                   />
