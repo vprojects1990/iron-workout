@@ -1,12 +1,12 @@
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { usePreference } from './Dashboard';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Storage from 'expo-sqlite/kv-store';
 import { useRouter } from 'expo-router';
 import { Text, useColors } from '@/components/Themed';
 import { Typography } from '@/constants/Typography';
-import { Chip } from '@/components/ui/Chip';
+import { LiftPicker } from './LiftPicker';
 import { SegmentedControl } from '@/components/ui';
 import { LineChart } from '@/components/charts/LineChart';
 import { convertWeight, type WeightUnit } from '@/hooks/useSettings';
@@ -43,17 +43,11 @@ export function LiftGraph({
   const colors = useColors();
   const reduce = useReducedMotion();
   const router = useRouter();
-  const [initial] = useState(preferences);
-  const [selection, setSelection] = useState(initial);
+  const [selection, setSelection] = useState(preferences);
   const [range, setRange] = usePreference<Range>('liftRange', Object.keys(ranges) as Range[], '6M');
   const [picked, setPicked] = useState<string>();
   const { metric } = selection;
   const lift = lifts.find((l) => l.id === selection.id) ?? lifts[0]!;
-  // Keep the restored selection in view without reshuffling chips under a finger.
-  const choices = useMemo(() => {
-    const first = lifts.find((l) => l.id === initial.id);
-    return first ? [first, ...lifts.filter((l) => l !== first)] : lifts;
-  }, [initial, lifts]);
   function choose(id: string, metric: StrengthMetric) {
     setSelection({ id, metric });
     setPicked(undefined);
@@ -88,11 +82,7 @@ export function LiftGraph({
   const record = metric === 'volume' ? 'Volume high' : 'PR';
   return (
     <>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-        {choices.map((l) => (
-          <Chip key={l.id} label={l.name} selected={l === lift} onPress={() => choose(l.id, metric)} />
-        ))}
-      </ScrollView>
+      <LiftPicker lifts={lifts} selected={lift} choose={id=>choose(id,metric)} />
       <SegmentedControl<StrengthMetric>
         options={metrics}
         accessibilityPrefix="Lift metric"

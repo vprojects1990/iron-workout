@@ -4,6 +4,15 @@
     "date": "2026-12-27",
     "groups": [
       {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Search your recorded lifts by exercise or muscle in Strength, sorted by recency or name.",
+            "sub": []
+          }
+        ]
+      },
+      {
         "title": "Changed",
         "items": [
           {

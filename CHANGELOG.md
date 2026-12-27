@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.47.0] - 2026-12-27
 
+### Added
+- Search your recorded lifts by exercise or muscle in Strength, sorted by recency or name.
+
 ### Changed
 - Switch between Overview, Strength and Muscles in Insights. The header stays visible and your preferences are saved locally.
 - Compare training periods, see recommendations beside personal records and explore primary and assisting sets with a daily recovery slider.

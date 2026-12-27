@@ -65,6 +65,7 @@ export function strengthDashboard(data: Pick<InsightsData, 'sessions' | 'sets' |
     return {
       id,
       name,
+      muscle: data.exercises.get(id)?.primaryMuscle ?? 'Other',
       history,
       ...best,
       weightDate,
