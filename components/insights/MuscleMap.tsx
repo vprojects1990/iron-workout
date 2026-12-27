@@ -1,4 +1,7 @@
-import { useState, useMemo, useEffect } from 'react';
+import { usePreference } from './Dashboard';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { haptics } from '@/utils/haptics';
+import { useRef, useState, useMemo, useEffect } from 'react';
 import { AppState, Pressable, View, ScrollView } from 'react-native';
 import Storage from 'expo-sqlite/kv-store';
 import { Text, useColors } from '@/components/Themed';
@@ -22,12 +25,30 @@ function Rating({ group, stamp }: { group: Load; stamp: string }) {
     }
   });
   const [error, setError] = useState(false);
-  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<number | null>(score);
+  const [width, setWidth] = useState(0);
+  const select = (n: number) => setDraft(Math.max(0, Math.min(10, n)));
+  const at = (x: number) => {
+    if (width > 24) select(Math.round(((x - 12) * 10) / (width - 24)));
+  };
+  const gesture = Gesture.Race(
+    Gesture.Pan()
+      .runOnJS(true)
+      .activeOffsetX([-5, 5])
+      .failOffsetY([-12, 12])
+      .onStart((e) => at(e.x))
+      .onUpdate((e) => at(e.x)),
+    Gesture.Tap()
+      .runOnJS(true)
+      .maxDistance(10)
+      .onEnd((e) => at(e.x)),
+  );
   function save(value: number | null) {
     try {
       Storage.setItemSync(key, JSON.stringify({ stamp, score: value }));
       setScore(value);
-      setOpen(false);
+      setDraft(value);
+      haptics.selection();
       setError(false);
     } catch {
       setError(true);
@@ -36,62 +57,69 @@ function Rating({ group, stamp }: { group: Load; stamp: string }) {
   const name = MUSCLE_LABELS[group.id];
   const note = { ...Typography.footnote, color: c.textSecondary };
   return (
-    <View style={{ gap: 8 }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        onPress={() => setOpen(!open)}
-        style={{ minHeight: 48, justifyContent: 'center', gap: 4 }}
-      >
-        <Text style={Typography.headline}>Recovery today · {name}</Text>
-        <Text style={[Typography.subhead, { color: c.tint }]}>
-          {score === null ? 'Rate how recovered you feel' : score + '/10 · Your rating'} {open ? '⌃' : '›'}
-        </Text>
-      </Pressable>
-      {open && (
-        <>
-          <Text style={note}>
-            How recovered do these muscles feel? 0 means completely exhausted and 10 means fully recovered.
-          </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>
-            {Array.from({ length: 11 }, (_, i) => (
-              <Pressable
-                key={i}
-                accessibilityRole="button"
-                accessibilityLabel={i + ' out of 10'}
-                accessibilityState={{ selected: i === score }}
-                style={{
-                  minWidth: 44,
-                  minHeight: 44,
-                  borderRadius: 12,
-                  backgroundColor: c.fillTertiary,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderWidth: 1,
-                  borderColor: score === i ? c.tint : 'transparent',
-                }}
-                onPress={() => save(i)}
-              >
-                <Text style={Typography.headline}>{i}</Text>
-              </Pressable>
-            ))}
+    <View style={{ gap: 10 }}>
+      <Text style={[Typography.headline, { fontSize: 18 }]}>Recovery today · {name}</Text>
+      <Text style={note}>
+        {draft === null
+          ? 'Tap or drag to rate how recovered you feel.'
+          : draft + '/10 · ' + (draft === score ? 'Saved today' : 'Unsaved rating')}
+      </Text>
+      <GestureDetector gesture={gesture}>
+        <View
+          accessible
+          accessibilityRole="adjustable"
+          accessibilityLabel={name + ' recovery'}
+          accessibilityValue={draft === null ? { text: 'Unrated' } : { min: 0, max: 10, now: draft }}
+          accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+          onAccessibilityAction={(e) => select((draft ?? 5) + (e.nativeEvent.actionName === 'increment' ? 1 : -1))}
+          onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+          style={{ height: 44, justifyContent: 'center', paddingHorizontal: 12 }}
+        >
+          <View style={{ height: 6, borderRadius: 3, backgroundColor: c.fillSecondary }}>
+            {draft !== null && (
+              <View style={{ width: `${draft * 10}%`, height: 6, borderRadius: 3, backgroundColor: c.tint }}>
+                <View
+                  style={{
+                    position: 'absolute',
+                    right: -12,
+                    top: -9,
+                    width: 24,
+                    height: 24,
+                    borderRadius: 12,
+                    backgroundColor: c.tint,
+                    borderColor: c.card,
+                    borderWidth: 2,
+                  }}
+                />
+              </View>
+            )}
           </View>
-          {score !== null && (
-            <Pressable
-              accessibilityRole="button"
-              style={{ minHeight: 44, justifyContent: 'center' }}
-              onPress={() => save(null)}
-            >
-              <Text style={{ color: c.tint }}>Clear rating</Text>
-            </Pressable>
-          )}
-          <Text style={note}>
-            This is your perception of recovery. It cannot confirm readiness to train. It resets tomorrow or after
-            another workout involving this muscle.
-          </Text>
-          {error && <Text style={note}>Couldn’t save. Please try again.</Text>}
-        </>
+        </View>
+      </GestureDetector>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+        <Text style={note}>0 · Exhausted</Text>
+        <Text style={note}>10 · Fully recovered</Text>
+      </View>
+      {draft !== score && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => save(draft)}
+          style={{ minHeight: 44, justifyContent: 'center' }}
+        >
+          <Text style={[Typography.headline, { color: c.tint }]}>Save rating</Text>
+        </Pressable>
       )}
+      {score !== null && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => save(null)}
+          style={{ minHeight: 44, justifyContent: 'center' }}
+        >
+          <Text style={{ color: c.tint }}>Clear rating</Text>
+        </Pressable>
+      )}
+      <Text style={note}>Your own assessment. This rating cannot confirm readiness to train.</Text>
+      {error && <Text style={note}>Couldn’t save. Please try again.</Text>}
     </View>
   );
 }
@@ -99,8 +127,15 @@ function Rating({ group, stamp }: { group: Load; stamp: string }) {
 export function MuscleMap({ sessions, sets, exercises }: Pick<InsightsData, 'sessions' | 'sets' | 'exercises'>) {
   const c = useColors();
   const groups = useMemo(() => muscleLoad(sessions, sets, exercises), [sessions, sets, exercises]);
-  const [selection, choose] = useState('');
+  const [selection, choose] = usePreference<string>('muscle', Object.keys(MUSCLE_LABELS), '');
   const group = groups.find((g) => g.id === selection) ?? groups[0]!;
+  const strip = useRef<ScrollView>(null);
+  const positions = useRef<Record<string, number>>({});
+  const reveal = () =>
+    strip.current?.scrollTo({ x: Math.max(0, (positions.current[group.id] ?? 0) - 8), animated: false });
+  useEffect(() => {
+    reveal();
+  }, [group.id, groups]);
   const [today, setToday] = useState(() => new Date());
   useEffect(() => {
     const update = () => {
@@ -114,57 +149,95 @@ export function MuscleMap({ sessions, sets, exercises }: Pick<InsightsData, 'ses
       sub.remove();
     };
   }, []);
-  if (!groups[0]?.direct) return null;
+  if (!groups[0]?.direct)
+    return <Text style={{ color: c.textSecondary }}>Log a working set to see which muscles you trained.</Text>;
   const stamp = checkInKey(today, group.latest);
   const palette = [c.fillPrimary, '#F7A7AA', '#EE6067', '#BB1C39'];
   const peak = groups[0]!.direct || 1;
   const fills = Object.fromEntries(groups.map((g) => [g.id, palette[Math.ceil((3 * g.direct) / peak)]!]));
   const note = { ...Typography.footnote, color: c.textSecondary };
+  const card = { backgroundColor: c.card, padding: 16, gap: 12, borderRadius: 16 };
   return (
-    <View style={{ backgroundColor: c.card, padding: 16, gap: 10, borderRadius: 16 }}>
-      <Text style={Typography.headline}>Muscle volume</Text>
-      <Text style={note}>
-        Darker red means more primary working sets in this period. Tap a muscle for details.
-      </Text>
-      <Anatomy fills={fills} selected={group.id} choose={choose} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-        <Text style={note}>0 sets</Text>
-        {palette.map((fill) => (
-          <View key={fill} style={{ height: 10, width: 24, borderRadius: 3, backgroundColor: fill }} />
-        ))}
-        <Text style={note}>{groups[0]!.direct} sets</Text>
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-        {groups.map((g) => (
-          <Chip
-            key={g.id}
-            label={MUSCLE_LABELS[g.id] + ' · ' + g.direct}
-            selected={g === group}
-            onPress={() => choose(g.id)}
-          />
-        ))}
-      </ScrollView>
-      <Text style={Typography.headline}>
-        {MUSCLE_LABELS[group.id]} · {group.direct} primary · {group.assisting} assisting
-      </Text>
-      {group.latest ? (
-        <View style={{ gap: 4 }}>
-          <Text style={note}>
-            Last workout ·{' '}
-            {group.latest.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })} ·{' '}
-            {group.recent} {group.recent === 1 ? 'set' : 'sets'}
-          </Text>
-          <Text style={note}>
-            {group.rated
-              ? group.hard + ' of ' + group.rated + ' rated sets had 0–1 reps left.'
-              : 'Effort wasn’t logged for this workout.'}
-          </Text>
+    <>
+      <View style={card}>
+        <Text style={[Typography.headline, { fontSize: 18 }]}>Muscle volume</Text>
+        <View style={{ flexDirection: 'row' }}>
+          {['Front', 'Back'].map((label) => (
+            <Text key={label} style={[note, { flex: 1, textAlign: 'center' }]}>
+              {label}
+            </Text>
+          ))}
         </View>
-      ) : (
-        <Text style={note}>No sets logged in this period.</Text>
-      )}
-      <View style={{ height: 1, backgroundColor: c.separator }} />
-      <Rating key={group.id + stamp} group={group} stamp={stamp} />
-    </View>
+        <Anatomy fills={fills} selected={group.id} choose={choose} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+          <Text style={note}>0 sets</Text>
+          {palette.map((fill) => (
+            <View key={fill} style={{ height: 10, width: 24, borderRadius: 3, backgroundColor: fill }} />
+          ))}
+          <Text style={note}>{groups[0]!.direct} sets</Text>
+        </View>
+        <ScrollView
+          ref={strip}
+          onContentSizeChange={reveal}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 6 }}
+        >
+          {groups.map((g) => (
+            <View
+              key={g.id}
+              onLayout={(event) => {
+                positions.current[g.id] = event.nativeEvent.layout.x;
+                if (g.id === group.id) reveal();
+              }}
+            >
+              <Chip
+                label={MUSCLE_LABELS[g.id] + ' · ' + g.direct}
+                selected={g === group}
+                onPress={() => choose(g.id)}
+              />
+            </View>
+          ))}
+        </ScrollView>
+      </View>
+      <View style={card}>
+        <Text style={[Typography.headline, { fontSize: 18 }]}>{MUSCLE_LABELS[group.id]} · Working sets</Text>
+        {[group.direct, group.assisting].map((count, i) => (
+          <View key={i} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+            <Text style={[note, { width: 72 }]}>{i ? 'Assisting' : 'Primary'}</Text>
+            <View style={{ flex: 1, backgroundColor: c.fillSecondary, height: 9, borderRadius: 5 }}>
+              <View
+                style={{
+                  height: 9,
+                  borderRadius: 5,
+                  width: `${(100 * count) / Math.max(1, group.direct, group.assisting)}%`,
+                  backgroundColor: i ? c.textSecondary : c.tint,
+                }}
+              />
+            </View>
+            <Text style={Typography.headline}>{count}</Text>
+          </View>
+        ))}
+        {group.latest ? (
+          <View style={{ gap: 4 }}>
+            <Text style={note}>
+              Last workout ·{' '}
+              {group.latest.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })} ·{' '}
+              {group.recent} {group.recent === 1 ? 'set' : 'sets'}
+            </Text>
+            <Text style={note}>
+              {group.rated
+                ? group.hard + ' of ' + group.rated + ' rated sets had 0–1 reps left.'
+                : 'Effort wasn’t logged for this workout.'}
+            </Text>
+          </View>
+        ) : (
+          <Text style={note}>No sets logged in this period.</Text>
+        )}
+      </View>
+      <View style={card}>
+        <Rating key={group.id + stamp} group={group} stamp={stamp} />
+      </View>
+    </>
   );
 }

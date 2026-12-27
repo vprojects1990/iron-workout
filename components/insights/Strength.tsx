@@ -22,10 +22,13 @@ export function Strength({ data, unit }: { data: InsightsData; unit: WeightUnit 
   const row = { borderTopWidth: 0.5, borderColor: colors.separator, paddingVertical: 12, gap: 5 };
   const weight = (kg: number) => convertWeight(kg, unit).toLocaleString() + ' ' + unit;
   const count = timeline.length;
-  if (!lifts.length) return null;
+  if (!lifts.length)
+    return (
+      <Text style={{ color: colors.textSecondary }}>Log a weighted set to start your personal records chart.</Text>
+    );
   return (
     <View style={{ backgroundColor: colors.card, borderRadius: 16, padding: 16, gap: 10 }}>
-      <Text style={Typography.headline}>Personal records</Text>
+      <Text style={[Typography.headline, { fontSize: 18 }]}>Personal records</Text>
       <SegmentedControl<'lifts' | 'timeline'>
         options={[
           { label: 'Progress', value: 'lifts' },

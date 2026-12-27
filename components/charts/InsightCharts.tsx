@@ -12,7 +12,7 @@ import { Spacing, Radius, Layout } from '@/constants/Spacing';
  * Progression keeps mint (progressing) and amber (stalled).
  */
 
-const CHART_HEIGHT = 132;
+const CHART_HEIGHT = 172;
 /** A bar shorter than this shows its value above it instead of inside. */
 const INSIDE_LABEL_MIN = 24;
 /** How far a top label moves down to sit inside the bar's top: its own height plus a small inset. */
@@ -196,7 +196,7 @@ export function DayBarChart({
   const spacing = Math.max(8, slot - barWidth);
 
   return (
-    <RNView onLayout={onLayout} testID="bar-chart">
+    <RNView onLayout={onLayout} testID="bar-chart" style={width ? undefined : { minHeight: CHART_HEIGHT + 64 }}>
       {width > 0 && (
         <BarChart
           {...base}
@@ -206,7 +206,7 @@ export function DayBarChart({
             const inside = (b.value / max) * CHART_HEIGHT >= INSIDE_LABEL_MIN && labelWidth(b.valueLabel) <= barWidth - 4;
             return {
               value: b.value,
-              frontColor: colors.chartBar,
+              frontColor: colors.tint,
               // gifted 1.4.83 never renders barInnerComponent, so the top label is shifted down into the bar
               topLabelContainerStyle: {
                 width: barWidth + spacing,
@@ -259,7 +259,7 @@ export function PairedDayBarChart({ pairs, legend }: { pairs: readonly BarPair[]
   });
 
   return (
-    <RNView onLayout={onLayout} testID="bar-chart">
+    <RNView onLayout={onLayout} testID="bar-chart" style={width ? undefined : { minHeight: CHART_HEIGHT + 64 }}>
       <Legend items={[{ color: aColor, label: legend[0] }, { color: bColor, label: legend[1] }]} square style={styles.legendTop} />
       {width > 0 && (
         <BarChart
@@ -310,14 +310,14 @@ export function WeeklyBarChart({ weeks, plan }: { weeks: readonly WeekBar[]; pla
   const spacing = Math.max(4, slot - barWidth);
 
   return (
-    <RNView onLayout={onLayout} testID="bar-chart">
+    <RNView onLayout={onLayout} testID="bar-chart" style={width ? undefined : { minHeight: CHART_HEIGHT + 64 }}>
       {width > 0 && (
         <BarChart
           {...base}
           {...refLine}
           data={weeks.map(w => ({
             value: w.value,
-            frontColor: plan !== null && w.value >= plan ? colors.success : colors.chartBar,
+            frontColor: plan !== null && w.value >= plan ? colors.success : colors.tint,
             topLabelContainerStyle: { width: slot, marginLeft: -spacing / 2 },
             topLabelComponent: () => <Value text={String(w.value)} color={w.value ? colors.text : colors.textSecondary} />,
             // Only labelled weeks get a label component: "All" can hold hundreds of weeks
@@ -337,7 +337,7 @@ export function WeeklyBarChart({ weeks, plan }: { weeks: readonly WeekBar[]; pla
               : {}),
           }))}
           width={width}
-          height={CHART_HEIGHT - 20}
+          height={CHART_HEIGHT - 10}
           barWidth={barWidth}
           spacing={spacing}
           initialSpacing={spacing / 2}
@@ -421,10 +421,10 @@ const styles = StyleSheet.create({
     padding: Spacing.lg,
     gap: Spacing.xs,
   },
-  cardLabel: { ...Typography.headline },
+  cardLabel: { ...Typography.headline, fontSize: 18 },
   headline: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: Spacing.sm },
   headlineValue: { ...TextStyles.statValue },
-  heroValue: { ...TextStyles.statValue, fontSize: 32, lineHeight: 39 },
+  heroValue: { ...TextStyles.statValue, fontSize: 28, lineHeight: 34 },
   headlineCaption: { ...Typography.footnote, fontVariant: ['tabular-nums'], flexShrink: 1 },
   chartArea: { marginTop: Spacing.md },
   footnote: { ...Typography.footnote, marginTop: Spacing.xs },

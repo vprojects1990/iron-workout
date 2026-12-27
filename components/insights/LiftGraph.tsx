@@ -1,3 +1,5 @@
+import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
+import { usePreference } from './Dashboard';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import Storage from 'expo-sqlite/kv-store';
@@ -39,10 +41,11 @@ export function LiftGraph({
   unit: WeightUnit;
 }) {
   const colors = useColors();
+  const reduce = useReducedMotion();
   const router = useRouter();
   const [initial] = useState(preferences);
   const [selection, setSelection] = useState(initial);
-  const [range, setRange] = useState<Range>('6M');
+  const [range, setRange] = usePreference<Range>('liftRange', Object.keys(ranges) as Range[], '6M');
   const [picked, setPicked] = useState<string>();
   const { metric } = selection;
   const lift = lifts.find((l) => l.id === selection.id) ?? lifts[0]!;
@@ -130,18 +133,22 @@ export function LiftGraph({
             )}
           </View>
           {last > 0 ? (
-            <LineChart
-              accent={colors.tint}
-              points={points}
-              height={138}
-              formatValue={fmt}
-              accessibilityLabel={lift.name + ', ' + metrics.find((m) => m.value === metric)?.label + ', ' + range}
-              selectedIndex={selected}
-              selectedDescription={
-                point.label + ', ' + fmt(point.value) + ' ' + unit + (point.highlight ? ', ' + record : '')
-              }
-              onSelect={(i) => setPicked(points[i]?.session.sessionId)}
-            />
+            <Animated.View key={lift.id + metric + range} entering={reduce ? undefined : FadeIn.duration(160)}>
+              <LineChart
+                accent={colors.tint}
+                points={points}
+                height={168}
+                formatValue={fmt}
+                accessibilityLabel={
+                  lift.name + ', ' + metrics.find((m) => m.value === metric)?.label + ', ' + range
+                }
+                selectedIndex={selected}
+                selectedDescription={
+                  point.label + ', ' + fmt(point.value) + ' ' + unit + (point.highlight ? ', ' + record : '')
+                }
+                onSelect={(i) => setPicked(points[i]?.session.sessionId)}
+              />
+            </Animated.View>
           ) : (
             <Text style={note}>
               One result in this range. Choose a longer period or log another session to compare.

@@ -20,7 +20,7 @@ const mockData = {
 };
 
 const mockNavigate = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, navigate: mockNavigate }), useFocusEffect: jest.fn() }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, navigate: mockNavigate }), useFocusEffect: jest.fn(), useLocalSearchParams: () => ({}) }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }));
 jest.mock('react-native-gifted-charts', () => ({ BarChart: () => null }));
 let mockOverride: typeof mockData | null = null;
@@ -55,9 +55,51 @@ jest.mock('@/components/ui/Chip', () => {
 });
 jest.mock('@/utils/haptics', () => ({ haptics: { selection: jest.fn(), tap: jest.fn() } }));
 
+const mockPrefs = new Map<string,string>();
+jest.mock('expo-sqlite/kv-store',()=>({
+  getItemSync:(key:string)=>mockPrefs.get(key),
+  setItemSync:(key:string,value:string)=>mockPrefs.set(key,value)
+}));
+
 describe('Insights', () => {
+  beforeEach(()=>mockPrefs.clear());
+
+  it('keeps dashboards separate and restores the range, section and average after remount',()=>{
+    const first=render(<InsightsScreen/>);
+    expect(first.queryByText('Personal records')).toBeNull();
+    fireEvent.press(first.getByLabelText('Range Volume'));
+    fireEvent.press(first.getByLabelText('Range 4 weeks'));
+    fireEvent.press(first.getByRole('button',{name:'Muscles'}));
+    expect(first.getByText('Muscle volume')).toBeTruthy();
+    expect(first.queryByText('Workout averages')).toBeNull();
+    first.unmount();
+    const next=render(<InsightsScreen/>);
+    expect(next.getByText('Muscle volume')).toBeTruthy();
+    expect(mockPrefs.get('insights.dashboard.range')).toBe('4w');
+    fireEvent.press(next.getByRole('button',{name:'Overview'}));
+    expect(next.getByLabelText(/^Volume per workout/)).toBeTruthy();
+  });
+
+  it('ignores an invalid stored section and hides incomplete period comparisons',()=>{
+    mockPrefs.set('insights.dashboard.section','retired');
+    mockOverride={...mockData,sessions:mockData.sessions.slice(0,2)};
+    const ui=render(<InsightsScreen/>);
+    expect(ui.getByText('Workout averages')).toBeTruthy();
+    expect(ui.queryByText(/vs prior period/)).toBeNull();
+  });
   afterEach(() => {
     mockOverride = null;
+  });
+
+  it('compares workout counts only when a prior window has history', () => {
+    mockOverride = {
+      ...mockData,
+      sessions: [...mockData.sessions, { ...mockData.sessions[0]!, id: 'prior', completedAt: daysAgo(100) }],
+    };
+    const ui = render(<InsightsScreen />);
+    expect(ui.getByText(/\+1 workout vs prior period/)).toBeTruthy();
+    fireEvent.press(ui.getByLabelText('Range All'));
+    expect(ui.queryByText(/vs prior period/)).toBeNull();
   });
 
   it('with nothing logged, offers to start a workout', () => {
@@ -81,6 +123,7 @@ describe('Insights', () => {
       ],
     };
     const utils = render(<InsightsScreen />);
+    fireEvent.press(utils.getByRole('button', { name: 'Strength' }));
     expect(utils.getByText('Upper A')).toBeTruthy();
     expect(utils.getByText('Lower A')).toBeTruthy();
     expect(utils.queryByText('Upper')).toBeNull();
@@ -98,6 +141,7 @@ describe('Insights', () => {
 
   it('keeps lift volume and date filters independent from workout averages', () => {
     const utils = render(<InsightsScreen />);
+    fireEvent.press(utils.getByRole('button', { name: 'Strength' }));
     fireEvent.press(utils.getByRole('button', { name: 'Lift metric Volume' }));
     fireEvent.press(utils.getByRole('button', { name: 'Lift range All' }));
     expect(utils.getByLabelText('Barbell Row, Volume, All')).toBeTruthy();
@@ -131,6 +175,7 @@ describe('Insights', () => {
 
   it('opens a body part’s lifts', () => {
     const utils = render(<InsightsScreen />);
+    fireEvent.press(utils.getByRole('button', { name: 'Strength' }));
     expect(utils.getByText(/progressing/)).toBeTruthy();
     fireEvent.press(utils.getByRole('button', { name: /^Back: 1 progressing/ }));
     expect(utils.getByLabelText('Barbell Row, 70 kg for 8 reps, Progressing')).toBeTruthy();
@@ -141,6 +186,7 @@ describe('Insights', () => {
     mockPush.mockClear();
     const { Modal } = require('react-native');
     const utils = render(<InsightsScreen />);
+    fireEvent.press(utils.getByRole('button', { name: 'Strength' }));
     fireEvent.press(utils.getByRole('button', { name: /^Back: 1 progressing/ }));
     fireEvent.press(utils.getByLabelText('Barbell Row, 70 kg for 8 reps, Progressing'));
     // Not while the sheet is still sliding away…
@@ -154,6 +200,7 @@ describe('Insights', () => {
     const { Modal } = require('react-native');
     mockPush.mockClear();
     const utils = render(<InsightsScreen />);
+    fireEvent.press(utils.getByRole('button', { name: 'Strength' }));
     fireEvent.press(utils.getByRole('button', { name: /^Back: 1 progressing/ }));
     utils.UNSAFE_getByType(Modal).props.onRequestClose();
     utils.UNSAFE_getByType(Modal).props.onDismiss();

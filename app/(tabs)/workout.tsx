@@ -409,7 +409,7 @@ export default function WorkoutScreen() {
 
   const heroLifts =
     nextUpLoaded && nextUpRows.length > 0 && liftsMatchHero(derived, nextUp?.templateId ?? null)
-      ? { rows: nextUpRows, onSeeInsights: () => router.push('/insights') }
+      ? { rows: nextUpRows, onSeeInsights: () => router.navigate({pathname:'/insights',params:{shortcut:String(Date.now())}}) }
       : null;
 
   return (

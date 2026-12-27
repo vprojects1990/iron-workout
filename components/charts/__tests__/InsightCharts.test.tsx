@@ -89,7 +89,7 @@ describe('WeeklyBarChart', () => {
     expect(data.every((d: { barStyle?: unknown }) => d.barStyle === undefined)).toBe(true);
     expect(data[1].labelComponent).toBeUndefined();
     expect(data[1].frontColor).toBe('success');
-    expect(data[0].frontColor).toBe('chartBar');
+    expect(data[0].frontColor).toBe('tint');
     expect(render(data[1].topLabelComponent()).getByText('4')).toBeTruthy();
     expect(utils.getByText('Plan: 4 workouts a week')).toBeTruthy();
   });

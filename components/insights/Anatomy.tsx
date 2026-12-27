@@ -54,7 +54,7 @@ export function Anatomy({
 }) {
   const c = useColors();
   return (
-    <Svg viewBox="0 0 300 305" width="100%" height={282} accessible={false}>
+    <Svg viewBox="0 0 300 305" width="100%" height={332} accessible={false}>
       {[front, rear].map((parts, i) => (
         <G key={i} transform={'translate(' + (i ? 225 : 75) + ' 0)'}>
           {[1, -1].map((side) => (
@@ -65,7 +65,7 @@ export function Anatomy({
                   d={d}
                   fill={fills[id] ?? c.fillPrimary}
                   stroke={id === selected ? c.text : c.card}
-                  strokeWidth={id === selected ? 1.5 : 0.8}
+                  strokeWidth={id === selected ? 2.1 : 0.8}
                   onPress={id ? () => choose(id) : undefined}
                 />
               ))}
