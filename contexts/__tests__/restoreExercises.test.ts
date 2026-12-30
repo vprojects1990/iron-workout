@@ -82,9 +82,9 @@ describe('mergeRestoredExercises', () => {
   describe('warm-ups', () => {
     const benchTarget = { exerciseId: 'bench', name: 'Bench', equipment: 'barbell', targetSets: 3 };
 
-    it('opens with last time’s warm-ups (marked) before the target working sets, as a new workout does', () => {
+    it('does not automatically add warm-ups from a previous session', () => {
       const [card] = mergeRestoredExercises([benchTarget], new Map([['bench', sets(5, 2)]]), [], []);
-      expect(card!.sets.map(s => !!s.isWarmup)).toEqual([true, true, false, false, false]);
+      expect(card!.sets.map(s => !!s.isWarmup)).toEqual([false, false, false]);
     });
 
     it('keeps every working set after a restart with the warm-ups logged', () => {
@@ -107,7 +107,7 @@ describe('mergeRestoredExercises', () => {
     it('counts working sets without the warm-ups when there is no target', () => {
       const noTarget = { ...benchTarget, targetSets: null };
       const [card] = mergeRestoredExercises([noTarget], new Map([['bench', sets(3, 2)]]), [], []);
-      expect(card!.sets.map(s => !!s.isWarmup)).toEqual([true, true, false, false, false]);
+      expect(card!.sets.map(s => !!s.isWarmup)).toEqual([false, false, false]);
     });
   });
 });

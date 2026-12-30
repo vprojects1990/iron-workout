@@ -1,3 +1,5 @@
+import { WarmupAction } from './WarmupAction';
+import type { WarmTarget } from '@/utils/warmups';
 import React, { useRef, useState } from 'react';
 import { StyleSheet, View, Pressable } from 'react-native';
 import { Text, useColors } from '@/components/Themed';
@@ -17,6 +19,7 @@ import { matchPreviousSets, setLabels } from '@/utils/previousSets';
 export type { WorkoutExercise } from '@/types';
 
 interface ExerciseCardProps {
+  onWarmups?: (targets: WarmTarget[]) => void;
   nextId?: string;
   nextRef?: React.Ref<View>;
   exercise: WorkoutExercise;
@@ -66,6 +69,7 @@ export function ExerciseCard({
   exercise,
   weightUnit,
   previousSets = [],
+  onWarmups,
   onAddSet,
   onRemoveSet,
   onCompleteSet,
@@ -130,12 +134,12 @@ export function ExerciseCard({
               Last time · {shownWeight(previous.weight, weightUnit)} {weightUnit} × {previous.reps}
             </Text>
           )}
-          {suggestion ? (
-            <Text style={[styles.suggestion, { color: colors.successText }]} testID="suggestion">
-              ↑ {suggestion.text}
-            </Text>
-          ) : null}
         </View>
+        {onWarmups && !exercise.sets.some(s => s.completed) && exercise.sets.some(s => !s.isWarmup) && (
+          <WarmupAction exercise={exercise} unit={weightUnit} apply={onWarmups}
+            initial={exercise.sets.find(s => !s.isWarmup)?.weight ?? suggestion?.prefill?.weight ??
+              previousSets?.find(s => !s.isWarmup)?.weight ?? null} />
+        )}
         <Pressable
           onPress={onOpenMenu}
           style={({ pressed }) => [styles.menuButton, pressed && { opacity: 0.5 }]}
@@ -145,6 +149,12 @@ export function ExerciseCard({
           <Ionicons name="ellipsis-horizontal" size={20} color={colors.textSecondary} />
         </Pressable>
       </View>
+
+      {suggestion ? (
+            <Text style={[styles.suggestion, { paddingLeft: Spacing.xs,  color: colors.successText }]} testID="suggestion">
+              ↑ {suggestion.text}
+            </Text>
+          ) : null}
 
       <View style={dimmed ? styles.dimmed : undefined} testID="exercise-card-body">
         <View style={styles.columns} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">

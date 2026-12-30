@@ -18,7 +18,7 @@ export function remainingMinutes(cards: WorkoutExercise[], defaultRest: number, 
     for (const row of card.sets) {
       if (row.completed) continue;
       seconds += 45 + (lastRest ?? 0);
-      lastRest = card.settings.restSecondsOverride ?? defaultRest;
+      lastRest = row.isWarmup ? 60 : card.settings.restSecondsOverride ?? defaultRest;
     }
   }
   return lastRest === undefined ? 0 : Math.ceil(seconds / 60);

@@ -1,5 +1,24 @@
 [
   {
+    "version": "1.50.0",
+    "date": "2026-12-30",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Preview and add one or two optional warm-ups at 50% and 80% of working weight, adjusted for gym equipment.",
+            "sub": []
+          },
+          {
+            "text": "Edit weights and reps before applying. Automatic rest uses 60 seconds after warm-ups.",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.49.0",
     "date": "2026-12-30",
     "groups": [

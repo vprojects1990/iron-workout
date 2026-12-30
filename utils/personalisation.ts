@@ -1,6 +1,7 @@
 import {decodeEquipment,type Equipment} from './equipment';
 export const defaultPreferences = {
   equipment: undefined as Equipment | undefined,
+  showWarmups: true, rememberWarmups: false,
   autoRest: true, timerSound: true, timerVibration: true, haptics: true, completionSound: false,
   currentKg: null as number | null, goalKg: null as number | null, weeklyKg: null as number | null,
 };
@@ -13,7 +14,7 @@ export function decodePreferences(raw: unknown): Preferences {
     const data = JSON.parse(raw);
     if (!data || typeof data !== 'object') return result;
     if(data.equipment)result.equipment=decodeEquipment(data.equipment);
-    for (const key of ['autoRest', 'timerSound', 'timerVibration', 'haptics', 'completionSound'] as const) {
+    for (const key of ['showWarmups', 'rememberWarmups', 'autoRest', 'timerSound', 'timerVibration', 'haptics', 'completionSound'] as const) {
       if (typeof data[key] === 'boolean') result[key] = data[key];
     }
     for (const key of ['currentKg', 'goalKg', 'weeklyKg'] as const) {

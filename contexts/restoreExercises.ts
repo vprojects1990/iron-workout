@@ -66,13 +66,13 @@ export function mergeRestoredExercises(
     seen.add(ex.exerciseId);
     // The same rows the workout opened with (warm-ups first), and never fewer than what's logged
     const rows = startingRows(ex.targetSets, previousSets.get(ex.exerciseId) ?? []);
-    const target = Math.max(rows.warmups + rows.working, maxLogged(logged));
+    const target = Math.max(logged.filter(s => s.isWarmup).length + rows.working, maxLogged(logged));
     result.push({
       id: `${ex.exerciseId}-restored-${stamp}-${index}`,
       exerciseId: ex.exerciseId,
       name: ex.name,
       equipment: ex.equipment,
-      sets: buildSets(logged, target, ex.exerciseId, stamp, rows.warmups),
+      sets: buildSets(logged, target, ex.exerciseId, stamp),
       settings: settingsFor(ex.exerciseId),
     });
   });

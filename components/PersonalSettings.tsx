@@ -20,6 +20,7 @@ const presets = [30, 60, 90, 120, 150, 180];
 const metrics = ['currentKg', 'goalKg', 'weeklyKg'] as const;
 const labels = ['Current weight', 'Target weight', 'Weekly change'];
 const toggles = {
+  showWarmups: 'Show warm-up action', rememberWarmups: 'Remember warm-up count',
   autoRest: 'Automatic rest timer', timerSound: 'Timer sound', timerVibration: 'Timer vibration',
   haptics: 'Haptic feedback', completionSound: 'Workout completion sound',
 };
@@ -124,6 +125,8 @@ export function PersonalSettings({ nutrition, unit, rest, onUnit, onRest }: Prop
           <Text style={styles.label}>Default rest timer</Text>
           <Text style={{ color: colors.textSecondary }}>{rest} sec</Text>{arrow}
         </Pressable>
+        {toggle('showWarmups')}
+        {prefs.showWarmups && toggle('rememberWarmups')}
         {toggle('autoRest')}
         {toggle('timerSound')}
         {toggle('timerVibration')}

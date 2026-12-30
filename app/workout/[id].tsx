@@ -76,6 +76,7 @@ export default function ActiveWorkoutScreen() {
     restSeconds,
     startWorkout,
     completeSet: contextCompleteSet,
+    applyWarmups,
     addSet: contextAddSet,
     removeSet: contextRemoveSet,
     restoreSet: contextRestoreSet,
@@ -221,21 +222,21 @@ export default function ActiveWorkoutScreen() {
           setPreviousSets(previous);
           const prefs = loadExercisePreferencesSafe(ids, e => logError('load-exercise-preferences', e));
           const initialExercises: WorkoutExercise[] = templateExercises.map((ex, exIndex) => {
-            // Last time's warm-ups come back first, already marked; then the working sets
-            const { warmups, working: setCount } = startingRows(ex.targetSets, previous.get(ex.exerciseId) ?? []);
+            // New sessions start with working sets only.
+            const { working: setCount } = startingRows(ex.targetSets, previous.get(ex.exerciseId) ?? []);
             return {
               id: `${ex.exerciseId}-${Date.now()}-${exIndex}`,
               exerciseId: ex.exerciseId,
               name: ex.name,
               equipment: ex.equipment,
-              sets: Array.from({ length: warmups + setCount }, (_, i) => ({
+              sets: Array.from({ length: setCount }, (_, i) => ({
                 id: newSetId(exIndex * 100 + i),
                 setNumber: i + 1,
                 reps: null,
                 weight: null,
                 completed: false,
                 dbSynced: false,
-                isWarmup: i < warmups,
+                isWarmup: false,
                 rir: null,
               })),
               settings: {
@@ -505,12 +506,13 @@ export default function ActiveWorkoutScreen() {
   const handleCompleteSet = async (exercise: WorkoutExercise, setNumber: number, reps: number, weight: number) => {
     setEditingSetId(null);
     const unit = exercise.settings.weightUnitOverride ?? weightUnit;
-    const rest = exercise.settings.restSecondsOverride ?? defaultRestSeconds;
+
     const weightKg = convertToKg(weight, unit);
 
     // PR check against earlier workouts and this workout's sets so far (all cards of this
     // exercise). A warm-up never sets a record, and doesn't count towards one.
     const isWarmup = !!exercise.sets.find(s => s.setNumber === setNumber)?.isWarmup;
+    const rest = isWarmup ? 60 : exercise.settings.restSecondsOverride ?? defaultRestSeconds;
     const previous = previousBests?.get(exercise.exerciseId) ?? null;
     const soFar = (activeWorkout?.exercises ?? [])
       .filter(e => e.exerciseId === exercise.exerciseId)
@@ -773,6 +775,7 @@ export default function ActiveWorkoutScreen() {
               exercise={exercise}
               weightUnit={exercise.settings.weightUnitOverride ?? weightUnit}
               previousSets={previousSets.get(exercise.exerciseId)}
+              onWarmups={getPreferences().showWarmups ? targets => applyWarmups(exercise.id, targets) : undefined}
               onAddSet={() => {
                 void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 contextAddSet(exercise.id);

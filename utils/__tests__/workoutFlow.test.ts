@@ -18,6 +18,8 @@ it('counts running rest, warm-ups and overrides but no rest after the final set'
   const first = card('a');
   first.settings.restSecondsOverride = 30;
   first.sets[0]!.isWarmup = true;
+  expect(remainingMinutes([first, card('b')], 180, 60)).toBe(4);
+  first.sets[0]!.isWarmup = false;
   expect(remainingMinutes([first, card('b')], 180, 60)).toBe(3);
   expect(remainingMinutes([card('b')], 180, 0)).toBe(1);
   expect(remainingMinutes([card('b', true)], 180, 60)).toBe(0);

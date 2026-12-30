@@ -1,3 +1,4 @@
+import { withWarmups, type WarmTarget } from '@/utils/warmups';
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { AppState } from 'react-native';
 import { db } from '@/db';
@@ -61,6 +62,7 @@ type ActiveWorkoutContextType = {
     /** The rest that starts after this set, saved with it. */
     restSeconds?: number | null
   ) => Promise<void>;
+  applyWarmups: (id: string, targets: WarmTarget[]) => void;
   addSet: (exerciseInstanceId: string) => void;
   /**
    * Remove a set (logged sets are deleted from the database too). Rejects if that fails, after
@@ -409,6 +411,14 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
     },
     [] // Stable callback - uses ref
   );
+
+  const applyWarmups = useCallback((id: string, targets: WarmTarget[]) => {
+    const stamp = Date.now().toString();
+    setActiveWorkout(prev => prev && ({
+      ...prev, exercises: prev.exercises.map(ex => ex.id === id
+        ? { ...ex, sets: withWarmups(ex.sets, targets, stamp) } : ex),
+    }));
+  }, []);
 
   const addSet = useCallback((exerciseInstanceId: string) => {
     setActiveWorkout(prev => {
@@ -842,6 +852,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
     restSeconds,
     startWorkout,
     completeSet,
+    applyWarmups,
     addSet,
     removeSet,
     restoreSet,
