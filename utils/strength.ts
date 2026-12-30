@@ -27,32 +27,24 @@ export function strengthDashboard(data: Pick<InsightsData, 'sessions' | 'sets' |
   const lifts = Array.from(groups, ([id, rows]) => {
     const name = data.exercises.get(id)?.name ?? 'Exercise';
     const history = buildExerciseHistory(rows);
-    const best = { maxWeight: 0, maxE1rm: 0 };
+    const best = { maxWeight: 0 };
     let weightDate = history[0]!.completedAt,
-      estimateDate = weightDate,
       volumeDate = weightDate;
     let volume = 0;
-    const estimates: number[] = [];
     for (const s of history) {
-      const estimate = s.bestE1rm ?? 0;
-      if (estimate) estimates.push(estimate);
-      const kind = beats({ maxWeight: s.heaviest, maxE1rm: estimate }, best);
+      const kind = beats({ maxWeight: s.heaviest }, best);
       if (s.isPR && kind)
         timeline.push({
           id,
           name,
           sessionId: s.sessionId,
           date: s.completedAt,
-          label: kind === 'weight' ? 'Heaviest' : 'Est. 1RM',
-          value: kind === 'weight' ? s.heaviest : estimate,
+          label: 'Heaviest',
+          value: s.heaviest,
         });
       if (s.heaviest > best.maxWeight) {
         best.maxWeight = s.heaviest;
         weightDate = s.completedAt;
-      }
-      if (estimate > best.maxE1rm) {
-        best.maxE1rm = estimate;
-        estimateDate = s.completedAt;
       }
       for (const set of s.sets) {
         const work = set.weight * set.reps;
@@ -69,10 +61,9 @@ export function strengthDashboard(data: Pick<InsightsData, 'sessions' | 'sets' |
       history,
       ...best,
       weightDate,
-      estimateDate,
       volume,
       volumeDate,
-      trend: strengthTrend(estimates),
+      trend: strengthTrend(history.map(s => s.heaviest)),
     };
   });
   return {

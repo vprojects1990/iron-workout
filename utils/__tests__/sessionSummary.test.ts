@@ -19,8 +19,8 @@ describe('workingSetProgress', () => {
 
 describe('sessionRecords', () => {
   const bests = new Map([
-    ['bench', { maxWeight: 80, maxE1rm: 100 }],
-    ['row', { maxWeight: 70, maxE1rm: 90 }],
+    ['bench', { maxWeight: 80 }],
+    ['row', { maxWeight: 70 }],
   ]);
 
   it('lists a new heaviest weight', () => {
@@ -29,10 +29,8 @@ describe('sessionRecords', () => {
     ]);
   });
 
-  it('lists a new best estimated 1-rep max when the weight is not new', () => {
-    const [r] = sessionRecords([ex('bench', [set(80, 9)])], bests);
-    expect(r?.kind).toBe('e1rm');
-    expect(r?.valueKg).toBeCloseTo(104);
+  it('ignores extra reps at the same load', () => {
+    expect(sessionRecords([ex('bench', [set(80, 9)])], bests)).toEqual([]);
   });
 
   it('ignores warm-ups, open sets and lifts with no history', () => {
@@ -50,14 +48,14 @@ describe('sessionRecords', () => {
     expect(records[0]?.valueKg).toBe(85);
   });
 
-  it('prefers a new weight over a new estimate, and ignores the same load logged in another unit', () => {
+  it('recognises a new weight, and ignores the same load logged in another unit', () => {
     expect(sessionRecords([ex('bench', [set(82.5, 10)])], bests)[0]?.kind).toBe('weight');
     // 220.5 lb = 80.017 kg: rounding noise, not a record
     expect(sessionRecords([ex('bench', [set(80.017, 1)])], bests)).toEqual([]);
   });
 
-  it('sets no estimate record when no earlier set could be estimated', () => {
-    expect(sessionRecords([ex('curl', [set(10, 10)])], new Map([['curl', { maxWeight: 12, maxE1rm: 0 }]]))).toEqual([]);
+  it('ignores a lighter load', () => {
+    expect(sessionRecords([ex('curl', [set(10, 10)])], new Map([['curl', { maxWeight: 12 }]]))).toEqual([]);
   });
 
   it('is empty before bests have loaded', () => {

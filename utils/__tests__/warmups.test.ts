@@ -52,3 +52,11 @@ test('explicit increments and paired plates override default rounding', () => {
   g.plates = [{weight:5,pairs:8}];
   expect(warmLoads(g,'press','plateLoaded','kg',79,'Olympic',false,15)).toEqual([35,65]);
 });
+
+test('the same exercise can use a pin stack or a plate-loaded machine', () => {
+  const g = newGym('kg', 'Club');
+  g.rules.press = { stack: [33, 42, 57, 72] };
+  g.plates = [{ weight: 5, pairs: 8 }];
+  expect(warmLoads(g, 'press', 'machine', 'kg', 79, 'Olympic')).toEqual([42, 57]);
+  expect(warmLoads(g, 'press', 'plateLoaded', 'kg', 79, 'Olympic', false, 15)).toEqual([35, 65]);
+});

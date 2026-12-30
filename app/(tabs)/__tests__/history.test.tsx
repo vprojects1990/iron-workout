@@ -58,7 +58,7 @@ describe('History SessionCard, expanded', () => {
 
   it('reads each exercise to VoiceOver as one item', () => {
     const blocks = renderCard().getAllByTestId('history-exercise');
-    expect(blocks[0]!.props.accessibilityLabel).toBe('Seated Leg Curl, Machine. Set 1: 52 kg for 7. Set 2: 58 kg for 6');
+    expect(blocks[0]!.props.accessibilityLabel).toBe('Seated Leg Curl, Pin-loaded machine. Set 1: 52 kg for 7. Set 2: 58 kg for 6');
     expect(blocks[1]!.props.accessibilityLabel).toBe(
       'Hip Thrust, personal record, Barbell. Set 1: 150 kg for 7. Set 2: 160 kg for 7, personal record'
     );
@@ -86,7 +86,7 @@ describe('History SessionCard, refined', () => {
   });
 
   it('shows the equipment beside the exercise name', () => {
-    expect(renderCard().getAllByText('Machine')).toHaveLength(2);
+    expect(renderCard().getAllByText('Pin-loaded machine')).toHaveLength(2);
   });
 
   it('shows how many PRs the workout set in its header', () => {

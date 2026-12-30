@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.50.1] - 2026-12-30
 
 ### Changed
+- Separate pin-loaded and plate-loaded machines and base strength records on actual weights lifted.
 - Choose equipment per exercise and gym from the warm-up preview or exercise menu.
 - Warm-ups default to 5 kg rounding with custom loads and exact percentages available.
 
@@ -204,7 +205,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Undo a deleted set.** After you swipe a set away (or remove it from the exercise menu), "Set 3 deleted" appears at the bottom with Undo for a few seconds. Undo puts the set back exactly as it was, with its weight, reps, effort, warm-up mark and rest time, in the same place, and a running rest timer goes back under the same set (a rest that was following the deleted set stays ended)
-- **Estimated 1RM is explained** under a lift's chart: the most you could likely lift for one rep, worked out from your best set
 
 ## [1.30.0] - 2026-12-07
 
@@ -468,11 +468,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.9.0] - 2026-11-28
 
 ### Added
-- Personal records while you train. Completing a set that beats your heaviest weight, or your best estimated 1-rep max (Epley, sets of 12 reps or fewer), for that exercise shows a "New PR" card with the gain on your previous best. It shows once per exercise per workout and never on the first workout with an exercise. Tap to dismiss; it fades without motion when Reduce Motion is on, and VoiceOver announces it
-- Each exercise in Insights opens its own screen: a chart of estimated 1RM or heaviest set per session (PR sessions marked), the best estimated 1RM, heaviest set and session count, and every session's sets, newest first
+- Personal records while you train. Completing a set that beats your heaviest weight for that exercise shows a "New PR" card with the gain on your previous best. It shows once per exercise per workout and never on the first workout with an exercise. Tap to dismiss; it fades without motion when Reduce Motion is on, and VoiceOver announces it
+- Each exercise in Insights opens its own screen: a chart of heaviest set per session (PR sessions marked), the heaviest set and session count, and every session's sets, newest first
 
 ### Fixed
-- History's PR tag used to mark the first workout with any exercise as a PR, and counted an unfinished workout as a previous best. It now uses the same rule as the live celebration (heaviest weight or best estimated 1RM against earlier completed workouts)
+- History's PR tag used to mark the first workout with any exercise as a PR, and counted an unfinished workout as a previous best. It now uses the same rule as the live celebration (heaviest weight against earlier completed workouts)
 
 ### Changed
 - README and PRODUCT.md describe PRs and the per-exercise charts as they work, and no longer claim streaks or sparklines

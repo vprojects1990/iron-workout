@@ -34,7 +34,7 @@ export type SessionRecord = {
   exerciseId: string;
   exerciseName: string;
   kind: PRKind;
-  /** kg: the new heaviest weight, or the new best estimated 1-rep max. */
+  /** kg: the new heaviest weight. */
   valueKg: number;
 };
 
@@ -58,7 +58,7 @@ export function sessionRecords(exercises: readonly ExerciseRow[], previousBests:
     if (!previous || !now) continue;
     const kind = beats(now, previous);
     if (!kind) continue;
-    out.push({ exerciseId, exerciseName: name, kind, valueKg: kind === 'weight' ? now.maxWeight : now.maxE1rm });
+    out.push({ exerciseId, exerciseName: name, kind, valueKg: now.maxWeight });
   }
   return out;
 }

@@ -16,7 +16,6 @@ import { roundHalf } from '@/utils/records';
 
 const metrics: { label: string; value: StrengthMetric }[] = [
   { label: 'Heaviest', value: 'heaviest' },
-  { label: 'Est. 1RM', value: 'e1rm' },
   { label: 'Volume', value: 'volume' },
 ];
 const ranges = { '1M': 1, '3M': 3, '6M': 6, '1Y': 12, All: 0 };
@@ -25,7 +24,7 @@ const key = 'insights.liftGraph';
 function preferences(): { id?: string; metric: StrengthMetric } {
   try {
     const saved = JSON.parse(Storage.getItemSync(key) ?? '{}');
-    if (typeof saved.id === 'string' && metrics.some((m) => m.value === saved.metric)) return saved;
+    if (typeof saved.id === 'string') return {id: saved.id, metric: saved.metric === 'volume' ? 'volume' : 'heaviest'};
   } catch {
     /* A missing preference should never block Insights. */
   }
@@ -148,7 +147,7 @@ export function LiftGraph({ lift, unit, metric, onMetricChange }: {
         </>
       ) : (
         <Text style={note}>
-          {metric === 'e1rm' ? 'No weighted sets of 1–12 reps in this period.' : 'No results in this period.'}
+          No results in this period.
         </Text>
       )}
       <SegmentedControl<Range>

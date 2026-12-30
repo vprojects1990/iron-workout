@@ -53,3 +53,15 @@ test('equipment survives restart, stays local to a gym and changes progression',
   const standard = changeGear(undefined,'press','machine');
   expect(gearChoice(decodePreferences(JSON.stringify({equipment:standard})).equipment,'press')?.type).toBe('machine');
 });
+
+test('switching from pin to plate loading uses starting resistance and available pairs instead of the stack', () => {
+  const gym = newGym('kg', 'Club');
+  gym.rules.press = { stack: [35, 42, 49, 56] };
+  gym.plates = [{ weight: 5, pairs: 4 }];
+  const data = { active: gym.name, gyms: [gym] };
+  applyPreferences({ ...defaultPreferences, equipment: changeGear(data, 'press', 'machine') });
+  expect(suggestNextWeight(35, 'barbell', 'kg', 'press')?.display).toBe(42);
+  applyPreferences({ ...defaultPreferences, equipment: changeGear(data, 'press', 'plateLoaded', 15) });
+  expect(suggestNextWeight(35, 'barbell', 'kg', 'press')?.display).toBe(45);
+  expect(suggestNextWeight(55, 'barbell', 'kg', 'press')).toBeNull();
+});

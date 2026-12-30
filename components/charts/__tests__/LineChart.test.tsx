@@ -57,9 +57,9 @@ describe('LineChart', () => {
 
   it('exposes one summary to VoiceOver and shows the first and last dates', () => {
     const { getByLabelText, getByText } = render(
-      <LineChart points={points} formatValue={n => `${n}`} accessibilityLabel="Estimated 1RM, 80 to 90 kg" />
+      <LineChart points={points} formatValue={n => `${n}`} accessibilityLabel="Heaviest set, 80 to 90 kg" />
     );
-    expect(getByLabelText('Estimated 1RM, 80 to 90 kg')).toBeTruthy();
+    expect(getByLabelText('Heaviest set, 80 to 90 kg')).toBeTruthy();
     // Axis labels are hidden from VoiceOver (the summary covers them)
     expect(getByText('3 Nov', hidden)).toBeTruthy();
     expect(getByText('17 Nov', hidden)).toBeTruthy();

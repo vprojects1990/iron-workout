@@ -172,7 +172,7 @@ export function useWorkoutDetails(sessionId: string | null, refreshKey = 0) {
           // Warm-ups are listed but don't count: not the heaviest, not a PR
           const working = exerciseLogs.filter(l => !l.isWarmup);
           const maxWeight = working.reduce((m, l) => (l.weight > m ? l.weight : m), 0);
-          // Same rule as the live celebration: a new heaviest weight or best e1RM, and never
+          // Same rule as the live celebration: a new heaviest weight, and never
           // on the first workout that included the exercise
           const previous = previousBests.get(exerciseId);
           const bests = bestsOf(working);

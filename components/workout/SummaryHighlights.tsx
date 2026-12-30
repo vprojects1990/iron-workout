@@ -6,7 +6,6 @@ import { Text, useColors } from '@/components/Themed';
 import { Typography } from '@/constants/Typography';
 import { Spacing } from '@/constants/Spacing';
 import { convertWeight, type WeightUnit } from '@/hooks/useSettings';
-import { roundHalf } from '@/utils/records';
 import type { SessionRecord, VolumeComparison } from '@/utils/sessionSummary';
 
 interface SummaryHighlightsProps {
@@ -21,11 +20,10 @@ interface SummaryHighlightsProps {
  * A weight in the display unit, grouped the device's way:
  * - whole: totals (1,760);
  * - tenth: a logged weight, as it was entered (101.25 kg reads 101.3, like the rest of the app);
- * - half: an estimate (est. 1RM), matching the live PR card.
  */
-export function formatKg(kg: number, unit: WeightUnit, round: 'whole' | 'tenth' | 'half'): string {
+export function formatKg(kg: number, unit: WeightUnit, round: 'whole' | 'tenth'): string {
   const v = convertWeight(kg, unit);
-  const n = round === 'whole' ? Math.round(v) : round === 'tenth' ? Math.round(v * 10) / 10 : roundHalf(v);
+  const n = round === 'whole' ? Math.round(v) : Math.round(v * 10) / 10;
   return `${n.toLocaleString()} ${unit}`;
 }
 
@@ -68,12 +66,11 @@ export function SummaryHighlights({ records, comparison, unitFor, unit }: Summar
                 </Text>
                 <View style={{ alignItems: 'flex-end' }}>
                   <Text style={[styles.recordValue, { color: colors.text }]}>
-                    {r.kind === 'e1rm' ? 'est. 1RM ' : ''}
-                    {formatKg(r.valueKg, unitFor(r.exerciseId), r.kind === 'e1rm' ? 'half' : 'tenth')}
+                    {formatKg(r.valueKg, unitFor(r.exerciseId), 'tenth')}
                   </Text>
                   {r.previousKg != null && (
                     <Text style={{ color: colors.textSecondary }}>
-                      From {formatKg(r.previousKg, unitFor(r.exerciseId), r.kind === 'e1rm' ? 'half' : 'tenth')}
+                      From {formatKg(r.previousKg, unitFor(r.exerciseId), 'tenth')}
                     </Text>
                   )}
                 </View>

@@ -28,7 +28,7 @@ export function warmLoads(
     if (exact) return Math.round(working * fraction * 100) / 100;
     const goal = limit * fraction;
     let choices: number[];
-    if (rule && 'stack' in rule) choices = rule.stack;
+    if (equipment !== 'plateLoaded' && rule && 'stack' in rule) choices = rule.stack;
     else if (equipment === 'barbell' || equipment === 'plateLoaded') {
       const rounded = Math.round(goal / step) * step;
       const base =

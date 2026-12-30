@@ -257,6 +257,7 @@ export type LibraryExercise = { id: string; name: string; primaryMuscle: string;
 export type ResolvedExercise = { id: string } | { create: StrongCustomSpec };
 
 const EQUIPMENT_WORDS: [RegExp, string][] = [
+  [/plate[- ]?loaded/, 'plateLoaded'],
   [/smith|machine|plate|assisted|lever/, 'machine'],
   [/barbell|ez bar/, 'barbell'],
   [/dumbbell|kettlebell/, 'dumbbell'],

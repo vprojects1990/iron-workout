@@ -14,12 +14,12 @@ import { LineChart, type SelectSource } from '@/components/charts/LineChart';
 import { useExerciseHistory } from '@/hooks/useExerciseHistory';
 import { useSettings, convertWeight, type WeightUnit } from '@/hooks/useSettings';
 import { formatSets, sessionVolume, strengthSeries } from '@/utils/exerciseHistory';
-import { roundHalf, E1RM_MAX_REPS } from '@/utils/records';
+import { roundHalf } from '@/utils/records';
 import { haptics } from '@/utils/haptics';
 import { Typography, TextStyles, FontFamilies } from '@/constants/Typography';
 import { Spacing, Radius } from '@/constants/Spacing';
 
-type Metric = 'e1rm' | 'heaviest' | 'volume';
+type Metric = 'heaviest' | 'volume';
 
 /** Only the chart is filtered. The session list keeps everything. */
 const ranges = ['1M', '3M', '6M', '1Y', 'All'] as const;
@@ -28,7 +28,7 @@ const fmt = (n: number) => (Number.isInteger(n) ? n.toLocaleString() : n.toFixed
 const shortDate = (d: Date) => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 const longDate = (d: Date) => d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
-/** One exercise's progress: chart (estimated 1RM, heaviest set or volume), bests, and every session. */
+/** One exercise's progress: chart (heaviest set or volume), bests, and every session. */
 export default function ExerciseHistoryScreen() {
   const params = useLocalSearchParams<{ id: string | string[]; source?: string }>();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
@@ -36,7 +36,7 @@ export default function ExerciseHistoryScreen() {
   const { settings } = useSettings();
   const unit = settings.weightUnit as WeightUnit;
   const { exercise, sessions, loading, error, reload } = useExerciseHistory(id);
-  const [metric, setMetric] = useState<Metric>('e1rm');
+  const [metric, setMetric] = useState<Metric>('heaviest');
 
   const [range, setRange] = useState<Range>('1Y');
   const months = range === 'All' ? 0 : range === '1Y' ? 12 : parseInt(range,10);
@@ -97,16 +97,14 @@ export default function ExerciseHistoryScreen() {
 
   const bestVolume = useMemo(() => sessions.reduce((m, s) => Math.max(m, sessionVolume(s)), 0), [sessions]);
   const volumeText = (kg: number) => Math.round(toDisplay(kg)).toLocaleString() + ' ' + unit;
-  const bestE1rm = useMemo(() => sessions.reduce((m, s) => Math.max(m, s.bestE1rm ?? 0), 0), [sessions]);
   const heaviest = useMemo(() => sessions.reduce((m, s) => Math.max(m, s.heaviest), 0), [sessions]);
   const [frequency,setFrequency]=useState(false);
   const counts=useMemo(()=>weeklyCounts(sessions,new Date()),[sessions]);
   const cards=useMemo(()=>[
-    {id:'e1rm',label:'Best estimated 1RM',value:bestE1rm>0?fmt(roundHalf(toDisplay(bestE1rm)))+' '+unit:'None',values:sessions.map(s=>s.bestE1rm??0).filter(Boolean).slice(-8)},
     {id:'heaviest',label:'Heaviest set',value:heaviest>0?fmt(toDisplay(heaviest))+' '+unit:'None',values:sessions.map(s=>s.heaviest).filter(Boolean).slice(-8)},
     {id:'volume',label:'Best session volume',value:bestVolume?volumeText(bestVolume):'None',values:sessions.map(sessionVolume).filter(Boolean).slice(-8)},
     {id:'sessions',label:'Sessions',value:String(sessions.length),values:counts},
-  ] as const,[sessions,unit,bestE1rm,heaviest,bestVolume,counts]);
+  ] as const,[sessions,unit,heaviest,bestVolume,counts]);
   // Stats and the session list don't depend on the chart selection: built once per data change,
   // so scrubbing re-renders only the readout and the chart
   const details = useMemo(
@@ -137,10 +135,10 @@ export default function ExerciseHistoryScreen() {
     ),
     // toDisplay depends only on unit
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sessions, unit, colors, bestE1rm, heaviest, bestVolume]
+    [sessions, unit, colors, heaviest, bestVolume]
   );
 
-  const metricName = metric === 'volume' ? 'Session volume' : metric === 'e1rm' ? 'Estimated 1RM' : 'Heaviest set';
+  const metricName = metric === 'volume' ? 'Session volume' : 'Heaviest set';
   const summary =
     points.length > 1
       ? `${metricName}, ${period}, ${fmt(points[0].value)} to ${fmt(points[points.length - 1].value)} ${unit} over ${points.length} sessions, best in that time ${fmt(
@@ -199,7 +197,7 @@ export default function ExerciseHistoryScreen() {
                     setFrequency(card.id==='sessions');
                     if(card.id!=='sessions') setMetric(card.id);
                   }}
-                  style={{width:'49%',padding:12,gap:4,borderWidth:1,borderRadius:14,backgroundColor:colors.card,borderColor:active?colors.tint:colors.separator}}>
+                  style={{width:card.id==='sessions'?'100%':'49%',padding:12,gap:4,borderWidth:1,borderRadius:14,backgroundColor:colors.card,borderColor:active?colors.tint:colors.separator}}>
                   <Text style={[Typography.footnote,{color:colors.textSecondary}]}>{card.label}</Text>
                   <Text style={Typography.headline}>{card.value}</Text>
                   <Spark values={card.values} width={104}/>
@@ -262,8 +260,6 @@ export default function ExerciseHistoryScreen() {
                     ? `Only one session in the ${period}. Older ones are listed below.`
                     : points.length === 1
                     ? 'First result: ' + fmt(points[0].value) + ' ' + unit + '. Log another session to compare.'
-                    : metric === 'e1rm'
-                      ? `No sets of ${E1RM_MAX_REPS} reps or fewer with weight yet.`
                       : 'Log a working set with weight to start this chart.'}
                 </Text>
               )}
@@ -287,12 +283,7 @@ export default function ExerciseHistoryScreen() {
                 Session volume adds up weight × reps across working sets for this exercise. Warm-ups are excluded.
               </Text>
             )}
-            {metric === 'e1rm' ? (
-              // Says what the number is, without a tap: the term is jargon to most lifters
-              <Text style={[styles.metricNote, { color: colors.textSecondary }]}>
-                Estimated 1RM is the most you could likely lift for one rep, worked out from each session’s best set of {E1RM_MAX_REPS} reps or fewer.
-              </Text>
-            ) : null}
+
 
             </>}
             {details}

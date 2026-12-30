@@ -8,7 +8,7 @@ test('one off day does not turn consistent lifts into a decline', () => {
   expect(strengthTrend([100, 100, 100, 98, 98, 110])?.label).toBe('Declining');
 });
 
-test('records use earlier workouts only and keep separate best set and estimated records', () => {
+test('records use earlier workouts only and track actual loads', () => {
   const sessions = ['a', 'b', 'c', 'd'].map((id, i) => ({
     id,
     templateId: null,
@@ -35,10 +35,8 @@ test('records use earlier workouts only and keep separate best set and estimated
     volumeDate: new Date(0),
     maxWeight: 100,
     weightDate: new Date(1),
-    estimateDate: new Date(2),
   });
   expect(timeline.map((t) => [t.sessionId, t.label])).toEqual([
-    ['c', 'Est. 1RM'],
     ['b', 'Heaviest'],
   ]);
 });

@@ -53,7 +53,7 @@ export function EquipmentSettings({ data, unit, save, close }: Props) {
         .select()
         .from(exercises)
         .all()
-        .filter((l) => categories.some((k) => k === l.equipment))
+        .filter((l) => l.equipment === 'plateLoaded' || categories.some((k) => k === l.equipment))
         .sort((a, b) => a.name.localeCompare(b.name));
     } catch {
       return [];
@@ -253,7 +253,7 @@ export function EquipmentSettings({ data, unit, save, close }: Props) {
               <Text style={note}>
                 {mode === 'step'
                   ? 'Add this much to the last working weight.'
-                  : 'Enter the available weights from the machine. Separate weights with commas and use a decimal point for fractions.'}
+                  : 'Enter the available weights from the pin-loaded machine. Separate weights with commas and use a decimal point for fractions.'}
               </Text>
               <TextInput
                 accessibilityLabel="Rule weights"
@@ -373,7 +373,7 @@ export function EquipmentSettings({ data, unit, save, close }: Props) {
               </View>
               <View style={card}>
                 <Text style={Typography.headline}>Exercise rules</Text>
-                <Text style={note}>Override the increment or enter a machine’s actual weight stack.</Text>
+                <Text style={note}>Override the increment or enter a pin-loaded machine’s weight stack.</Text>
                 {Object.entries(form.rules).map(([id, r]) => (
                   <Pressable
                     key={id}

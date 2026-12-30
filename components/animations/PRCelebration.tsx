@@ -21,7 +21,7 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 interface PRCelebrationProps {
   visible: boolean;
-  /** Heaviest weight, or best estimated 1-rep max (Epley). */
+  /** Heaviest weight. */
   kind: PRKind;
   exerciseName: string;
   /** The new record, in `unit`. */
@@ -33,7 +33,6 @@ interface PRCelebrationProps {
 
 const KIND_LABEL: Record<PRKind, string> = {
   weight: 'Heaviest set',
-  e1rm: 'Best estimated 1RM',
 };
 
 const fmt = (n: number) => (Number.isInteger(n) ? `${n}` : n.toFixed(1));

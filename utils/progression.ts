@@ -1,4 +1,4 @@
-import {activeGym,nextLoad,gearChoice} from './equipment';
+import {activeGym,nextLoad,gearChoice,newGym,calculatePlates,convertLoad} from './equipment';
 import {getPreferences} from './personalisation';
 import { workoutKey } from './historyRecords';
 
@@ -187,7 +187,19 @@ export function suggestNextWeight(
 ): { kg: number; display: number; increase: number } | null {
   const data = getPreferences().equipment;
   equipment = gearChoice(data, exerciseId)?.type ?? equipment;
-  if (equipment === 'plateLoaded') equipment = 'machine';
+  if (equipment === 'plateLoaded' && currentKg > 0) {
+    const profile = activeGym(data) ?? newGym(unit, 'Standard');
+    const base = convertLoad(gearChoice(data, exerciseId)?.baseKg ?? 0, 'kg', profile.unit);
+    const current = convertLoad(currentKg, 'kg', profile.unit);
+    const rule = profile.rules[exerciseId];
+    const minimum = current + (rule && 'step' in rule ? rule.step : 0.01);
+    const next = calculatePlates(base, profile.plates, minimum).find(p => p.total >= minimum - 0.001);
+    if (!next) return null;
+    const display = convertLoad(next.total, profile.unit, unit);
+    if (display > 1000) return null;
+    return { display, kg: convertLoad(next.total, profile.unit, 'kg'),
+      increase: Math.round((display - convertLoad(currentKg, 'kg', unit)) * 100) / 100 };
+  }
   const step = weightStep(equipment, unit);
   if (step === null || !(currentKg > 0)) return null;
   const gym = activeGym(getPreferences().equipment);

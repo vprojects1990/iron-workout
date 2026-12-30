@@ -5,7 +5,7 @@ type Log = { sessionId: string; exerciseId: string; weight: number; reps: number
 
 /**
  * How many exercises set a PR in each completed session, the same rule as History's PR tags:
- * the session's best weight or e1RM beats the bests from every session started before it, and
+ * the session's best weight beats the bests from every session started before it, and
  * an exercise's first session never counts. One pass, oldest session first.
  */
 export function countPRsBySession(
@@ -30,7 +30,7 @@ export function countPRsBySession(
   let pendingAt: number | null = null;
   const merge = (id: string, b: Bests) => {
     const prev = running.get(id);
-    running.set(id, prev ? { maxWeight: Math.max(prev.maxWeight, b.maxWeight), maxE1rm: Math.max(prev.maxE1rm, b.maxE1rm) } : b);
+    running.set(id, prev ? { maxWeight: Math.max(prev.maxWeight, b.maxWeight) } : b);
   };
   for (const s of ordered) {
     const at = s.startedAt.getTime();

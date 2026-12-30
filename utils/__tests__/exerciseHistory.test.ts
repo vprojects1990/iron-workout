@@ -22,24 +22,22 @@ describe('buildExerciseHistory', () => {
     expect(sessions.map(s => s.sessionId)).toEqual(['s1', 's2']);
     expect(sessions[1].sets).toEqual([{ weight: 82.5, reps: 8 }, { weight: 82.5, reps: 6 }]);
     expect(sessions[1].heaviest).toBe(82.5);
-    expect(sessions[0].bestE1rm).toBeCloseTo(80 * (1 + 8 / 30), 5);
   });
 
   it('flags PR sessions against every earlier session, never the first', () => {
     const sessions = buildExerciseHistory([
       row('s1', 1, 1, 80, 8),
       row('s2', 2, 1, 80, 8), // same: no PR
-      row('s3', 3, 1, 80, 10), // more reps: e1RM PR
+      row('s3', 3, 1, 80, 10), // more reps: no PR
       row('s4', 4, 1, 75, 8), // weaker: no PR
       row('s5', 5, 1, 85, 3), // heavier: weight PR
     ]);
-    expect(sessions.map(s => s.isPR)).toEqual([false, false, true, false, true]);
+    expect(sessions.map(s => s.isPR)).toEqual([false, false, false, false, true]);
   });
 
   it('copes with bodyweight and high-rep sets', () => {
     const [s] = buildExerciseHistory([row('s1', 1, 1, 0, 15)]);
     expect(s.heaviest).toBe(0);
-    expect(s.bestE1rm).toBeNull();
     expect(s.isPR).toBe(false);
   });
 });

@@ -43,7 +43,7 @@ describe('SummaryHighlights', () => {
       <SummaryHighlights
         records={[
           { exerciseId: 'bench', exerciseName: 'Bench Press', kind: 'weight', valueKg: 85 },
-          { exerciseId: 'squat', exerciseName: 'Squat', kind: 'e1rm', valueKg: 143.33 },
+          { exerciseId: 'squat', exerciseName: 'Squat', kind: 'weight', valueKg: 143.5 },
         ]}
         comparison={{ currentKg: 5240, previousKg: 4760, deltaKg: 480, exercises: 3 }}
         unitFor={unitFor}
@@ -54,7 +54,7 @@ describe('SummaryHighlights', () => {
     expect(utils.getAllByTestId('summary-record')).toHaveLength(2);
     expect(utils.getByText('Bench Press')).toBeTruthy();
     expect(utils.getByText(/85 kg/)).toBeTruthy();
-    expect(utils.getByText(/est\. 1RM 143\.5 kg/)).toBeTruthy();
+    expect(utils.getByText(/143\.5 kg/)).toBeTruthy();
     expect(utils.getByTestId('summary-volume')).toHaveTextContent('Volume 5,240 kg · Up 480 kg on last time');
   });
 
@@ -77,9 +77,8 @@ describe('SummaryHighlights', () => {
     expect(formatKg(100, 'lbs', 'whole')).toBe('221 lbs');
   });
 
-  it('shows a weight record as entered, and an estimate to the half', () => {
+  it('shows a weight record as entered', () => {
     expect(formatKg(101.25, 'kg', 'tenth')).toBe('101.3 kg');
-    expect(formatKg(143.33, 'kg', 'half')).toBe('143.5 kg');
     const utils = render(
       <SummaryHighlights
         records={[{ exerciseId: 'bench', exerciseName: 'Bench Press', kind: 'weight', valueKg: 101.25 }]}

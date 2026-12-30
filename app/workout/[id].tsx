@@ -29,7 +29,7 @@ import { logError } from '@/utils/errorLog';
 import { REST_OPTIONS } from '@/constants/Training';
 import { loadExercisePreferencesSafe, saveExercisePreference, toExerciseSettings } from '@/db/exercisePreferences';
 import { startingRows } from '@/utils/templateTargets';
-import { detectPR, e1rm, roundHalf, type Bests, type PRKind } from '@/utils/records';
+import { detectPR, type Bests, type PRKind } from '@/utils/records';
 import { PRCelebration } from '@/components/animations/PRCelebration';
 import { PulseConfirm } from '@/components/animations/PulseConfirm';
 import { ExerciseOrder } from '@/components/workout/ExerciseOrder';
@@ -544,8 +544,8 @@ export default function ActiveWorkoutScreen() {
           kind: pr,
           exerciseName: exercise.name,
           unit,
-          value: pr === 'weight' ? weight : roundHalf(e1rm(weight, reps) ?? weight),
-          previous: pr === 'weight' ? convertWeight(previous.maxWeight, unit) : roundHalf(convertWeight(previous.maxE1rm, unit)),
+          value: weight,
+          previous: convertWeight(previous.maxWeight, unit),
         });
       }
     } catch (e) {
@@ -569,7 +569,7 @@ export default function ActiveWorkoutScreen() {
       // corrected or deleted set is reflected
       records: sessionRecords(exercises, previousBests).map(record => {
         const best = previousBests?.get(record.exerciseId);
-        return { ...record, previousKg: record.kind === 'weight' ? best?.maxWeight : best?.maxE1rm };
+        return { ...record, previousKg: best?.maxWeight };
       }),
       comparison: volumeComparison(exercises, previousSets),
       // An exercise on two cards shows its record in the first card's unit

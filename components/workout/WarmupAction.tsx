@@ -204,6 +204,9 @@ function Preview({
                     ))}
                   </ScrollView>
                 )}
+                {gear === 'plateLoaded' && mode === 'rounded' && (
+                  <Text style={note}>Starting resistance · {convertLoad(choice?.baseKg ?? 0, 'kg', unit)} {unit} plus matched plate pairs</Text>
+                )}
                 <Text style={note}>Used for this calculation only. Your working sets stay unchanged.</Text>
               </View>
               {rows.map((r, i) => (

@@ -6,7 +6,7 @@ export type Plate = { weight: number; pairs: number };
 export const gearLabels: Record<string, string> = {
   barbell: 'Barbell',
   dumbbell: 'Dumbbell',
-  machine: 'Machine',
+  machine: 'Pin-loaded machine',
   plateLoaded: 'Plate-loaded machine',
   cable: 'Cable',
   bodyweight: 'Bodyweight',

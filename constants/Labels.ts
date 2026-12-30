@@ -2,7 +2,8 @@ export const EQUIPMENT_LABELS: Record<string, string> = {
   barbell: 'Barbell',
   dumbbell: 'Dumbbell',
   cable: 'Cable',
-  machine: 'Machine',
+  machine: 'Pin-loaded machine',
+  plateLoaded: 'Plate-loaded machine',
   bodyweight: 'Bodyweight',
 };
 

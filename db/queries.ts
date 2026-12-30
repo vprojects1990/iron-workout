@@ -153,7 +153,7 @@ export function fetchSessionSetStats(
 }
 
 /**
- * Best weight and best estimated 1RM per exercise from earlier **completed** workouts
+ * Best weight per exercise from earlier **completed** workouts
  * (a workout still in progress never counts). Used for PRs in the active workout and History.
  * @param before only sessions that started before this time (History: the session's own start)
  * @param excludeSessionId leave out this session (the active workout)

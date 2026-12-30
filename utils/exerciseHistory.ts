@@ -1,5 +1,5 @@
 import { monthsBefore } from './dates';
-import { bestsOf, beats, e1rm, type Bests } from '@/utils/records';
+import { bestsOf, beats, type Bests } from '@/utils/records';
 
 /** One logged set with its session, as read from the database (weights in kg). */
 export type HistoryRow = {
@@ -18,8 +18,6 @@ export type HistorySession = {
   sets: { weight: number; reps: number }[];
   /** Heaviest weight this session (kg). */
   heaviest: number;
-  /** Best estimated 1RM this session (kg), or null when no set could be estimated. */
-  bestE1rm: number | null;
   /** This session set a record against every earlier session (never true for the first). */
   isPR: boolean;
 };
@@ -42,14 +40,12 @@ export function buildExerciseHistory(rows: readonly HistoryRow[]): HistorySessio
   for (const r of sorted) {
     let s = byId.get(r.sessionId);
     if (!s) {
-      s = { sessionId: r.sessionId, completedAt: r.completedAt, templateName: r.templateName, sets: [], heaviest: 0, bestE1rm: null, isPR: false };
+      s = { sessionId: r.sessionId, completedAt: r.completedAt, templateName: r.templateName, sets: [], heaviest: 0, isPR: false };
       byId.set(r.sessionId, s);
       sessions.push(s);
     }
     s.sets.push({ weight: r.weight, reps: r.reps });
     s.heaviest = Math.max(s.heaviest, r.weight);
-    const est = e1rm(r.weight, r.reps);
-    if (est !== null) s.bestE1rm = Math.max(s.bestE1rm ?? 0, est);
   }
 
   let running: Bests | null = null;
@@ -58,7 +54,7 @@ export function buildExerciseHistory(rows: readonly HistoryRow[]): HistorySessio
     if (!bests) continue;
     s.isPR = running !== null && beats(bests, running) !== null;
     running = running
-      ? { maxWeight: Math.max(running.maxWeight, bests.maxWeight), maxE1rm: Math.max(running.maxE1rm, bests.maxE1rm) }
+      ? { maxWeight: Math.max(running.maxWeight, bests.maxWeight) }
       : bests;
   }
   return sessions;
@@ -94,15 +90,15 @@ export function sessionVolume(session: Pick<HistorySession, 'sets'>): number {
   return session.sets.reduce((sum, set) => sum + set.weight * set.reps, 0);
 }
 
-export type StrengthMetric = 'heaviest' | 'e1rm' | 'volume';
+export type StrengthMetric = 'heaviest' | 'volume';
 
 // Calculate records before filtering. The first eligible result is a baseline.
 export function strengthSeries(history: readonly HistorySession[], metric: StrengthMetric, months: number, now: Date) {
   let best = 0;
   const series = history.flatMap(s => {
-    const value = metric === 'volume' ? sessionVolume(s) : metric === 'e1rm' ? s.bestE1rm : s.heaviest;
+    const value = metric === 'volume' ? sessionVolume(s) : s.heaviest;
     if (!value || value <= 0) return [];
-    const highlight = best > 0 && beats({maxWeight:value,maxE1rm:0}, {maxWeight:best,maxE1rm:0}) !== null;
+    const highlight = best > 0 && beats({maxWeight:value}, {maxWeight:best}) !== null;
     best = Math.max(best, value);
     return [{s,value,highlight}];
   });

@@ -18,10 +18,10 @@ describe('countPRsBySession', () => {
         log('b', 'thrust', 160, 7), // same: no PR
         log('b', 'press', 105, 7), // first time: no PR
         log('c', 'curl', 58, 6),
-        log('c', 'thrust', 160, 9), // more reps at the same weight: e1RM PR
+        log('c', 'thrust', 160, 9), // more reps at the same weight: no PR
       ]
     );
-    expect(Object.fromEntries(counts)).toEqual({ a: 0, b: 1, c: 1 });
+    expect(Object.fromEntries(counts)).toEqual({ a: 0, b: 1, c: 0 });
   });
 
   it('judges each session only against sessions started before it', () => {
@@ -65,7 +65,7 @@ describe('countPRsBySession', () => {
 });
 
 describe('prSetFlags', () => {
-  const previous = { maxWeight: 52, maxE1rm: 52 * (1 + 7 / 30) };
+  const previous = { maxWeight: 52 };
 
   it('marks only the first set that beat the earlier bests', () => {
     expect(prSetFlags([{ weight: 52, reps: 7 }, { weight: 58, reps: 6 }, { weight: 60, reps: 5 }], previous)).toEqual([false, true, false]);

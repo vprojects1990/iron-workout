@@ -9,7 +9,6 @@ import { convertWeight, type WeightUnit } from '@/hooks/useSettings';
 import { LiftPicker } from './LiftPicker';
 import { LiftGraph, useLiftSelection } from './LiftGraph';
 import { strengthDashboard } from '@/utils/strength';
-import { roundHalf } from '@/utils/records';
 
 const date = (d: Date) => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: '2-digit' });
 
@@ -64,7 +63,7 @@ export function Strength({ data, unit }: { data: InsightsData; unit: WeightUnit 
           <Text style={note}>
             {count
               ? 'Tap a record to see the workout.'
-              : 'Beat a previous weight or estimated 1RM to earn your first record.'}
+              : 'Beat your previous heaviest set to earn your first record.'}
           </Text>
           {timeline.slice(0, limit).map((t) => (
             <Pressable
@@ -78,7 +77,7 @@ export function Strength({ data, unit }: { data: InsightsData; unit: WeightUnit 
               <Text style={Typography.headline}>{t.name} ›</Text>
               <Text style={note}>
                 {date(t.date)} · {t.label} ·{' '}
-                {t.label === 'Heaviest' ? weight(t.value) : roundHalf(convertWeight(t.value, unit)) + ' ' + unit}
+                {weight(t.value)}
               </Text>
             </Pressable>
           ))}
