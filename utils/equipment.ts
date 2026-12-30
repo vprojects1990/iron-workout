@@ -3,16 +3,28 @@ export type Rule = { step: number } | { stack: number[] };
 export const categories = ['barbell', 'dumbbell', 'machine', 'cable'] as const;
 export type Category = (typeof categories)[number];
 export type Plate = { weight: number; pairs: number };
+export const gearLabels: Record<string, string> = {
+  barbell: 'Barbell',
+  dumbbell: 'Dumbbell',
+  machine: 'Machine',
+  plateLoaded: 'Plate-loaded machine',
+  cable: 'Cable',
+  bodyweight: 'Bodyweight',
+  other: 'Other',
+};
+type Overrides = Record<string, { type: string; baseKg?: number }>;
 export type Gym = {
+  overrides?: Overrides;
   name: string;
   unit: Unit;
   available?: string[];
+  customSteps?: Category[];
   steps: Record<Category, number>;
   rules: Record<string, Rule>;
   bars: Record<string, number>;
   plates: Plate[];
 };
-export type Equipment = { active: string | null; gyms: Gym[] };
+export type Equipment = { active: string | null; gyms: Gym[]; overrides?: Overrides };
 export function newGym(unit: Unit, name: string): Gym {
   const kg = unit === 'kg';
   return {
@@ -38,8 +50,9 @@ export function validGym(g: Gym) {
     typeof g.name === 'string' &&
     !!g.name.trim() &&
     ['kg', 'lbs'].includes(g.unit) &&
-    (g.available === undefined || (Array.isArray(g.available) &&
-      g.available.every(k => typeof k === 'string'))) &&
+    (g.available === undefined ||
+      (Array.isArray(g.available) && g.available.every((k) => typeof k === 'string'))) &&
+    (g.customSteps === undefined || Array.isArray(g.customSteps)) &&
     categories.every((k) => validWeight(g.steps?.[k])) &&
     Object.keys(newGym(g.unit, '').bars).every((k) => validWeight(g.bars?.[k]) || g.bars?.[k] === 0) &&
     Array.isArray(g.plates) &&
@@ -60,7 +73,11 @@ export function validGym(g: Gym) {
 export function decodeEquipment(value: Equipment): Equipment | undefined {
   try {
     if (!Array.isArray(value?.gyms) || !value.gyms.every(validGym)) return;
-    return { gyms: value.gyms, active: value.gyms.some((g) => g.name === value.active) ? value.active : null };
+    return {
+      overrides: value.overrides,
+      gyms: value.gyms,
+      active: value.gyms.some((g) => g.name === value.active) ? value.active : null,
+    };
   } catch {
     return;
   }
@@ -123,4 +140,23 @@ export function calculatePlates(bar: number, plates: Plate[], target: number) {
     for (let p = loads.get(total); p; p = p.prev) side.set(p.weight, (side.get(p.weight) ?? 0) + 1);
     return { total: total / 100, side: [...side].sort(([a], [b]) => b - a) };
   });
+}
+
+export function gearChoice(data: Equipment | undefined, id: string) {
+  const choice = (activeGym(data) ?? data)?.overrides?.[id];
+  return choice && Object.prototype.hasOwnProperty.call(gearLabels, choice.type) ? choice : undefined;
+}
+export function changeGear(
+  data: Equipment = { active: null, gyms: [] },
+  id: string,
+  type: string,
+  baseKg?: number,
+): Equipment {
+  const gym = activeGym(data);
+  const overrides = { ...(gym ?? data).overrides };
+  if (type) overrides[id] = { type, baseKg };
+  else delete overrides[id];
+  return gym
+    ? { ...data, gyms: data.gyms.map((g) => (g === gym ? { ...g, overrides } : g)) }
+    : { ...data, overrides };
 }

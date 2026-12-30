@@ -1,10 +1,8 @@
+import { update } from '@/db/savePreferences';
 import {EquipmentSettings} from './EquipmentSettings';
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { eq } from 'drizzle-orm';
-import { db } from '@/db';
-import { userSettings } from '@/db/schema';
 import { Text, useColors } from '@/components/Themed';
 import { Chip } from '@/components/ui/Chip';
 import { SegmentedControl, SheetHeader } from '@/components/ui';
@@ -13,8 +11,7 @@ import type { useMacroTargets } from '@/hooks/useMealTracking';
 import { convertWeight, convertToKg, type WeightUnit } from '@/hooks/useSettings';
 import { Typography } from '@/constants/Typography';
 import { Radius, Spacing } from '@/constants/Spacing';
-import { applyPreferences, getPreferences, restDuration, subscribePreferences, type Preferences } from '@/utils/personalisation';
-import { logError } from '@/utils/errorLog';
+import { getPreferences, restDuration, subscribePreferences, type Preferences } from '@/utils/personalisation';
 
 const presets = [30, 60, 90, 120, 150, 180];
 const metrics = ['currentKg', 'goalKg', 'weeklyKg'] as const;
@@ -24,19 +21,6 @@ const toggles = {
   autoRest: 'Automatic rest timer', timerSound: 'Timer sound', timerVibration: 'Timer vibration',
   haptics: 'Haptic feedback', completionSound: 'Workout completion sound',
 };
-
-function update(patch: Partial<Preferences>) {
-  const next = { ...getPreferences(), ...patch };
-  try {
-    db.update(userSettings).set({ personalisation: JSON.stringify(next) }).where(eq(userSettings.id, 'default')).run();
-    applyPreferences(next);
-    return true;
-  } catch (error) {
-    logError('save-preferences', error);
-    Alert.alert('Couldn’t save settings', 'Please try again.');
-    return false;
-  }
-}
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   const colors = useColors();

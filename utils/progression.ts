@@ -1,4 +1,4 @@
-import {activeGym,nextLoad} from './equipment';
+import {activeGym,nextLoad,gearChoice} from './equipment';
 import {getPreferences} from './personalisation';
 import { workoutKey } from './historyRecords';
 
@@ -185,6 +185,9 @@ export function suggestNextWeight(
   unit: 'kg' | 'lbs',
   exerciseId = ''
 ): { kg: number; display: number; increase: number } | null {
+  const data = getPreferences().equipment;
+  equipment = gearChoice(data, exerciseId)?.type ?? equipment;
+  if (equipment === 'plateLoaded') equipment = 'machine';
   const step = weightStep(equipment, unit);
   if (step === null || !(currentKg > 0)) return null;
   const gym = activeGym(getPreferences().equipment);

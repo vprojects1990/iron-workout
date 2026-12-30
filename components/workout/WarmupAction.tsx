@@ -1,3 +1,4 @@
+import { GearSelector } from './GearSelector';
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
 import Storage from 'expo-sqlite/kv-store';
@@ -6,7 +7,7 @@ import { SheetHeader } from '@/components/ui/SheetHeader';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Typography } from '@/constants/Typography';
 import { getPreferences } from '@/utils/personalisation';
-import { activeGym, newGym, validWeight, convertLoad, type Unit } from '@/utils/equipment';
+import { gearChoice, activeGym, newGym, validWeight, convertLoad, type Unit } from '@/utils/equipment';
 import { warmLoads, type WarmTarget } from '@/utils/warmups';
 import type { WorkoutExercise } from '@/types';
 import { convertToKg } from '@/hooks/useSettings';
@@ -60,7 +61,10 @@ function Preview({
 }) {
   const c = useColors();
   const prefs = getPreferences();
-  const [gym] = useState(() => activeGym(prefs.equipment) ?? newGym(unit, 'Standard'));
+  const gym = useMemo(() => activeGym(prefs.equipment) ?? newGym(unit, 'Standard'), [prefs.equipment, unit]);
+  const choice = gearChoice(prefs.equipment, exercise.exerciseId);
+  const gear = choice?.type ?? exercise.equipment;
+  const [mode, setMode] = useState('rounded');
   const key = 'warmCount.' + exercise.exerciseId;
   const current = exercise.sets.filter((s) => s.isWarmup);
   const [count, setCount] = useState(() => {
@@ -81,9 +85,9 @@ function Preview({
   const suggestions = useMemo(
     () =>
       validWeight(working)
-        ? warmLoads(gym, exercise.exerciseId, exercise.equipment, unit, working, bar)
+        ? warmLoads(gym, exercise.exerciseId, gear, unit, working, bar, mode === 'exact', choice?.baseKg)
         : [null, null],
-    [gym, exercise, unit, working, bar],
+    [gym, exercise, unit, working, bar, mode, gear, choice],
   );
   const rows = suggestions
     .slice(0, Number(count))
@@ -159,7 +163,19 @@ function Preview({
                     style={[input, { width: 95 }]}
                   />
                 </View>
-                {exercise.equipment === 'barbell' && (
+                <GearSelector exercise={exercise} unit={unit} onChange={() => setWeights([])} />
+                <SegmentedControl
+                  options={[
+                    { label: 'Rounded', value: 'rounded' },
+                    { label: 'Exact %', value: 'exact' },
+                  ]}
+                  selectedValue={mode}
+                  onValueChange={(v) => {
+                    setMode(v);
+                    setWeights([]);
+                  }}
+                />
+                {gear === 'barbell' && mode === 'rounded' && (
                   <ScrollView
                     horizontal
                     showsHorizontalScrollIndicator={false}
@@ -238,7 +254,9 @@ function Preview({
               ))}
               <Text style={note}>
                 {valid
-                  ? 'Suggested weights are rounded for your equipment.'
+                  ? mode === 'exact'
+                    ? 'Exact percentages before manual edits.'
+                    : 'Suggested weights are rounded for your equipment.'
                   : 'Enter increasing weights below the working weight and whole reps. If there is no lighter load, choose fewer sets.'}
               </Text>
             </>

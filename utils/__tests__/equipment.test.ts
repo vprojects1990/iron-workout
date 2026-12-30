@@ -1,4 +1,4 @@
-import { calculatePlates, newGym, validGym } from '../equipment';
+import { changeGear, gearChoice, calculatePlates, newGym, validGym } from '../equipment';
 import { applyPreferences, defaultPreferences, decodePreferences } from '../personalisation';
 import { suggestNextWeight } from '../progression';
 
@@ -39,4 +39,17 @@ test('calculates exact and nearest totals including the bar', () => {
 test('uses two smaller pairs when the biggest plate would prevent an exact match', () => {
   const plates = [{ weight: 4, pairs: 1 }, { weight: 3, pairs: 2 }];
   expect(calculatePlates(20, plates, 32)).toEqual([{ total: 32, side: [[3, 2]] }]);
+});
+test('equipment survives restart, stays local to a gym and changes progression', () => {
+  const a = newGym('kg','A');
+  a.steps.machine = 7;
+  const data = changeGear({active:'A',gyms:[a,newGym('kg','B')]},'press','machine');
+  const restored = decodePreferences(JSON.stringify({equipment:data}));
+  applyPreferences(restored);
+  expect(gearChoice(restored.equipment,'press')?.type).toBe('machine');
+  expect(suggestNextWeight(79,'barbell','kg','press')?.display).toBe(86);
+  expect(gearChoice({...data,active:'B'},'press')).toBeUndefined();
+  expect(gearChoice(changeGear(data,'press',''),'press')).toBeUndefined();
+  const standard = changeGear(undefined,'press','machine');
+  expect(gearChoice(decodePreferences(JSON.stringify({equipment:standard})).equipment,'press')?.type).toBe('machine');
 });

@@ -9,6 +9,7 @@ import { db } from '@/db';
 import { exercises } from '@/db/schema';
 import { EQUIPMENT_LABELS, MUSCLE_LABELS } from '@/constants/Labels';
 import {
+  gearLabels,
   newGym,
   validGym,
   validWeight,
@@ -25,10 +26,12 @@ const num = (s: string) => Number(s.trim().replace(',', '.'));
 function draft(g: Gym) {
   return {
     name: g.name,
-    available: g.available ?? Object.keys(EQUIPMENT_LABELS),
+    available: g.available ?? Object.keys(gearLabels),
     unit: g.unit,
     steps: Object.fromEntries(Object.entries(g.steps).map(([k, v]) => [k, String(v)])),
     bars: Object.fromEntries(Object.entries(g.bars).map(([k, v]) => [k, String(v)])),
+    customSteps: g.customSteps ?? [],
+    overrides: g.overrides,
     rules: g.rules,
     plates: g.plates.map((p) => ({ weight: String(p.weight), pairs: String(p.pairs) })),
   };
@@ -68,6 +71,8 @@ export function EquipmentSettings({ data, unit, save, close }: Props) {
       unit: form.unit,
       steps: Object.fromEntries(categories.map((k) => [k, num(form.steps[k]!)])) as Gym['steps'],
       bars: Object.fromEntries(Object.entries(form.bars).map(([k, v]) => [k, v.trim() ? num(v) : NaN])),
+      customSteps: form.customSteps,
+      overrides: form.overrides,
       rules: form.rules,
       plates: form.plates
         .map((p) => ({ weight: num(p.weight), pairs: num(p.pairs) }))
@@ -83,7 +88,7 @@ export function EquipmentSettings({ data, unit, save, close }: Props) {
       );
     const gyms = [...data.gyms];
     gyms[index!] = g;
-    if (save({ gyms, active: g.name })) setIndex(null);
+    if (save({ ...data, gyms, active: g.name })) setIndex(null);
   }
   function back() {
     if (lift) setLift(null);
@@ -231,7 +236,7 @@ export function EquipmentSettings({ data, unit, save, close }: Props) {
             <View style={card}>
               <Text style={Typography.title3}>{lift.name}</Text>
               <Text style={note}>
-                {EQUIPMENT_LABELS[lift.equipment]} · {MUSCLE_LABELS[lift.primaryMuscle]} · {form.unit}
+                {gearLabels[form.overrides?.[lift.id]?.type ?? lift.equipment]} · {MUSCLE_LABELS[lift.primaryMuscle]} · {form.unit}
               </Text>
               <SegmentedControl
                 options={[
@@ -296,7 +301,7 @@ export function EquipmentSettings({ data, unit, save, close }: Props) {
                 >
                   <Text style={Typography.headline}>{l.name}</Text>
                   <Text style={note}>
-                    {EQUIPMENT_LABELS[l.equipment]} · {MUSCLE_LABELS[l.primaryMuscle]}
+                    {gearLabels[form.overrides?.[l.id]?.type ?? l.equipment]} · {MUSCLE_LABELS[l.primaryMuscle]}
                   </Text>
                 </Pressable>
               ))}
@@ -341,7 +346,7 @@ export function EquipmentSettings({ data, unit, save, close }: Props) {
               <View style={card}>
                 <Text style={Typography.headline}>Available equipment</Text>
                 <Text style={note}>Filter exercise replacements at this gym.</Text>
-                {Object.entries(EQUIPMENT_LABELS).map(([key, label]) => {
+                {Object.entries(gearLabels).map(([key, label]) => {
                   const checked = form.available.includes(key);
                   return (
                     <Pressable key={key} accessibilityRole="checkbox" accessibilityLabel={label}
@@ -360,7 +365,7 @@ export function EquipmentSettings({ data, unit, save, close }: Props) {
                   <View key={k} style={row}>
                     <Text style={[Typography.body, { flex: 1 }]}>{EQUIPMENT_LABELS[k]}</Text>
                     {field(k + ' increment', form.steps[k]!, (v) =>
-                      setForm({ ...form, steps: { ...form.steps, [k]: v } }),
+                      setForm({ ...form, customSteps: [...new Set([...form.customSteps, k])], steps: { ...form.steps, [k]: v } }),
                     )}
                   </View>
                 ))}
@@ -444,6 +449,7 @@ export function EquipmentSettings({ data, unit, save, close }: Props) {
                       onPress: () => {
                         if (
                           save({
+                            ...data,
                             active: data.gyms[index]?.name === data.active ? null : data.active,
                             gyms: data.gyms.filter((_, j) => j !== index),
                           })

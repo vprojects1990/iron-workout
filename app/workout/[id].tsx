@@ -1,3 +1,4 @@
+import { GearSelector } from '@/components/workout/GearSelector';
 import { originalLift } from '@/contexts/exerciseReplace';
 import {useSyncExternalStore} from 'react';
 import {getPreferences, subscribePreferences} from '@/utils/personalisation';
@@ -886,6 +887,7 @@ export default function ActiveWorkoutScreen() {
             <ScrollView>
               <Text style={[styles.sheetTitle, { color: colors.text }]} accessibilityRole="header">{menuExercise?.name}</Text>
 
+              {menuExercise && <GearSelector exercise={menuExercise} unit={menuExercise.settings.weightUnitOverride ?? weightUnit} />}
               <Text style={[styles.settingLabel, { color: colors.textSecondary }]}>Rest Timer</Text>
               <SegmentedControl
                 options={[...new Set([...REST_OPTIONS, defaultRestSeconds])].sort((a, b) => a - b)

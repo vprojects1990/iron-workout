@@ -49,7 +49,7 @@ import {
 } from '@/utils/customExercise';
 import { logError } from '@/utils/errorLog';
 import { alternatives } from '@/utils/substitutions';
-import { activeGym } from '@/utils/equipment';
+import { activeGym, gearChoice, gearLabels } from '@/utils/equipment';
 import { getPreferences } from '@/utils/personalisation';
 import { readFavourites, readPerformance, saveFavourite } from '@/db/exerciseLibrary';
 import { indexExercises } from '@/utils/exerciseSearch';
@@ -106,14 +106,18 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
   const colors = useColors();
   const { width } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
-  const { exercises: allExercises, loading, refetch, addLocal } = useAllExercises();
+  const { exercises: library, loading, refetch, addLocal } = useAllExercises();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [favourites, setFavourites] = useState<Set<string>>(new Set());
   const [performance, setPerformance] = useState<Map<string, string>>(new Map());
   const [scope, setScope] = useState<'Library' | 'Favourites' | 'Recent'>('Library');
   const [gear, setGear] = useState<string | null>(null);
-  const gym = similarTo ? activeGym(getPreferences().equipment) : undefined;
+  const data = similarTo ? getPreferences().equipment : undefined;
+  const gym = activeGym(data);
+  const allExercises = useMemo(() => data ? library.map(ex => ({
+    ...ex, equipment: gearChoice(data, ex.id)?.type ?? ex.equipment,
+  })) : library, [library, data]);
   const [gymOnly, setGymOnly] = useState(true);
   const [gearOpen, setGearOpen] = useState(false);
   const [muscleFilter, setMuscleFilter] = useState<string | null>(null);
@@ -294,11 +298,11 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
       onSelect({
         id: exercise.id,
         name: exercise.name,
-        equipment: exercise.equipment,
+        equipment: library.find(ex => ex.id === exercise.id)?.equipment ?? exercise.equipment,
         primaryMuscle: exercise.primaryMuscle,
       });
     },
-    [onSelect]
+    [onSelect, library]
   );
 
   const slideTo = useCallback(
@@ -453,7 +457,7 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
       }
       const favourite = favourites.has(item.id);
       const last = performance.get(item.id);
-      const equipmentLabel = labelFor(EQUIPMENT_LABELS, item.equipment);
+      const equipmentLabel = labelFor(gearLabels, item.equipment);
       const label = item.name + ', ' + equipmentLabel + (item.isCustom ? ', custom' : '');
       return (
         <RNView style={[styles.exerciseItem, { borderBottomColor: colors.separator }]}>
@@ -545,15 +549,15 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
                   contentContainerStyle={[styles.filterRow, { flexDirection: 'row', flexWrap: 'wrap' }]}
                   accessibilityRole="radiogroup" accessibilityLabel="Filter by equipment">
                   <Chip label="Any equipment" selected={!gear} onPress={() => { setGear(null); setGearOpen(false); }} />
-                  {gearOptions.map(key => <Chip key={key} label={labelFor(EQUIPMENT_LABELS, key)}
+                  {gearOptions.map(key => <Chip key={key} label={labelFor(gearLabels, key)}
                     selected={gear === key} onPress={() => { setGear(gear === key ? null : key); setGearOpen(false); }} />)}
                 </ScrollView>
               )}
               {!gearOpen && gear && (
-                <Pressable accessibilityRole="button" accessibilityLabel={'Remove equipment filter ' + labelFor(EQUIPMENT_LABELS, gear)}
+                <Pressable accessibilityRole="button" accessibilityLabel={'Remove equipment filter ' + labelFor(gearLabels, gear)}
                   style={[styles.gearTag, { backgroundColor: colors.fillPrimary }]} onPress={() => setGear(null)}>
                   <Ionicons name="barbell-outline" size={18} color={colors.tint} />
-                  <Text style={[Typography.subhead, { flex: 1, color: colors.text }]}>{labelFor(EQUIPMENT_LABELS, gear)}</Text>
+                  <Text style={[Typography.subhead, { flex: 1, color: colors.text }]}>{labelFor(gearLabels, gear)}</Text>
                   <Ionicons name="close-circle" size={18} color={colors.textSecondary} />
                 </Pressable>
               )}

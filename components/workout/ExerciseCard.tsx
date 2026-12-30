@@ -12,7 +12,8 @@ import { InlineHint } from './InlineHint';
 import { SwipeableRow } from '@/components/ui/SwipeableRow';
 import type { WorkoutExercise } from '@/types';
 import { WeightUnit } from '@/hooks/useSettings';
-import { EQUIPMENT_LABELS } from '@/constants/Labels';
+import { gearChoice,gearLabels } from '@/utils/equipment';
+import { getPreferences } from '@/utils/personalisation';
 import type { PreviousSet } from '@/db/queries';
 import { matchPreviousSets, setLabels } from '@/utils/previousSets';
 
@@ -84,6 +85,7 @@ export function ExerciseCard({
   hint,
 }: ExerciseCardProps) {
   const colors = useColors();
+  const gear = gearChoice(getPreferences().equipment,exercise.exerciseId)?.type ?? exercise.equipment;
   const matched = matchPreviousSets(exercise.sets, previousSets);
   const labels = setLabels(exercise.sets);
   const previous = matched[exercise.sets.findIndex(set => set.id === nextId)];
@@ -127,7 +129,7 @@ export function ExerciseCard({
             {exercise.name}
           </Text>
           <Text style={[styles.meta, { color: colors.textTertiary }]}>
-            {EQUIPMENT_LABELS[exercise.equipment as keyof typeof EQUIPMENT_LABELS] ?? exercise.equipment}
+            {gearLabels[gear] ?? gear}
           </Text>
           {previous && (
             <Text style={[styles.meta, { color: colors.textSecondary }]}>
@@ -180,7 +182,7 @@ export function ExerciseCard({
               style={[styles.swipeRow, { backgroundColor: colors.card }]}
             >
               <SetInput
-                showPlates={exercise.equipment==="barbell" && set.id===exercise.sets.find(s=>!s.completed)?.id}
+                showPlates={gear==="barbell" && set.id===exercise.sets.find(s=>!s.completed)?.id}
                 set={set}
                 weightUnit={weightUnit}
                 current={set.id === nextId}

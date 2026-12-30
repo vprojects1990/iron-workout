@@ -1,5 +1,24 @@
 [
   {
+    "version": "1.50.1",
+    "date": "2026-12-30",
+    "groups": [
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "Choose equipment per exercise and gym from the warm-up preview or exercise menu.",
+            "sub": []
+          },
+          {
+            "text": "Warm-ups default to 5 kg rounding with custom loads and exact percentages available.",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.50.0",
     "date": "2026-12-30",
     "groups": [

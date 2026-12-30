@@ -3,25 +3,48 @@ import type { ActiveSetData } from '@/types';
 
 export type WarmTarget = { weight: number; reps: number };
 
-export function warmLoads(gym: Gym, id: string, equipment: string, unit: Unit, working: number, bar: string) {
+export function warmLoads(
+  gym: Gym,
+  id: string,
+  equipment: string,
+  unit: Unit,
+  working: number,
+  bar: string,
+  exact = false,
+  baseKg = 0,
+) {
   const rule = gym.rules[id];
   const limit = convertLoad(working, unit, gym.unit);
-  const step = rule && 'step' in rule ? rule.step : gym.steps[equipment as Category];
+  const configured = gym.steps[equipment as Category];
+  const standard = gym.unit === 'lbs' ? 5 : equipment === 'dumbbell' ? 2 : 2.5;
+  const step =
+    rule && 'step' in rule
+      ? rule.step
+      : configured && (configured !== standard || gym.customSteps?.includes(equipment as Category))
+        ? configured
+        : 5;
   let floor = 0;
   return [0.5, 0.8].map((fraction) => {
+    if (exact) return Math.round(working * fraction * 100) / 100;
     const goal = limit * fraction;
     let choices: number[];
     if (rule && 'stack' in rule) choices = rule.stack;
-    else if (equipment === 'barbell') {
-      const base = gym.bars[bar] ?? gym.bars.Olympic!;
-      choices = calculatePlates(base, gym.plates, Math.max(goal, floor + 0.01)).map((p) => p.total);
-    } else if (step) {
-      const n = Math.max(Math.floor(goal / step), Math.round(floor / step) + 1);
+    else if (equipment === 'barbell' || equipment === 'plateLoaded') {
+      const rounded = Math.round(goal / step) * step;
+      const base =
+        equipment === 'plateLoaded' ? convertLoad(baseKg, 'kg', gym.unit) : (gym.bars[bar] ?? gym.bars.Olympic!);
+      choices = calculatePlates(base, gym.plates, Math.max(rounded, floor + 0.01)).map((p) => p.total);
+      if (!choices.some((w) => w > floor && w < limit))
+        choices = calculatePlates(base, gym.plates, Math.min(limit - 0.01, Math.max(goal, floor + 0.01))).map(
+          (p) => p.total,
+        );
+    } else {
+      const n = Math.max(Math.floor(goal / step), Math.floor(floor / step + 1e-7) + 1);
       choices = [n, n + 1].map((i) => Math.round(i * step * 100) / 100);
-    } else choices = [Math.round(goal * 100) / 100];
+    }
     const best = choices
       .filter((w) => w > floor && w < limit)
-      .sort((a, b) => Math.abs(a - goal) - Math.abs(b - goal) || a - b)[0];
+      .sort((a, b) => Math.abs(a - goal) - Math.abs(b - goal) || b - a)[0];
     if (!best) return null;
     floor = best;
     return convertLoad(best, gym.unit, unit);
