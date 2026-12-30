@@ -25,6 +25,7 @@ const num = (s: string) => Number(s.trim().replace(',', '.'));
 function draft(g: Gym) {
   return {
     name: g.name,
+    available: g.available ?? Object.keys(EQUIPMENT_LABELS),
     unit: g.unit,
     steps: Object.fromEntries(Object.entries(g.steps).map(([k, v]) => [k, String(v)])),
     bars: Object.fromEntries(Object.entries(g.bars).map(([k, v]) => [k, String(v)])),
@@ -63,6 +64,7 @@ export function EquipmentSettings({ data, unit, save, close }: Props) {
   function commit() {
     const g: Gym = {
       name: form.name.trim(),
+      available: form.available,
       unit: form.unit,
       steps: Object.fromEntries(categories.map((k) => [k, num(form.steps[k]!)])) as Gym['steps'],
       bars: Object.fromEntries(Object.entries(form.bars).map(([k, v]) => [k, v.trim() ? num(v) : NaN])),
@@ -73,6 +75,7 @@ export function EquipmentSettings({ data, unit, save, close }: Props) {
     };
     if (!g.name || data.gyms.some((p, i) => i !== index && p.name.toLowerCase() === g.name.toLowerCase()))
       return Alert.alert('Choose a unique profile name');
+    if (!g.available?.length) return Alert.alert('Select at least one equipment type');
     if (!validGym(g))
       return Alert.alert(
         'Check your equipment',
@@ -334,6 +337,22 @@ export function EquipmentSettings({ data, unit, save, close }: Props) {
                 <Text style={note}>
                   Saving activates this profile. Changing units on a new profile resets equipment defaults.
                 </Text>
+              </View>
+              <View style={card}>
+                <Text style={Typography.headline}>Available equipment</Text>
+                <Text style={note}>Filter exercise replacements at this gym.</Text>
+                {Object.entries(EQUIPMENT_LABELS).map(([key, label]) => {
+                  const checked = form.available.includes(key);
+                  return (
+                    <Pressable key={key} accessibilityRole="checkbox" accessibilityLabel={label}
+                      accessibilityState={{ checked }} style={[row, { minHeight: 44 }]}
+                      onPress={() => setForm({ ...form, available: checked
+                        ? form.available.filter(k => k !== key) : [...form.available, key] })}>
+                      <Text style={[Typography.body, { flex: 1 }]}>{label}</Text>
+                      <Text style={{ color: checked ? c.tint : c.textSecondary }}>{checked ? '✓' : '—'}</Text>
+                    </Pressable>
+                  );
+                })}
               </View>
               <View style={card}>
                 <Text style={Typography.headline}>Weight increments · {form.unit}</Text>

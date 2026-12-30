@@ -8,8 +8,8 @@ import { mergeRestoredExercises, type LoggedSet } from './restoreExercises';
 import { parseSessionState, restoreFromState, snapshotSession } from './sessionState';
 import { planSetRemoval, renumberBack, checkRestore, type RemovedSet } from './setRemoval';
 import { planSetUpdate } from './setUpdate';
-import { applySetRemoval, applySetRestore, applySetUpdate, applySessionState, applyExerciseRemoval, applyExerciseSwaps, applySetMeta } from '@/db/sessionEdits';
-import { planExerciseReplace, applySwap, dropSwapsTo, parseSwaps, applySwapsToTemplate, type ExerciseSwaps, type ReplacePlan } from './exerciseReplace';
+import { applySetRemoval, applySetRestore, applySetUpdate, applySessionState, applyExerciseRemoval, applyExerciseSwaps, replacePlannedLift, applySetMeta } from '@/db/sessionEdits';
+import { planExerciseReplace, originalLift, applySwap, dropSwapsTo, parseSwaps, applySwapsToTemplate, type ExerciseSwaps, type ReplacePlan } from './exerciseReplace';
 import { loadExercisePreferencesSafe, toExerciseSettings } from '@/db/exercisePreferences';
 import { scheduleRestEnd, cancelRestEnd } from '@/utils/restNotification';
 import { syncRestActivity, onAppActive, type RestActivityInfo } from '@/utils/restActivity';
@@ -86,12 +86,13 @@ type ActiveWorkoutContextType = {
   reorderExercises: (ids: string[]) => void;
   removeExercise: (exerciseInstanceId: string) => 'ok' | 'saving';
   /**
-   * Swap an exercise with no logged sets for another, in the same slot, for this workout only.
+   * Swap an exercise with no logged sets for another, in the same slot, optionally updating the plan.
    * Returns why it didn't happen, or 'ok'. Rejects (after undoing) if saving fails.
    */
   replaceExercise: (
     exerciseInstanceId: string,
-    exercise: { exerciseId: string; name: string; equipment: string }
+    exercise: { exerciseId: string; name: string; equipment: string },
+    slotId?: string
   ) => Promise<'ok' | Exclude<ReplacePlan, { ok: true }>['reason']>;
   updateExerciseSettings: (exerciseInstanceId: string, settings: Partial<ExerciseSettings>) => void;
   completeWorkout: () => Promise<void>;
@@ -664,7 +665,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
   }, []);
 
   const replaceExercise = useCallback(
-    async (exerciseInstanceId: string, exercise: { exerciseId: string; name: string; equipment: string }) => {
+    async (exerciseInstanceId: string, exercise: { exerciseId: string; name: string; equipment: string }, slotId?: string) => {
       const workout = activeWorkoutRef.current;
       if (!workout) return 'not-found' as const;
       const plan = planExerciseReplace(workout.exercises, exerciseInstanceId, exercise, readSettings(exercise.exerciseId));
@@ -672,7 +673,8 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
       const oldCard = workout.exercises.find(e => e.id === exerciseInstanceId)!;
       const newCard = plan.exercises.find(e => e.exerciseId === plan.to)!;
       const previousSwaps = workout.exerciseSwaps;
-      const exerciseSwaps = applySwap(previousSwaps, plan.from, plan.to);
+      const exerciseSwaps = slotId ? dropSwapsTo(previousSwaps, plan.from)
+        : applySwap(previousSwaps, plan.from, plan.to);
       // Swap only this card, so updates queued for other cards (a set just saved) aren't lost
       const swapCard = (from: WorkoutExercise, to: WorkoutExercise, swaps: ExerciseSwaps) => {
         setActiveWorkout(prev =>
@@ -684,7 +686,17 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
       activeWorkoutRef.current = { ...workout, exercises: plan.exercises, exerciseSwaps };
       swapCard(oldCard, newCard, exerciseSwaps);
       try {
-        applyExerciseSwaps(workout.sessionId, exerciseSwaps);
+        if (slotId) {
+          if (!workout.templateId) throw new Error('Missing workout template');
+          const rest = workout.restEndTime === null ? null : {
+            endsAtMs: workout.restEndTime, startedAtMs: restMeta?.startedAtMs ?? null, info: restMeta?.info ?? null,
+          };
+          replacePlannedLift(workout.sessionId, workout.templateId, slotId,
+            originalLift(previousSwaps, plan.from), plan.to, exerciseSwaps,
+            JSON.stringify(snapshotSession(plan.exercises, rest)));
+        } else {
+          applyExerciseSwaps(workout.sessionId, exerciseSwaps);
+        }
       } catch (error) {
         logError('replace-exercise-db', error);
         activeWorkoutRef.current = workout;
@@ -703,7 +715,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
       }
       return 'ok' as const;
     },
-    []
+    [restMeta]
   );
 
   const updateExerciseSettings = useCallback(

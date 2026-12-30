@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.49.0] - 2026-12-30
+
+### Added
+- Find alternatives by muscle and movement, filter by gym equipment and see each lift’s last top set.
+- Swap a lift for today or update the same slot in the workout plan. Exercise histories stay separate.
+
+### Changed
+- Choose the exercise above Progress and Timeline in Strength. Both views follow the selection.
+
 ## [1.48.0] - 2026-12-27
 
 ### Added

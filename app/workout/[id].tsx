@@ -1,3 +1,4 @@
+import { originalLift } from '@/contexts/exerciseReplace';
 import {useSyncExternalStore} from 'react';
 import {getPreferences, subscribePreferences} from '@/utils/personalisation';
 import { FinishTrend } from '@/components/workout/FinishTrend';
@@ -63,7 +64,7 @@ export default function ActiveWorkoutScreen() {
   const router = useRouter();
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { exercises: templateExercises, loading: exercisesLoading } = useTemplateExercises(templateId);
+  const { exercises: templateExercises, loading: exercisesLoading, refetch: reloadTemplate } = useTemplateExercises(templateId);
   const { settings, markHintSeen, loading: settingsLoading, error: settingsError } = useSettings();
 
   const {
@@ -97,6 +98,7 @@ export default function ActiveWorkoutScreen() {
   const [activeExerciseMenu, setActiveExerciseMenu] = useState<string | null>(null);
   // The exercise card the picker is replacing (null: the picker adds). Kept after closing so the
   // title doesn't change while the sheet slides away.
+  const [swapScope, setSwapScope] = useState<'today' | 'plan'>('today');
   const [replaceTarget, setReplaceTarget] = useState<{ id: string; name: string; exerciseId: string } | null>(null);
   // Replace waits for the options sheet to finish closing: iOS can't present two modals at once
   const pendingReplaceRef = useRef<string | null>(null);
@@ -334,16 +336,27 @@ export default function ActiveWorkoutScreen() {
     pendingReplaceRef.current = null;
     const card = pending ? activeWorkout?.exercises.find(e => e.id === pending) : undefined;
     if (!card) return;
+    setSwapScope('today');
     setReplaceTarget({ id: card.id, name: card.name, exerciseId: card.exerciseId });
     setShowExercisePicker(true);
   };
 
+  const slot = replaceTarget && activeWorkout?.templateId === templateId && activeWorkout
+    ? templateExercises.find(row => row.exerciseId === originalLift(activeWorkout.exerciseSwaps, replaceTarget.exerciseId))
+    : undefined;
   const handleReplaceExercise = async (exercise: { id: string; name: string; equipment: string }) => {
     const target = replaceTarget;
     if (!target) return;
     try {
       // 'same-exercise' and 'not-found' (a second tap after the swap) just close the picker
-      const result = await contextReplaceExercise(target.id, { exerciseId: exercise.id, name: exercise.name, equipment: exercise.equipment });
+      const permanent = swapScope === 'plan' && slot;
+      if (permanent && templateExercises.some(row => row.id !== slot.id && row.exerciseId === exercise.id)) {
+        Alert.alert('Already in the plan', 'Choose another exercise or use Today only.');
+        return;
+      }
+      const result = await contextReplaceExercise(target.id, {
+        exerciseId: exercise.id, name: exercise.name, equipment: exercise.equipment,
+      }, permanent ? slot.id : undefined);
       if (result === 'already-present') {
         Alert.alert('Already in this workout', `${exercise.name} is already in this workout. Pick a different exercise.`);
         return;
@@ -351,6 +364,8 @@ export default function ActiveWorkoutScreen() {
       if (result === 'has-logged-sets') {
         Alert.alert('Can’t replace', 'Replace is available before the first set is logged.');
       } else if (result === 'ok') {
+        if (permanent) reloadTemplate();
+        showToast(permanent ? 'Workout and plan updated' : 'Replaced for today');
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       }
       setShowExercisePicker(false);
@@ -835,6 +850,15 @@ export default function ActiveWorkoutScreen() {
         onSelect={exercise => (replaceTarget ? void handleReplaceExercise(exercise) : handleAddExercise(exercise))}
         title={replaceTarget ? `Replace ${replaceTarget.name}` : 'Add Exercise'}
         similarTo={replaceTarget?.exerciseId ?? null}
+        occupied={activeWorkout?.exercises.map(ex => ex.exerciseId)}
+        swapControls={slot && (
+          <SegmentedControl<'today' | 'plan'>
+            style={{ marginHorizontal: 16, marginVertical: 6 }}
+            options={[{ label: 'Today only', value: 'today' }, { label: 'Today + plan', value: 'plan' }]}
+            selectedValue={swapScope}
+            onValueChange={setSwapScope}
+          />
+        )}
       />
 
       {/* Exercise options sheet */}

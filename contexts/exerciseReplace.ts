@@ -51,12 +51,16 @@ export function planExerciseReplace(
   return { ok: true, exercises: next, from: current.exerciseId, to: replacement.exerciseId };
 }
 
+export function originalLift(swaps: ExerciseSwaps, current: string) {
+  return Object.keys(swaps).find(key => swaps[key] === current) ?? current;
+}
+
 /**
  * Record a swap from → to. Keys stay the template's original exercise, so A→B then B→C is
  * stored as A→C, and swapping back to A removes the entry.
  */
 export function applySwap(swaps: ExerciseSwaps, from: string, to: string): ExerciseSwaps {
-  const origin = Object.keys(swaps).find(k => swaps[k] === from) ?? from;
+  const origin = originalLift(swaps, from);
   const next = { ...swaps };
   // A crafted backup could name an exercise "__proto__": assigning it would be silently dropped
   if (origin === '__proto__' || to === '__proto__') return next;

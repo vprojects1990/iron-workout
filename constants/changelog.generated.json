@@ -1,5 +1,33 @@
 [
   {
+    "version": "1.49.0",
+    "date": "2026-12-30",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Find alternatives by muscle and movement, filter by gym equipment and see each lift’s last top set.",
+            "sub": []
+          },
+          {
+            "text": "Swap a lift for today or update the same slot in the workout plan. Exercise histories stay separate.",
+            "sub": []
+          }
+        ]
+      },
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "Choose the exercise above Progress and Timeline in Strength. Both views follow the selection.",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.48.0",
     "date": "2026-12-27",
     "groups": [

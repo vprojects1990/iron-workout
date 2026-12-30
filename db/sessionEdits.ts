@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { db } from '@/db';
-import { setLogs, workoutSessions, type SetLog } from '@/db/schema';
+import { templateExercises, setLogs, workoutSessions, type SetLog } from '@/db/schema';
 import type { SessionDiff } from '@/utils/sessionEdit';
 
 type Transactor = Pick<typeof db, 'transaction'>;
@@ -160,4 +160,24 @@ export function applyExerciseRemoval(
 ): void {
   if (setIds.length === 0) return;
   database.delete(setLogs).where(and(eq(setLogs.sessionId, sessionId), inArray(setLogs.id, [...setIds]))).run();
+}
+
+// Only change the selected day. Keep slot order, targets, rest and all historic logs.
+export function replacePlannedLift(
+  sessionId: string, templateId: string, slotId: string, from: string, to: string,
+  swaps: Record<string, string>, sessionState: string, database: Transactor = db,
+) {
+  database.transaction(tx => {
+    const rows = tx.select().from(templateExercises).where(eq(templateExercises.templateId, templateId)).all();
+    if (!rows.some(r => r.id === slotId && r.exerciseId === from) ||
+        rows.some(r => r.id !== slotId && r.exerciseId === to)) {
+      throw new Error('Workout plan changed or contains the replacement');
+    }
+    const result = tx.update(workoutSessions).set({
+      sessionState, exerciseSwaps: Object.keys(swaps).length ? JSON.stringify(swaps) : null,
+    }).where(and(eq(workoutSessions.id, sessionId), eq(workoutSessions.templateId, templateId),
+      isNull(workoutSessions.completedAt))).run();
+    if (result.changes !== 1) throw new Error('Session is no longer active');
+    tx.update(templateExercises).set({ exerciseId: to }).where(eq(templateExercises.id, slotId)).run();
+  });
 }

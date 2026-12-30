@@ -48,6 +48,9 @@ import {
   type ExerciseLike,
 } from '@/utils/customExercise';
 import { logError } from '@/utils/errorLog';
+import { alternatives } from '@/utils/substitutions';
+import { activeGym } from '@/utils/equipment';
+import { getPreferences } from '@/utils/personalisation';
 import { readFavourites, readPerformance, saveFavourite } from '@/db/exerciseLibrary';
 import { indexExercises } from '@/utils/exerciseSearch';
 import { fetchRecentExerciseIds } from '@/db/queries';
@@ -59,7 +62,7 @@ type SelectedExercise = { id: string; name: string; equipment: string; primaryMu
 
 type SectionHeader = { type: 'header'; muscle: string; title?: string };
 /** `recent`: a copy in the Recent group (the same exercise is also in its muscle group). */
-type ExerciseItem = { type: 'exercise'; recent?: boolean } & PickerExercise;
+type ExerciseItem = { type: 'exercise'; match?: string; recent?: boolean } & PickerExercise;
 
 /** How many exercises the Recent group shows. */
 export const RECENT_COUNT = 8;
@@ -89,6 +92,8 @@ type ExercisePickerModalProps = {
   /** Sheet title; "Add Exercise" by default. */
   title?: string;
   /** Start the muscle filter on this exercise's muscle (when replacing it). */
+  occupied?: string[];
+  swapControls?: React.ReactNode;
   similarTo?: string | null;
 };
 
@@ -97,7 +102,7 @@ const SLIDE_SPRING = { duration: 350, dampingRatio: 1 };
 const FADE = { duration: 200 };
 const EDGE_WIDTH = 28;
 
-export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add Exercise', similarTo = null }: ExercisePickerModalProps) {
+export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add Exercise', similarTo = null, occupied, swapControls }: ExercisePickerModalProps) {
   const colors = useColors();
   const { width } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
@@ -108,6 +113,8 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
   const [performance, setPerformance] = useState<Map<string, string>>(new Map());
   const [scope, setScope] = useState<'Library' | 'Favourites' | 'Recent'>('Library');
   const [gear, setGear] = useState<string | null>(null);
+  const gym = similarTo ? activeGym(getPreferences().equipment) : undefined;
+  const [gymOnly, setGymOnly] = useState(true);
   const [gearOpen, setGearOpen] = useState(false);
   const [muscleFilter, setMuscleFilter] = useState<string | null>(null);
   // Exercises logged most recently, newest first (read each time the sheet opens)
@@ -153,6 +160,7 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
     wasVisible.current = visible;
     if (!opened) return;
     resetAll();
+    setGymOnly(true);
     pendingReplacement.current = similarTo;
     try {
       setFavourites(readFavourites());
@@ -216,7 +224,7 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
   // A new filter starts at the top, not part-way down a now shorter list
   useEffect(() => {
     listRef.current?.scrollToOffset({ offset: 0, animated: false });
-  }, [activeFilter, gear, query, scope]);
+  }, [activeFilter, gear, query, scope, gymOnly]);
 
   const listData = useMemo<ListItem[]>(() => {
     const q = query.toLowerCase();
@@ -225,6 +233,14 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
       (!gear || gear === ex.equipment) && (scope !== 'Favourites' || favourites.has(ex.id)) &&
       (scope !== 'Recent' || recentIds.includes(ex.id))
     );
+    const source = similarTo && allExercises.find(e => e.id === similarTo);
+    if (source) {
+      const ranked = alternatives(source, filtered, occupied ?? [], gymOnly ? gym?.available : undefined);
+      const rows: ListItem[] = ranked.map(item => ({ ...item, type: 'exercise' }));
+      if (!rows.length) rows.push({ type: 'empty', text: 'No alternatives here. Try another muscle or equipment filter.' });
+      if (scope === 'Library') rows.push({ type: 'create', name: query });
+      return rows;
+    }
     if (scope === 'Recent') {
       return filtered.length
         ? filtered.sort((a, b) => recentIds.indexOf(a.id) - recentIds.indexOf(b.id)).map(ex => ({ ...ex, type: 'exercise' as const }))
@@ -266,7 +282,7 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
     // and the form points at the existing one with "Use it"
     if (q && scope === 'Library') items.push({ type: 'create', name: query });
     return items;
-  }, [results, query, activeFilter, recentIds, gear, scope, favourites, similarTo]);
+  }, [results, query, activeFilter, recentIds, gear, scope, favourites, similarTo, gymOnly, gym, allExercises, occupied]);
 
   const handleClose = () => {
     Keyboard.dismiss();
@@ -443,11 +459,12 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
         <RNView style={[styles.exerciseItem, { borderBottomColor: colors.separator }]}>
           <Pressable style={({ pressed }) => [styles.pick, pressed && { backgroundColor: colors.fillPrimary }]}
             onPress={() => handleSelect(item)} accessibilityRole="button" accessibilityLabel={label}
-            accessibilityHint={last ? 'Last session, top set ' + last : undefined}>
+            accessibilityHint={[item.match, last && 'Last session, top set ' + last].filter(Boolean).join('. ') || undefined}>
             <Text style={[styles.exerciseItemName, { color: colors.text }]} numberOfLines={2}>{item.name}</Text>
             <RNView style={styles.itemMeta}>
               {item.isCustom && <Badge label="Custom" size="sm" />}
               <Text style={[styles.exerciseItemEquipment, { color: colors.textSecondary }]}>{equipmentLabel}</Text>
+              {item.match && <Text style={[Typography.footnote, { color: colors.tint }]}>{item.match}</Text>}
               {!!last && <Text style={[Typography.footnote, { color: colors.successText }]}>Last · {last}</Text>}
             </RNView>
           </Pressable>
@@ -479,6 +496,15 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
               <SheetHeader title={title} left={{ label: 'Cancel', onPress: handleClose }}
                 right={gear || activeFilter || query || scope !== 'Library' ? { label: 'Clear', onPress: resetAll } : undefined} />
 
+              {similarTo && swapControls}
+              {similarTo && gym?.available && (
+                <Pressable accessibilityRole="switch" accessibilityState={{ checked: gymOnly }}
+                  accessibilityLabel="Use gym equipment" onPress={() => setGymOnly(!gymOnly)}
+                  style={{ flexDirection: 'row', paddingHorizontal: 16, alignItems: 'center', minHeight: 44 }}>
+                  <Text numberOfLines={1} style={[Typography.subhead, { flex: 1 }]}>{gym.name} equipment</Text>
+                  <Text style={[Typography.subhead, { color: colors.tint }]}>{gymOnly ? 'Gym only ✓' : 'All equipment'}</Text>
+                </Pressable>
+              )}
               <RNView style={styles.searchContainer}>
                 <Ionicons name="search" size={20} color={colors.textTertiary} style={styles.searchIcon} />
                 <TextInput
@@ -559,6 +585,7 @@ export function ExercisePickerModal({ visible, onClose, onSelect, title = 'Add E
                 <Text style={[styles.loadingText, { color: colors.textTertiary }]}>Loading exercises...</Text>
               ) : (
                 <FlashList
+                  key={similarTo ? JSON.stringify([similarTo, gymOnly, gear, scope, activeFilter, query]) : 'library'}
                   ref={listRef}
                   data={listData}
                   extraData={performance}

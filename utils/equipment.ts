@@ -6,6 +6,7 @@ export type Plate = { weight: number; pairs: number };
 export type Gym = {
   name: string;
   unit: Unit;
+  available?: string[];
   steps: Record<Category, number>;
   rules: Record<string, Rule>;
   bars: Record<string, number>;
@@ -37,6 +38,8 @@ export function validGym(g: Gym) {
     typeof g.name === 'string' &&
     !!g.name.trim() &&
     ['kg', 'lbs'].includes(g.unit) &&
+    (g.available === undefined || (Array.isArray(g.available) &&
+      g.available.every(k => typeof k === 'string'))) &&
     categories.every((k) => validWeight(g.steps?.[k])) &&
     Object.keys(newGym(g.unit, '').bars).every((k) => validWeight(g.bars?.[k]) || g.bars?.[k] === 0) &&
     Array.isArray(g.plates) &&
