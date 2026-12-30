@@ -1,3 +1,4 @@
+import {PlateCalculator} from '../PlateCalculator';
 import React, { useLayoutEffect, useState } from 'react';
 import { StyleSheet, View, Pressable, TextInput, AccessibilityInfo } from 'react-native';
 import { Text, useColors } from '@/components/Themed';
@@ -13,6 +14,7 @@ import { EffortChips } from './EffortChips';
 export type { SetData } from '@/types';
 
 interface SetInputProps {
+  showPlates?: boolean;
   current?: boolean;
   set: SetData;
   weightUnit: WeightUnit;
@@ -71,6 +73,7 @@ export function shownWeight(kg: number | null, unit: WeightUnit): string {
 }
 
 export function SetInput({
+  showPlates,
   set,
   weightUnit,
   current = false,
@@ -91,6 +94,7 @@ export function SetInput({
   const warmup = !!set.isWarmup;
   // Spoken name: "Set 2" or "Warm-up set"
   const spokenSet = warmup ? 'Warm-up set' : `Set ${shownLabel}`;
+  const [plates,setPlates]=useState(false);
   const [weight, setWeight] = useState('');
   const [reps, setReps] = useState('');
   const [missing, setMissing] = useState<Array<'weight' | 'reps'>>([]);
@@ -302,6 +306,11 @@ export function SetInput({
         }
       </Pressable>
     </View>
+    {showPlates&&<Pressable accessibilityRole="button" accessibilityLabel={'Plate calculator for '+spokenSet} onPress={()=>setPlates(true)}
+      style={{minHeight:44,flexDirection:'row',gap:6,alignItems:'center',justifyContent:'center'}}>
+      <Ionicons name="calculator-outline" color={colors.tint} size={17}/><Text style={{color:colors.tint}}>Plate calculator</Text>
+    </Pressable>}
+    {plates&&<PlateCalculator initial={weight||String(previousInUnit?.weight??'')} unit={weightUnit} close={()=>setPlates(false)} apply={value=>{setWeight(value);setMissing(m=>m.filter(k=>k!=='weight'))}}/>}
     {editing && !warmup && onSetEffort ? (
       <View style={styles.editEffort}>
         <EffortChips value={set.rir ?? null} onChange={onSetEffort} setLabel={spokenSet.toLowerCase()} />

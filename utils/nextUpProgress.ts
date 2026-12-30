@@ -50,7 +50,7 @@ export function describeNextUp(p: ExerciseProgress, unit: WeightUnit): NextUpRow
   const top = firstReps !== undefined ? `${w(p.currentWeight, unit)} × ${firstReps}` : weight;
   const topSpoken = firstReps !== undefined ? `${weight} for ${firstReps} reps` : weight;
   const target = p.targetRepMax ?? 12;
-  const next = kind === 'add-weight' ? suggestNextWeight(p.currentWeight, p.equipment, unit) : null;
+  const next = kind === 'add-weight' ? suggestNextWeight(p.currentWeight, p.equipment, unit, p.exerciseId) : null;
   const why =
     kind === 'add-weight'
       ? next

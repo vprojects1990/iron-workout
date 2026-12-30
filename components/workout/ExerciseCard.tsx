@@ -170,6 +170,7 @@ export function ExerciseCard({
               style={[styles.swipeRow, { backgroundColor: colors.card }]}
             >
               <SetInput
+                showPlates={exercise.equipment==="barbell" && set.id===exercise.sets.find(s=>!s.completed)?.id}
                 set={set}
                 weightUnit={weightUnit}
                 current={set.id === nextId}

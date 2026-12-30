@@ -1,5 +1,6 @@
+import {useSyncExternalStore} from 'react';
+import {getPreferences, subscribePreferences} from '@/utils/personalisation';
 import { FinishTrend } from '@/components/workout/FinishTrend';
-import { getPreferences } from '@/utils/personalisation';
 import { useState, useEffect, useRef } from 'react';
 import { StyleSheet, ScrollView, Pressable, Modal, KeyboardAvoidingView, View as RNView, Alert, Keyboard } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -157,6 +158,7 @@ export default function ActiveWorkoutScreen() {
   const conflictShownRef = useRef(false);
 
   const soundRef = useRef<Audio.Sound | null>(null);
+  useSyncExternalStore(subscribePreferences, getPreferences);
   const weightUnit = settings.weightUnit as WeightUnit;
   const defaultRestSeconds = settings.defaultRestSeconds;
 
@@ -609,7 +611,7 @@ export default function ActiveWorkoutScreen() {
       const load = p.currentWeight > 0 ? convertWeight(p.currentWeight, unit) + ' ' + unit + ' × ' : '';
       return { text: `Aim for ${load}${lowest + 1} reps on your ${lowest}-rep set`, prefill: null };
     }
-    const next = suggestNextWeight(p.currentWeight, exercise.equipment, unit);
+    const next = suggestNextWeight(p.currentWeight, exercise.equipment, unit, p.exerciseId);
     if (!next) return { text: `Reached ${top} reps · Try one more rep`, prefill: null };
     const reps = p.targetRepMin ?? Math.min(8, top);
     return {

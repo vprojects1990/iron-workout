@@ -1,3 +1,5 @@
+import {activeGym,nextLoad} from './equipment';
+import {getPreferences} from './personalisation';
 import { workoutKey } from './historyRecords';
 
 /**
@@ -180,10 +182,15 @@ const KG_PER_LB = 1 / 2.20462;
 export function suggestNextWeight(
   currentKg: number,
   equipment: string,
-  unit: 'kg' | 'lbs'
+  unit: 'kg' | 'lbs',
+  exerciseId = ''
 ): { kg: number; display: number; increase: number } | null {
   const step = weightStep(equipment, unit);
   if (step === null || !(currentKg > 0)) return null;
+  const gym = activeGym(getPreferences().equipment);
+  if (gym && (gym.rules[exerciseId] || equipment in gym.steps)) {
+    return nextLoad(gym, exerciseId, equipment, currentKg, unit);
+  }
   // As displayed (lb to 0.1), so 61.235 kg reads as 135 lb, not 134.999
   const current = Math.round((unit === 'lbs' ? currentKg / KG_PER_LB : currentKg) * 10) / 10;
   // The next point on the step grid above the current weight (a small tolerance for rounding)

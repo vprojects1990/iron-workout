@@ -1,3 +1,5 @@
+import {useSyncExternalStore} from 'react';
+import {getPreferences, subscribePreferences} from '@/utils/personalisation';
 import {
   DashboardHelp,
   DashboardTabs,
@@ -182,12 +184,13 @@ export default function InsightsScreen() {
     [data, insights.start, activeDay],
   );
 
+  const equipmentPrefs = useSyncExternalStore(subscribePreferences, getPreferences).equipment;
   const attention = useMemo(
     () =>
       exerciseProgress
         .filter((p) => p.currentWeight !== null && describeProgress(p, unit).needsAttention)
         .sort((a, b) => Number(b.readyToIncrease) - Number(a.readyToIncrease)),
-    [exerciseProgress, unit],
+    [exerciseProgress, unit, equipmentPrefs],
   );
   const readyCount = attention.filter((p) => p.readyToIncrease).length;
   const shownAttention = showAllAttention ? attention : attention.slice(0, ATTENTION_PREVIEW);

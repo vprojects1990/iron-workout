@@ -28,13 +28,13 @@ export function describeProgress(p: ExerciseProgress, unit: WeightUnit): Progres
   const target = p.targetRepMax ?? 12;
 
   if (p.readyToIncrease) {
-    const next = suggestNextWeight(p.currentWeight, p.equipment, unit);
+    const next = suggestNextWeight(p.currentWeight, p.equipment, unit, p.exerciseId);
     return {
       label: next ? 'Add weight' : 'Add reps',
       tone: 'progress',
       reason: next
         ? `Hit ${target} reps on every set at ${fmt(p.currentWeight, unit)} ${unit}. Next: ${next.display} ${unit}.`
-        : `Hit ${target} reps on every set. Add reps or some weight next time.`,
+        : `Hit ${target} reps on every set. Try one more rep next time.`,
       trend,
       needsAttention: true,
     };

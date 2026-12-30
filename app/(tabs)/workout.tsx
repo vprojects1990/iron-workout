@@ -1,3 +1,5 @@
+import {useSyncExternalStore} from 'react';
+import {getPreferences, subscribePreferences} from '@/utils/personalisation';
 import { MUSCLE_LABELS } from '@/constants/Labels';
 import { copyPlan } from '@/db/copyPlan';
 import { useLaunchReady } from '@/components/animations/LaunchTransition';
@@ -251,10 +253,11 @@ export default function WorkoutScreen() {
   useLaunchReady(!loading && !dashboardLoading && (
     !!error || (!restoring && !settingsLoading && (!nextUp || nextUpLoaded))
   ));
+  const equipmentPrefs = useSyncExternalStore(subscribePreferences, getPreferences).equipment;
   const nextUpRows = useMemo(
     // Anything but "lbs" is kg, so a bad stored value can't turn weights into NaN
     () => pickNextUpRows(nextUpProgress, settings.weightUnit === 'lbs' ? 'lbs' : 'kg', 3),
-    [nextUpProgress, settings.weightUnit]
+    [nextUpProgress, settings.weightUnit, equipmentPrefs]
   );
 
   useFocusEffect(

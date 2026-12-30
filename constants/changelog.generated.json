@@ -1,5 +1,24 @@
 [
   {
+    "version": "1.48.0",
+    "date": "2026-12-27",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Save gym profiles in Settings with equipment increments, exercise overrides and custom machine stacks.",
+            "sub": []
+          },
+          {
+            "text": "Calculate a barbell load from available plate pairs and apply it to an open set.",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.47.0",
     "date": "2026-12-27",
     "groups": [

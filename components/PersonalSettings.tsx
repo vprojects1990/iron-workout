@@ -1,3 +1,4 @@
+import {EquipmentSettings} from './EquipmentSettings';
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -56,6 +57,7 @@ type Props = {
 
 export function PersonalSettings({ nutrition, unit, rest, onUnit, onRest }: Props) {
   const colors = useColors();
+  const [equipmentOpen,setEquipmentOpen]=useState(false);
   const prefs = useSyncExternalStore(subscribePreferences, getPreferences);
   const [sheet, setSheet] = useState<'rest' | 'body' | 'nutrition' | null>(null);
   const [seconds, setSeconds] = useState('');
@@ -112,7 +114,12 @@ export function PersonalSettings({ nutrition, unit, rest, onUnit, onRest }: Prop
               selectedValue={unit} onValueChange={onUnit} />
           </View>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Default rest timer" accessibilityValue={{ text: rest + ' seconds' }}
+        <Pressable accessibilityRole="button" accessibilityLabel="Equipment" style={row} onPress={()=>setEquipmentOpen(true)}>
+          <Text style={styles.label}>Equipment</Text>
+          <Text numberOfLines={1} style={{color:colors.textSecondary,flexShrink:1}}>{prefs.equipment?.active??'Profiles & plates'}</Text>{arrow}
+        </Pressable>
+        {equipmentOpen&&<EquipmentSettings unit={unit} data={prefs.equipment??{active:null,gyms:[]}} save={equipment=>update({equipment})} close={()=>setEquipmentOpen(false)}/>}
+        <Pressable accessibilityRole="button" accessibilityLabel="Default rest timer"  accessibilityValue={{ text: rest + ' seconds' }}
           style={row} onPress={() => { setSeconds(String(rest)); setSheet('rest'); }}>
           <Text style={styles.label}>Default rest timer</Text>
           <Text style={{ color: colors.textSecondary }}>{rest} sec</Text>{arrow}
