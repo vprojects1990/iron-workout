@@ -6,7 +6,6 @@ import Storage from 'expo-sqlite/kv-store';
 import { useRouter } from 'expo-router';
 import { Text, useColors } from '@/components/Themed';
 import { Typography } from '@/constants/Typography';
-import { LiftPicker } from './LiftPicker';
 import { SegmentedControl } from '@/components/ui';
 import { LineChart } from '@/components/charts/LineChart';
 import { convertWeight, type WeightUnit } from '@/hooks/useSettings';
@@ -33,30 +32,33 @@ function preferences(): { id?: string; metric: StrengthMetric } {
   return { metric: 'heaviest' };
 }
 
-export function LiftGraph({
-  lifts,
-  unit,
-}: {
-  lifts: ReturnType<typeof strengthDashboard>['lifts'];
-  unit: WeightUnit;
-}) {
-  const colors = useColors();
-  const reduce = useReducedMotion();
-  const router = useRouter();
+type Lift = ReturnType<typeof strengthDashboard>['lifts'][number];
+
+export function useLiftSelection(lifts: Lift[]) {
   const [selection, setSelection] = useState(preferences);
-  const [range, setRange] = usePreference<Range>('liftRange', Object.keys(ranges) as Range[], '6M');
-  const [picked, setPicked] = useState<string>();
-  const { metric } = selection;
-  const lift = lifts.find((l) => l.id === selection.id) ?? lifts[0]!;
+  const lift = lifts.find((l) => l.id === selection.id) ?? lifts[0];
   function choose(id: string, metric: StrengthMetric) {
     setSelection({ id, metric });
-    setPicked(undefined);
     try {
       Storage.setItemSync(key, JSON.stringify({ id, metric }));
     } catch {
       /* Keep the in-memory choice. */
     }
   }
+  return { lift, metric: selection.metric, choose };
+}
+
+export function LiftGraph({ lift, unit, metric, onMetricChange }: {
+  lift: Lift;
+  unit: WeightUnit;
+  metric: StrengthMetric;
+  onMetricChange: (metric: StrengthMetric) => void;
+}) {
+  const colors = useColors();
+  const reduce = useReducedMotion();
+  const router = useRouter();
+  const [range, setRange] = usePreference<Range>('liftRange', Object.keys(ranges) as Range[], '6M');
+  const [picked, setPicked] = useState<string>();
   const note = { ...Typography.footnote, color: colors.textSecondary };
   const { points, trend, best, change } = useMemo(() => {
     const { inWindow } = strengthSeries(lift.history, metric, ranges[range], new Date());
@@ -82,12 +84,11 @@ export function LiftGraph({
   const record = metric === 'volume' ? 'Volume high' : 'PR';
   return (
     <>
-      <LiftPicker lifts={lifts} selected={lift} choose={id=>choose(id,metric)} />
       <SegmentedControl<StrengthMetric>
         options={metrics}
         accessibilityPrefix="Lift metric"
         selectedValue={metric}
-        onValueChange={(m) => choose(lift.id, m)}
+        onValueChange={onMetricChange}
       />
       {point ? (
         <>
