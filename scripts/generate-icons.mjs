@@ -54,7 +54,8 @@ const outputs = [
   { file: 'icon-tinted.png', size: 1024, svg: svg({ fill: '#FFFFFF', background: '#000000' }), opaque: true },
   // Android adaptive foreground: keep the mark inside the 66% safe zone
   { file: 'adaptive-icon.png', size: 1024, svg: svg({ fill: CORAL, scale: 0.72 }) },
-  { file: 'splash-icon.png', size: 200, svg: svg({ fill: CORAL }) },
+  // The native splash and animated handoff both draw this at full screen width.
+  { file: 'splash-icon.png', size: 2048, svg: svg({ fill: CORAL }) },
   { file: 'favicon.png', size: 48, svg: logo, opaque: true },
 ];
 
