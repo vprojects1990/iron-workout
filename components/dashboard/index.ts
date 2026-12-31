@@ -1,4 +1,4 @@
-export { TodayCard, type TodayState, type TodayLifts } from './TodayCard';
+export { TodayCard, type TodayState } from './TodayCard';
 export { WeekStrip } from './WeekStrip';
 export { WeekCalendar } from './WeekCalendar';
 export { deriveTodayState, formatElapsed, liftsMatchHero, type TodayKind } from './deriveTodayState';

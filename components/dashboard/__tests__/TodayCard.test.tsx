@@ -17,9 +17,18 @@ jest.mock('@/hooks/usePressScale', () => ({
 describe('TodayCard', () => {
   it('offers early training without implying a workout is due on a rest day', () => {
     const onPress = jest.fn();
-    const view = render(<TodayCard state={{
-      kind: 'start', name: 'Upper', detail: '4 exercises', context: 'Rest day', restUntil: 'tomorrow', onPress,
-    }} />);
+    const view = render(
+      <TodayCard
+        state={{
+          kind: 'start',
+          name: 'Upper',
+          detail: '4 exercises',
+          context: 'Rest day',
+          restUntil: 'tomorrow',
+          onPress,
+        }}
+      />,
+    );
     expect(view.getByText('Rest day · Next workout tomorrow')).toBeTruthy();
     fireEvent.press(view.getByText('Start Workout Early'));
     expect(onPress).toHaveBeenCalledTimes(1);
@@ -28,7 +37,9 @@ describe('TodayCard', () => {
   it('starts the suggested workout', () => {
     const onPress = jest.fn();
     const { getByText } = render(
-      <TodayCard state={{ kind: 'start', name: 'Upper A', detail: 'Scheduled for today · 4 exercises', onPress }} />
+      <TodayCard
+        state={{ kind: 'start', name: 'Upper A', detail: 'Scheduled for today · 4 exercises', onPress }}
+      />,
     );
     expect(getByText('Upper A')).toBeTruthy();
     fireEvent.press(getByText('Start Workout'));
@@ -37,7 +48,7 @@ describe('TodayCard', () => {
 
   it('offers Resume for an in-progress workout', () => {
     const { getByText } = render(
-      <TodayCard state={{ kind: 'resume', name: 'Lower A', detail: 'In progress', onPress: jest.fn() }} />
+      <TodayCard state={{ kind: 'resume', name: 'Lower A', detail: 'In progress', onPress: jest.fn() }} />,
     );
     expect(getByText('Resume Workout')).toBeTruthy();
   });
@@ -58,7 +69,9 @@ describe('TodayCard', () => {
   });
 
   it('shows only the next line when there is no rest day', () => {
-    const { getByText, queryByText } = render(<TodayCard state={{ kind: 'done', next: { next: 'Next: Lower, tomorrow', rest: null } }} />);
+    const { getByText, queryByText } = render(
+      <TodayCard state={{ kind: 'done', next: { next: 'Next: Lower, tomorrow', rest: null } }} />,
+    );
     expect(getByText('Next: Lower, tomorrow')).toBeTruthy();
     expect(queryByText(/rest day/)).toBeNull();
   });
@@ -70,43 +83,21 @@ describe('TodayCard', () => {
     expect(onPress).toHaveBeenCalled();
   });
 
-  describe('lifts to push', () => {
-    const rows = [
-      { exerciseId: 'row', name: 'Barbell Row', kind: 'stalled' as const, label: 'Stalled', detail: '70 × 8 · 3 sessions at 70 kg', spoken: '70 kg for 8 reps, 3 sessions at 70 kg', tone: 'attention' as const },
-    ];
-    const start = { kind: 'start' as const, name: 'Upper A', detail: 'Today · 6 exercises', onPress: jest.fn() };
-
-    beforeEach(() => mockPush.mockClear());
-
-    it('sit between the session and its Start button, and open a lift’s history', () => {
-      const utils = render(<TodayCard state={start} lifts={{ rows, onSeeInsights: jest.fn() }} />);
-      expect(utils.getByRole('header', { name: 'Lifts to push' })).toBeTruthy();
-      expect(utils.getByText('70 × 8 · 3 sessions at 70 kg')).toBeTruthy();
-      expect(utils.getByText('Start Workout')).toBeTruthy();
-      // VoiceOver hears words, not "×" and "·"
-      fireEvent.press(utils.getByRole('button', { name: 'Barbell Row, Stalled. 70 kg for 8 reps, 3 sessions at 70 kg' }));
-      expect(mockPush).toHaveBeenCalledWith({ pathname: '/exercise/[id]', params: { id: 'row' } });
-    });
-
-    it('link to Insights', () => {
-      const onSeeInsights = jest.fn();
-      const utils = render(<TodayCard state={start} lifts={{ rows, onSeeInsights }} />);
-      fireEvent.press(utils.getByRole('button', { name: 'See Insights' }));
-      expect(onSeeInsights).toHaveBeenCalled();
-    });
-
-    it('show under the next workout once today is logged', () => {
-      const next = { next: 'Next: Upper B, Thursday', rest: null };
-      const utils = render(<TodayCard state={{ kind: 'done', next }} lifts={{ rows, onSeeInsights: jest.fn() }} />);
-      expect(utils.getByText('Next: Upper B, Thursday')).toBeTruthy();
-      expect(utils.getByTestId('today-lifts')).toBeTruthy();
-    });
-
-    it('are left out with no rows, and never shown on the setup card', () => {
-      expect(render(<TodayCard state={start} lifts={{ rows: [], onSeeInsights: jest.fn() }} />).queryByTestId('today-lifts')).toBeNull();
-      expect(render(<TodayCard state={start} lifts={null} />).queryByTestId('today-lifts')).toBeNull();
-      const setup = render(<TodayCard state={{ kind: 'setup', onPress: jest.fn() }} lifts={{ rows, onSeeInsights: jest.fn() }} />);
-      expect(setup.queryByTestId('today-lifts')).toBeNull();
-    });
+  it('shows working set progress and the next lift without recommendations', () => {
+    const ui = render(
+      <TodayCard
+        state={{
+          kind: 'resume',
+          name: 'Upper',
+          detail: '3 of 12 working sets completed',
+          completion: 0.25,
+          current: 'Bench Press',
+          onPress: jest.fn(),
+        }}
+      />,
+    );
+    expect(ui.getByRole('progressbar').props.accessibilityValue.now).toBe(25);
+    expect(ui.getByText('Bench Press')).toBeTruthy();
+    expect(ui.queryByText('Lifts to push')).toBeNull();
   });
 });

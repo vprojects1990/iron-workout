@@ -1,174 +1,128 @@
-import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, StyleSheet } from 'react-native';
+
 import { Text, useColors } from '@/components/Themed';
 import { Button } from '@/components/ui';
-import { Typography } from '@/constants/Typography';
-import { Spacing, Radius, Layout } from '@/constants/Spacing';
-import { haptics } from '@/utils/haptics';
+import { Typography as T } from '@/constants/Typography';
 import type { NextWorkoutNote } from '@/utils/nextWorkout';
-import type { NextUpRow } from '@/utils/nextUpProgress';
-import { NextUpRows } from './NextUpRows';
+import { formatElapsed } from './deriveTodayState';
 
 export type TodayState =
-  | { kind: 'resume'; completion?: number; name: string; detail: string; onPress: () => void }
+  | {
+      kind: 'resume';
+      completion?: number;
+      name: string;
+      detail: string;
+      startedAt?: Date;
+      current?: string;
+      onPress: () => void;
+    }
   | { kind: 'start'; name: string; context?: string; restUntil?: string; detail: string; onPress: () => void }
-  | { kind: 'done'; next: NextWorkoutNote | null }
+  | { kind: 'done'; next: NextWorkoutNote | null; name?: string; minutes?: number | null }
   | { kind: 'setup'; onPress: () => void };
 
-/** How each lift in the session the card is about is moving: what to push before you start. */
-export interface TodayLifts {
-  rows: readonly NextUpRow[];
-  onSeeInsights: () => void;
+function Elapsed({ start }: { start: Date }) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => tick((t) => t + 1), 15000);
+    return () => clearInterval(timer);
+  }, []);
+  return <Text style={[T.headline, { color: useColors().textSecondary }]}>{formatElapsed(start)}</Text>;
 }
 
-/** Keep the primary action above recommendations so late data never moves it. */
-export function TodayCard({ state, lifts }: { state: TodayState; lifts?: TodayLifts | null }) {
-  const colors = useColors();
-  const hasLifts = !!lifts && lifts.rows.length > 0 && state.kind !== 'setup';
-
-  const liftsSection = hasLifts ? (
-    <View style={styles.lifts} testID="today-lifts">
-      <View style={[styles.divider, { backgroundColor: colors.separator }]} />
-      <View style={styles.liftsHeader}>
-        <Text
-          maxFontSizeMultiplier={Layout.maxLabelFontScale}
-          style={[styles.liftsLabel, { color: colors.textSecondary }]}
-          accessibilityRole="header"
-        >
-          Lifts to push
+export function TodayCard({ state, children }: { state: TodayState; children?: React.ReactNode }) {
+  const c = useColors();
+  const muted = [T.callout, { color: c.textSecondary }];
+  const action = { minHeight: 54, marginTop: 12, borderRadius: 15 };
+  const title = [
+    T.largeTitle,
+    { fontSize: 36, lineHeight: 43, letterSpacing: -0.7, flexShrink: 1, color: c.text },
+  ];
+  if (state.kind === 'start')
+    return (
+      <View style={{ gap: 5 }}>
+        <Text style={[T.footnote, { color: c.tint, fontWeight: '600' }]}>
+          {state.restUntil
+            ? 'Rest day · Next workout ' + state.restUntil
+            : state.context === 'Scheduled for today'
+              ? 'Today’s workout'
+              : 'Up next'}
         </Text>
-        <Pressable
-          onPress={() => {
-            haptics.tap();
-            lifts.onSeeInsights();
-          }}
-          style={({ pressed }) => [styles.link, pressed && { backgroundColor: colors.fillPrimary }]}
-          accessibilityRole="button"
-          accessibilityLabel="See Insights"
-        >
-          <Text maxFontSizeMultiplier={Layout.maxLabelFontScale} style={[styles.linkText, { color: colors.tint }]}>
-            See Insights
-          </Text>
-        </Pressable>
+        {children || (
+          <>
+            <Text style={title}>{state.name}</Text>
+            <Text style={muted}>{state.detail}</Text>
+          </>
+        )}
+        <Button
+          title={state.restUntil ? 'Start Workout Early' : 'Start Workout'}
+          onPress={state.onPress}
+          fullWidth
+          style={action}
+        />
       </View>
-      <NextUpRows rows={lifts.rows} />
-    </View>
-  ) : null;
-
-  const shell = (children: React.ReactNode) => (
-    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.separator }]}>{children}</View>
-  );
-
-  switch (state.kind) {
-    case 'resume':
-    case 'start':
-      return shell(
-        <>
-          {state.kind === 'start' && state.context && (
-            <Text style={[styles.context, { color: state.restUntil ? colors.successText : colors.textSecondary }]}>
-              {state.restUntil ? `Rest day · Next workout ${state.restUntil}` : state.context}
-            </Text>
-          )}
-          <Text style={[Typography.title1, { color: colors.text }]} accessibilityRole="header">
+    );
+  if (state.kind === 'resume')
+    return (
+      <View style={{ gap: 10 }}>
+        <Text style={[T.footnote, { color: c.tint, fontWeight: '600' }]}>Workout in progress</Text>
+        <View style={styles.row}>
+          <Text accessibilityRole="header" style={title}>
             {state.name}
           </Text>
-          <Text style={[styles.detail, { color: colors.textSecondary }]}>{state.detail}</Text>
-          {state.kind==='resume' && state.completion!=null && (
-            <View accessibilityRole="progressbar" accessibilityLabel="Sets logged"
-              accessibilityValue={{min:0,max:100,now:Math.round(state.completion*100)}}
-              style={{height:7,marginTop:8,borderRadius:4,backgroundColor:colors.fillSecondary}}>
-              <View style={{width:`${100*state.completion}%`,height:7,borderRadius:4,backgroundColor:colors.tint}} />
-            </View>
-          )}
-          <Button
-            title={state.kind === 'resume' ? 'Resume Workout' : state.restUntil ? 'Start Workout Early' : 'Start Workout'}
-            onPress={state.onPress}
-            variant="primary"
-            fullWidth
-            style={styles.button}
-          />
-          {liftsSection}
-        </>
-      );
-    case 'done':
-      return shell(
-        <>
-          <Text style={[styles.title, { color: colors.text }]}>Today’s workout is logged</Text>
-          {state.next ? (
-            <>
-              <Text style={[styles.detail, { color: colors.text }]}>{state.next.next}</Text>
-              {state.next.rest ? (
-                <Text style={[styles.restLine, { color: colors.textSecondary }]}>{state.next.rest}</Text>
-              ) : null}
-            </>
-          ) : (
-            <Text style={[styles.detail, { color: colors.textSecondary }]}>
-              Your next workout will show here on its day.
-            </Text>
-          )}
-          {liftsSection}
-        </>
-      );
-    case 'setup':
-      return shell(
-        <>
-          <Text style={[styles.title, { color: colors.text }]}>Set up your training</Text>
-          <Text style={[styles.detail, { color: colors.textSecondary }]}>
-            Create a split with your workout days and exercises, and today’s workout will appear here.
+          {state.startedAt && <Elapsed start={state.startedAt} />}
+        </View>
+        <Text style={muted}>{state.detail}</Text>
+        {state.completion != null && (
+          <View
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel="Sets logged"
+            accessibilityValue={{ min: 0, max: 100, now: Math.round(state.completion * 100) }}
+            style={{ height: 7, borderRadius: 4, backgroundColor: c.fillSecondary }}
+          >
+            <View
+              style={{
+                width: (state.completion * 100 + '%') as `${number}%`,
+                height: 7,
+                borderRadius: 4,
+                backgroundColor: c.tint,
+              }}
+            />
+          </View>
+        )}
+        {!!state.current && (
+          <Text style={[T.subhead, { color: c.textSecondary }]}>
+            Next set · <Text style={T.headline}>{state.current}</Text>
           </Text>
-          <Button title="Create Split" onPress={state.onPress} variant="primary" fullWidth style={styles.button} />
-        </>
-      );
-  }
+        )}
+        <Button title="Resume Workout" onPress={state.onPress} fullWidth style={action} />
+      </View>
+    );
+  if (state.kind === 'done')
+    return (
+      <View style={{ gap: 10 }}>
+        <Text style={[T.headline, { color: c.successText }]}>Today’s workout is logged</Text>
+        {!!state.name && (
+          <View style={styles.row}>
+            <Text style={title}>{state.name}</Text>
+            {state.minutes != null && <Text style={muted}>{state.minutes} min</Text>}
+          </View>
+        )}
+        <Text style={muted}>{state.next?.next ?? 'Your next workout will show here on its day.'}</Text>
+        {!!state.next?.rest && <Text style={muted}>{state.next.rest}</Text>}
+        {children}
+      </View>
+    );
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={T.title1}>Set up your training</Text>
+      <Text style={muted}>Create a split to see your workouts here.</Text>
+      <Button title="Create Split" onPress={state.onPress} fullWidth style={action} />
+    </View>
+  );
 }
-
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: Radius.large,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: Spacing.lg,
-    // Lift rows run edge to edge, so their pressed fill keeps the card's corners
-    overflow: 'hidden',
-  },
-  title: {
-    ...Typography.title2,
-  },
-  detail: {
-    ...Typography.subhead,
-    marginTop: Spacing.xs,
-  },
-  restLine: {
-    ...Typography.subhead,
-    marginTop: Spacing.xxs,
-  },
-  button: {
-    // Concentric corners: one radius step smaller than the card it sits in
-    borderRadius: Radius.medium,
-    marginTop: Spacing.md,
-  },
-  // The last lift row already has its own bottom padding
-  context: { ...Typography.footnote, fontWeight: '600', marginBottom: Spacing.xs },
-  // With no button under them, the rows run to the card's bottom edge too
-  liftsLast: { marginBottom: -Spacing.lg },
-  // Bleeds to the card's edges, like a grouped list inside it
-  lifts: { marginHorizontal: -Spacing.lg, marginTop: Spacing.md },
-  divider: { height: StyleSheet.hairlineWidth },
-  liftsHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    paddingLeft: Spacing.lg,
-    paddingRight: Spacing.xs,
-  },
-  liftsLabel: { ...Typography.footnote, fontWeight: '600' },
-  link: {
-    minHeight: 44,
-    paddingHorizontal: Spacing.md,
-    justifyContent: 'center',
-    borderRadius: Radius.medium,
-  },
-  linkText: { ...Typography.subhead, fontWeight: '600' },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
 });
-
 export default TodayCard;

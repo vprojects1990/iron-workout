@@ -23,9 +23,7 @@ import { logEvent } from '@/utils/errorLog';
 // expo-router renders this when the layout or its providers throw; it logs the error and shows the fallback
 export { RouteErrorBoundary as ErrorBoundary } from '@/components/ErrorBoundary';
 
-export const unstable_settings = {
-  initialRouteName: '(tabs)',
-};
+// The index redirect opens the tabs. Preloading them here mounts two copies of every dashboard.
 
 // Record uncaught errors and unhandled promise rejections to the on-device error log
 installGlobalErrorHandlers();

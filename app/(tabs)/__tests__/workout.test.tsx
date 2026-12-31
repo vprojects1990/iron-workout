@@ -1,3 +1,6 @@
+import { Alert } from 'react-native';
+jest.mock('expo-sqlite/kv-store', () => ({ getItemSync: () => null }));
+jest.mock('@/components/dashboard/PlanPreview', () => ({}));
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 import { TemplateRow, TemplateGroup } from '../workout';
@@ -5,7 +8,10 @@ import { TemplateRow, TemplateGroup } from '../workout';
 const mockPush = jest.fn();
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }), useFocusEffect: jest.fn() }));
-jest.mock('@/hooks/useWorkoutTemplates', () => ({ useWorkoutSplits: jest.fn(), useWorkoutMutations: jest.fn() }));
+jest.mock('@/hooks/useWorkoutTemplates', () => ({
+  useWorkoutSplits: jest.fn(),
+  useWorkoutMutations: jest.fn(),
+}));
 jest.mock('@/hooks/useWorkoutDashboard', () => ({ useWorkoutDashboard: jest.fn() }));
 jest.mock('@/contexts/ActiveWorkoutContext', () => ({ useActiveWorkoutContext: jest.fn() }));
 jest.mock('@/components/Themed', () => {
@@ -13,7 +19,13 @@ jest.mock('@/components/Themed', () => {
   return { Text, View, useColors: () => new Proxy({}, { get: () => '#000000' }) };
 });
 jest.mock('@/components/ui', () => ({ Button: () => null, SwipeableRow: ({ children }: any) => children }));
-jest.mock('@/components/dashboard', () => ({ TodayCard: () => null, WeekStrip: () => null, EmptyWorkoutRow: () => null, deriveTodayState: jest.fn(), liftsMatchHero: jest.fn() }));
+jest.mock('@/components/dashboard', () => ({
+  TodayCard: () => null,
+  WeekStrip: () => null,
+  EmptyWorkoutRow: () => null,
+  deriveTodayState: jest.fn(),
+  liftsMatchHero: jest.fn(),
+}));
 jest.mock('@/utils/haptics', () => ({ haptics: { tap: jest.fn(), selection: jest.fn(), press: jest.fn() } }));
 jest.mock('@/utils/errorLog', () => ({ logError: jest.fn() }));
 
@@ -37,50 +49,58 @@ describe('Workout tab TemplateRow', () => {
   });
 });
 
-describe('Workout tab split header', () => {
-  const renderGroup = (onEdit = jest.fn()) =>
+describe('split navigation', () => {
+  const preview = jest.fn();
+  const renderGroup = (edit = jest.fn()) =>
     render(
       <TemplateGroup
         title="Upper Lower"
-        templates={[template, { ...template, id: 'lower', name: 'Lower' }]}
-        onDeleteTemplate={jest.fn()}
-        editLabel="Edit Split"
-        onEdit={onEdit}
-      />
+        templates={[template, { ...template, id: 'lower', dayOfWeek: 1, name: 'Lower' }]}
+        onPreview={preview}
+        onEdit={edit}
+      />,
     );
-
-  it('has Edit Split and the chevron, and no delete button', () => {
-    const utils = renderGroup();
-    expect(utils.getByText('Edit Split')).toBeTruthy();
-    expect(utils.getByRole('button', { name: 'Collapse Upper Lower' })).toBeTruthy();
-    expect(utils.queryByRole('button', { name: 'Delete Upper Lower' })).toBeNull();
+  it('starts collapsed and shows a chronological schedule', () => {
+    const ui = renderGroup();
+    expect(ui.queryByText('Upper')).toBeNull();
+    expect(ui.getByText('2 days per week')).toBeTruthy();
+    fireEvent.press(ui.getByLabelText('Expand Upper Lower'));
+    expect(ui.getAllByText('Rest')).toHaveLength(5);
+    expect(ui.getAllByLabelText(/^Preview /).map((row) => row.props.accessibilityLabel)).toEqual([
+      'Preview Lower',
+      'Preview Upper',
+    ]);
+    fireEvent.press(ui.getByLabelText('Collapse Upper Lower'));
+    expect(ui.queryByText('Upper')).toBeNull();
   });
-
-  it('opens Edit Split', () => {
-    const onEdit = jest.fn();
-    const utils = renderGroup(onEdit);
-    fireEvent.press(utils.getByRole('button', { name: 'Edit Split, Upper Lower' }));
-    expect(onEdit).toHaveBeenCalledTimes(1);
+  it('previews a scheduled workout without starting it', () => {
+    const ui = renderGroup();
+    fireEvent.press(ui.getByLabelText('Expand Upper Lower'));
+    fireEvent.press(ui.getByLabelText('Preview Upper'));
+    expect(preview).toHaveBeenCalledWith(template);
+    expect(mockPush).not.toHaveBeenCalled();
   });
-
-  it('shows the number of days when there is no description', () => {
-    expect(renderGroup().getByText('2 days')).toBeTruthy();
+  it('keeps editing in the management menu', () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const edit = jest.fn();
+    const ui = renderGroup(edit);
+    fireEvent.press(ui.getByLabelText('Manage Upper Lower'));
+    alert.mock.calls[0]?.[2]?.find((b) => b.text === 'Edit Split')?.onPress?.();
+    expect(edit).toHaveBeenCalledTimes(1);
+    alert.mockRestore();
   });
-
-  it('counts workouts, not days, in the Other Workouts group', () => {
-    const utils = render(
-      <TemplateGroup title="Other Workouts" templates={[template]} onDeleteTemplate={jest.fn()} editLabel="Edit" countNoun="workouts" onEdit={jest.fn()} />
+  it('keeps unscheduled workouts accessible', () => {
+    const ui = render(
+      <TemplateGroup
+        title="Other Workouts"
+        templates={[{ ...template, dayOfWeek: null }]}
+        countNoun="workouts"
+        onEdit={jest.fn()}
+        onPreview={preview}
+      />,
     );
-    expect(utils.getByText('1 workout')).toBeTruthy();
+    expect(ui.getByText('1 workout')).toBeTruthy();
+    fireEvent.press(ui.getByLabelText('Expand Other Workouts'));
+    expect(ui.getByLabelText('Preview Upper')).toBeTruthy();
   });
-});
-
-it('opens the template editor from a scheduled day and leaves rest days disabled', () => {
-  const ui = render(<TemplateGroup title="Weekly" templates={[template]} onDeleteTemplate={jest.fn()}
-    editLabel="Edit Split" onEdit={jest.fn()} />);
-  expect(ui.getAllByText('Rest')).toHaveLength(6);
-  fireEvent.press(ui.getByLabelText('Mon, rest'));
-  expect(mockPush).not.toHaveBeenCalled();
-  fireEvent.press(ui.getByLabelText('Thu, edit Upper'));
-  expect(mockPush).toHaveBeenCalledWith({ pathname: '/workout/edit-template', params: { templateId: 'upper' } });
 });

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { db } from '@/db';
 import { workoutSessions, workoutTemplates } from '@/db/schema';
 import { desc, gte, isNotNull, and } from 'drizzle-orm';
@@ -12,6 +12,8 @@ import { FULL_DAYS } from '@/constants/Labels';
 export { getStartOfWeek, getStartOfDay } from '@/utils/dates';
 
 export interface DashboardData {
+  latestToday?: { id: string; name: string; minutes: number | null };
+  completedTemplateIds?: string[];
   thisWeek: {
     workoutCount: number;
     streak: number;
@@ -56,7 +58,7 @@ function formatReason(template: TemplateWithDetails, currentDayOfWeek: number): 
   return `Last done ${days} days ago`;
 }
 
-export function useWorkoutDashboard() {
+export function useWorkoutDashboard(splitId?: string) {
   const [data, setData] = useState<DashboardData>({
     thisWeek: { workoutCount: 0, streak: 0, workoutDays: [] },
     suggestedWorkout: null,
@@ -68,7 +70,9 @@ export function useWorkoutDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
+  const sequence = useRef(0);
   const fetchDashboardData = useCallback(async () => {
+    const request = ++sequence.current;
     try {
       setLoading(true);
 
@@ -144,7 +148,8 @@ export function useWorkoutDashboard() {
       }
 
       // 3. Get suggested workout
-      const allTemplates = await db.select().from(workoutTemplates);
+      const plans = await db.select().from(workoutTemplates);
+      const allTemplates = splitId ? plans.filter(t => t.splitId === splitId) : plans;
 
       let suggestedWorkout: DashboardData['suggestedWorkout'] = null;
 
@@ -232,7 +237,14 @@ export function useWorkoutDashboard() {
         }
       }
 
+      if (request !== sequence.current) return;
+      const latest = allCompletedSessions[0];
       setData({
+        latestToday: workedOutToday && latest ? {
+          id: latest.id, name: stripDayPrefix(latest.templateName),
+          minutes: latest.durationSeconds == null ? null : Math.round(latest.durationSeconds / 60),
+        } : undefined,
+        completedTemplateIds: weekSessions.flatMap(s => s.templateId ? [s.templateId] : []),
         thisWeek: { workoutCount, streak, workoutDays },
         suggestedWorkout,
         hasHistory,
@@ -242,11 +254,11 @@ export function useWorkoutDashboard() {
       });
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e : new Error('Failed to fetch dashboard data'));
+      if (request === sequence.current) setError(e instanceof Error ? e : new Error('Failed to fetch dashboard data'));
     } finally {
-      setLoading(false);
+      if (request === sequence.current) setLoading(false);
     }
-  }, []);
+  }, [splitId]);
 
   useEffect(() => {
     fetchDashboardData();

@@ -1,6 +1,6 @@
 import { applyPreferences, decodePreferences } from '@/utils/personalisation';
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { useColorScheme as useSystemColorScheme } from 'react-native';
+import { Appearance, Platform, useColorScheme as useSystemColorScheme } from 'react-native';
 import { db } from '@/db';
 import { userSettings } from '@/db/schema';
 import { eq } from 'drizzle-orm';
@@ -22,6 +22,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const systemColorScheme = useSystemColorScheme();
   const [theme, setThemeState] = useState<Theme>('system');
   const [isLoading, setIsLoading] = useState(true);
+
+  // Keep UIKit's floating tab bar and menus in sync with the app's theme override.
+  useEffect(() => {
+    if (Platform.OS === 'ios') Appearance.setColorScheme(theme === 'system' ? null : theme);
+  }, [theme]);
 
   // Load theme from database on mount
   useEffect(() => {

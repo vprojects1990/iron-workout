@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Text, useColors } from '@/components/Themed';
@@ -6,7 +6,7 @@ import { Typography } from '@/constants/Typography';
 import { Spacing } from '@/constants/Spacing';
 import { haptics } from '@/utils/haptics';
 
-/** The Workout tab's quiet second action, under the hero: a session outside your split. */
+/** The Workout tab's quiet second action, below the split: a session outside your split. */
 export function EmptyWorkoutRow() {
   const colors = useColors();
   const router = useRouter();
@@ -17,22 +17,15 @@ export function EmptyWorkoutRow() {
         haptics.tap();
         router.push('/workout/empty');
       }}
-      style={({ pressed }) => [
-        styles.row,
-        { backgroundColor: pressed ? colors.fillPrimary : 'transparent' },
-      ]}
+      style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.fillPrimary : 'transparent' }]}
       accessibilityRole="button"
       accessibilityLabel="Start an Empty Workout"
       accessibilityHint="Starts a workout outside your split"
       testID="empty-workout-row"
     >
       <Ionicons name="add-circle-outline" size={22} color={colors.tint} />
-      <View style={styles.text}>
-        <Text style={[styles.label, { color: colors.text }]}>
-          Start an Empty Workout
-        </Text>
-      </View>
-      <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+
+      <Text style={[styles.label, { color: colors.textSecondary }]}>Empty Workout</Text>
     </Pressable>
   );
 }
@@ -41,12 +34,11 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.md,
+    gap: Spacing.sm,
+    justifyContent: 'center',
     minHeight: 44,
     paddingLeft: Spacing.xs,
     paddingRight: Spacing.xs,
-
   },
-  text: { flex: 1 },
   label: { ...Typography.subhead, fontWeight: '600' },
 });

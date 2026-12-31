@@ -1,6 +1,7 @@
-import {useSyncExternalStore} from 'react';
-import {getPreferences, subscribePreferences} from '@/utils/personalisation';
-import { MUSCLE_LABELS } from '@/constants/Labels';
+import Storage from 'expo-sqlite/kv-store';
+import { Modal, Platform, StatusBar } from 'react-native';
+import { useColorScheme } from '@/components/useColorScheme';
+import { PlanPreview, SessionRecap } from '@/components/dashboard/PlanPreview';
 import { copyPlan } from '@/db/copyPlan';
 import { useLaunchReady } from '@/components/animations/LaunchTransition';
 import { useState, useCallback, useRef, useMemo } from 'react';
@@ -12,202 +13,218 @@ import { useWorkoutDashboard } from '@/hooks/useWorkoutDashboard';
 import { useActiveWorkoutContext } from '@/contexts/ActiveWorkoutContext';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { IconSwap } from '@/components/ui/IconSwap';
-import { Button, SwipeableRow, Skeleton, Bone, CardBones } from '@/components/ui';
-import { TodayCard, TodayState, WeekStrip, deriveTodayState, liftsMatchHero, EmptyWorkoutRow } from '@/components/dashboard';
-import { useNextSessionProgress } from '@/hooks/useNextSessionProgress';
+import { Button, Skeleton, Bone, CardBones } from '@/components/ui';
+import { TodayCard, TodayState, WeekStrip, deriveTodayState, EmptyWorkoutRow } from '@/components/dashboard';
 import { useSettings } from '@/hooks/useSettings';
 import { stripDayPrefix } from '@/utils/nextWorkout';
-import { pickNextUpRows } from '@/utils/nextUpProgress';
-import { Typography, TextStyles } from '@/constants/Typography';
-import { Spacing, Radius, Layout } from '@/constants/Spacing';
+import { Typography } from '@/constants/Typography';
+import { Spacing, Radius } from '@/constants/Spacing';
 import { haptics } from '@/utils/haptics';
-import { formatLastPerformed, getGreeting } from '@/utils/dates';
+import { getGreeting } from '@/utils/dates';
 import { logError } from '@/utils/errorLog';
 import { estimateMinutes, type WorkoutEstimate } from '@/utils/workoutEstimate';
 import { fetchLastWorkingSetCount, fetchRecentDurations } from '@/db/queries';
 
-const DAY_ABBREVIATIONS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-export function TemplateRow({ template, isLast, onOptions }: {
-  template: TemplateWithDetails; isLast: boolean; onOptions?: () => void;
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const selectionKey = 'iron.home.split';
+type Plan = TemplateWithDetails;
+export function TemplateRow({
+  template: t,
+  isLast,
+  onOptions,
+  onPreview,
+  done,
+}: {
+  template: Plan;
+  isLast: boolean;
+  onOptions?: () => void;
+  onPreview?: (t: Plan) => void;
+  done?: boolean;
 }) {
-  const router = useRouter();
-  const colors = useColors();
-  const day = template.dayOfWeek !== null ? DAY_ABBREVIATIONS[template.dayOfWeek] : null;
-  const meta = [day, template.minutes ? '~' + template.minutes + ' min' : null, `${template.exerciseCount} exercises`, formatLastPerformed(template.lastPerformed)]
-    .filter(Boolean)
-    .join(' · ');
-
+  const router = useRouter(),
+    c = useColors();
+  const today = t.dayOfWeek === (new Date().getDay() + 6) % 7;
+  const day = t.dayOfWeek == null ? '' : DAYS[t.dayOfWeek];
   return (
-    <RNView style={[styles.templateRow, { backgroundColor: colors.card }]}>
+    <RNView
+      style={[
+        styles.row,
+        { borderBottomWidth: isLast ? 0 : StyleSheet.hairlineWidth, borderColor: c.separator },
+      ]}
+    >
       <Pressable
-        style={({ pressed }) => [styles.templateMain, pressed && { backgroundColor: colors.fillPrimary }]}
-        onPress={() => {
-          haptics.tap();
-          router.push(`/workout/${template.id}`);
-        }}
+        style={({ pressed }) => [styles.row, { flex: 1, minHeight: 62, opacity: pressed ? 0.55 : 1 }]}
         accessibilityRole="button"
-        accessibilityLabel={`Start ${template.name}`}
-        accessibilityHint={[meta, ...(template.muscles ?? [])].join(', ')}
+        accessibilityLabel={(onPreview ? 'Preview ' : 'Start ') + t.name}
+        accessibilityHint={[
+          day,
+          done ? 'Completed' : today ? 'Today' : '',
+          t.minutes ? t.minutes + ' minutes' : '',
+        ]
+          .filter(Boolean)
+          .join(', ')}
+        onPress={() => (onPreview ? onPreview(t) : router.push(('/workout/' + t.id) as `/workout/${string}`))}
       >
-        <Text style={[styles.templateName, { color: colors.text }]} numberOfLines={1}>
-          {stripDayPrefix(template.name)}
-        </Text>
-        <Text style={[styles.templateMeta, { color: colors.textSecondary }]}>
-          {meta}
-        </Text>
-        {!!template.muscles?.length && (
-          <Text style={[styles.templateMeta, { color: colors.textSecondary }]}>
-            {template.muscles.map(key => MUSCLE_LABELS[key] ?? key).join(' · ')}
+        {!!day && (
+          <Text style={[Typography.footnote, { width: 36, color: today ? c.tint : c.textSecondary }]}>
+            {day}
           </Text>
         )}
+        <RNView style={{ flex: 1 }}>
+          <Text style={Typography.headline} numberOfLines={1}>
+            {stripDayPrefix(t.name)}
+          </Text>
+          <Text style={[Typography.footnote, { color: c.textSecondary }]}>
+            {t.exerciseCount} {t.exerciseCount === 1 ? 'exercise' : 'exercises'}
+            {today ? ' · Today' : ''}
+          </Text>
+        </RNView>
+        {done && <Ionicons name="checkmark-circle" size={19} color={c.successText} />}
+        {!!t.minutes && <Text style={[Typography.footnote, { color: c.textSecondary }]}>~{t.minutes} min</Text>}
       </Pressable>
       {onOptions && (
-        <Pressable accessibilityRole="button" accessibilityLabel={'Options for ' + template.name}
-          onPress={onOptions} style={styles.iconButton}>
-          <Ionicons name="ellipsis-horizontal" size={21} color={colors.tint} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={'Options for ' + t.name}
+          onPress={onOptions}
+          style={styles.iconButton}
+        >
+          <Ionicons name="ellipsis-horizontal" size={18} color={c.textSecondary} />
         </Pressable>
       )}
-      {!isLast && <RNView style={[styles.rowSeparator, { backgroundColor: colors.separator }]} />}
     </RNView>
   );
 }
 
 export function TemplateGroup({
   title,
-  description,
   templates,
-  onDeleteTemplate,
-  onCopySplit,
   onOptions,
   onEdit,
-  editLabel,
+  onCopySplit,
+  onDelete,
+  onSwitch,
   countNoun = 'days',
+  onPreview,
+  completed = [],
 }: {
   title: string;
-  description?: string | null;
-  templates: TemplateWithDetails[];
-  onCopySplit?: () => void;
-  onOptions?: (template: TemplateWithDetails) => void;
-  onDeleteTemplate: (template: { id: string; name: string }) => void;
-  /** Opens Edit Split, where a day or the whole split is changed (and the split deleted). */
+  templates: Plan[];
+  onOptions?: (t: Plan) => void;
   onEdit: () => void;
-  editLabel: string;
-  /** "days" for a split, "workouts" for the standalone group. */
+  onCopySplit?: () => void;
+  onDelete?: () => void;
+  onSwitch?: () => void;
   countNoun?: 'days' | 'workouts';
+  onPreview?: (t: Plan) => void;
+  completed?: string[];
 }) {
-  const [expanded, setExpanded] = useState(true);
-  const colors = useColors();
-  const router = useRouter();
-  const minutes = templates.reduce((sum, t) => sum + (t.minutes ?? 0), 0);
-  const count = templates.reduce((sum, t) => sum + t.exerciseCount, 0);
-  const trainingDays = new Set(templates.flatMap(t => t.dayOfWeek === null ? [] : [t.dayOfWeek])).size;
-  const subtitle =
-    description ||
-    `${templates.length} ${templates.length === 1 ? (countNoun === 'days' ? 'day' : 'workout') : countNoun}`;
-
+  const [expanded, toggle] = useState(false);
+  const c = useColors(),
+    router = useRouter();
+  const scheduled = countNoun === 'days' && templates.some((t) => t.dayOfWeek != null);
+  const days = new Set(templates.flatMap((t) => (t.dayOfWeek == null ? [] : [t.dayOfWeek]))).size;
+  const subtitle = scheduled
+    ? days + (days === 1 ? ' day' : ' days') + ' per week'
+    : templates.length + (templates.length === 1 ? ' workout' : ' workouts');
+  const menu = () =>
+    Alert.alert(title, undefined, [
+      { text: countNoun === 'days' ? 'Edit Split' : 'Edit Workouts', onPress: onEdit },
+      ...(onSwitch ? [{ text: 'Switch Split', onPress: onSwitch }] : []),
+      { text: 'Create Split', onPress: () => router.push('/workout/create-split') },
+      ...(onCopySplit ? [{ text: 'Duplicate Split', onPress: onCopySplit }] : []),
+      ...(onDelete ? [{ text: 'Delete Split', style: 'destructive' as const, onPress: onDelete }] : []),
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  const renderPlan = (t: Plan) => (
+    <TemplateRow
+      key={t.id}
+      template={t}
+      isLast={false}
+      done={completed.includes(t.id)}
+      onPreview={onPreview}
+      onOptions={onOptions ? () => onOptions(t) : undefined}
+    />
+  );
   return (
-    <View style={styles.group}>
-      <RNView style={styles.groupHeader}>
+    <RNView>
+      <RNView style={styles.row}>
+        <Text accessibilityRole="header" style={[Typography.title3, { flex: 1 }]}>
+          {countNoun === 'days' ? 'Your split' : 'Other workouts'}
+        </Text>
         <Pressable
-          style={({ pressed }) => [styles.groupTitle, pressed && { opacity: 0.7 }]}
-          onPress={() => {
-            haptics.selection();
-            setExpanded(e => !e);
-          }}
           accessibilityRole="button"
-          accessibilityState={{ expanded }}
-          accessibilityLabel={`${title}, ${subtitle}`}
+          accessibilityLabel={'Manage ' + title}
+          style={styles.iconButton}
+          onPress={menu}
         >
-          <Text style={[styles.groupName, { color: colors.text }]}>{title}</Text>
-          <Text style={[styles.groupDescription, { color: colors.textSecondary }]} numberOfLines={1}>
-            {subtitle}
-          </Text>
-        </Pressable>
-        <Pressable
-          onPress={() => {
-            haptics.tap();
-            onEdit();
-          }}
-          style={({ pressed }) => [styles.editButton, pressed && { backgroundColor: colors.fillPrimary }]}
-          accessibilityRole="button"
-          accessibilityLabel={`${editLabel}, ${title}`}
-        >
-          <Text maxFontSizeMultiplier={Layout.maxLabelFontScale} style={[styles.editText, { color: colors.tint }]}>
-            {editLabel}
-          </Text>
-        </Pressable>
-        <Pressable
-          onPress={() => {
-            haptics.selection();
-            setExpanded(e => !e);
-          }}
-          style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.5 }]}
-          accessibilityRole="button"
-          accessibilityLabel={expanded ? `Collapse ${title}` : `Expand ${title}`}
-        >
-          <IconSwap name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={colors.textTertiary} />
+          <Ionicons name="ellipsis-horizontal" size={22} color={c.textSecondary} />
         </Pressable>
       </RNView>
-
-      {expanded && (
-        <RNView style={[styles.groupBody, { backgroundColor: colors.card, borderColor: colors.separator }]}>
-          {countNoun === 'days' && (
-            <RNView style={{ paddingHorizontal: Spacing.md, paddingTop: Spacing.md, gap: Spacing.sm }}>
-              <Text style={[Typography.footnote, { color: colors.textSecondary }]}>
-                {trainingDays ? trainingDays + (trainingDays === 1 ? ' day/week' : ' days/week') : 'Flexible'} · {count} {count === 1 ? 'exercise' : 'exercises'}{minutes ? ' · ~' + minutes + ' min total' : ''}
-              </Text>
-              {trainingDays > 0 && (
-                <RNView style={{ flexDirection: 'row', gap: 3 }}>
-                  {DAY_ABBREVIATIONS.map((label, i) => {
-                    const plan = templates.find(t => t.dayOfWeek === i);
-                    return (
-                      <Pressable key={label} disabled={!plan} accessibilityRole="button"
-                        accessibilityLabel={label + ', ' + (plan ? 'edit ' + stripDayPrefix(plan.name) : 'rest')}
-                        onPress={() => plan && router.push({ pathname: '/workout/edit-template', params: { templateId: plan.id } })}
-                        style={{ flex: 1, minHeight: 56, borderRadius: Radius.medium, alignItems: 'center',
-                          justifyContent: 'center', backgroundColor: plan ? colors.success + '1F' : colors.fillPrimary }}>
-                        <Text maxFontSizeMultiplier={1.2} style={[Typography.footnote, { color: plan ? colors.successText : colors.textSecondary }]}>{label}</Text>
-                        {plan ? <Ionicons name="barbell-outline" color={colors.successText} size={18} /> :
-                          <Text maxFontSizeMultiplier={1.1} style={[Typography.footnote, { color: colors.textSecondary }]}>Rest</Text>}
-                      </Pressable>
-                    );
-                  })}
-                </RNView>
-              )}
-            </RNView>
-          )}
-          {templates.map((template, i) => (
-            <SwipeableRow
-              key={template.id}
-              itemId={template.id}
-              onDelete={() => onDeleteTemplate(template)}
-              deleteLabel={`Delete ${template.name}`}
-              style={styles.flatSwipe}
-              variant="flat"
-            >
-              <TemplateRow onOptions={onOptions ? () => onOptions(template) : undefined} template={template} isLast={i === templates.length - 1} />
-            </SwipeableRow>
-          ))}
-          {onCopySplit && (
-            <Pressable accessibilityRole="button" accessibilityLabel={'Duplicate split ' + title}
-              onPress={onCopySplit} style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center' }}>
-              <Text style={[Typography.subhead, { color: colors.tint }]}>Duplicate Split</Text>
-            </Pressable>
-          )}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={(expanded ? 'Collapse ' : 'Expand ') + title}
+        accessibilityState={{ expanded }}
+        onPress={() => {
+          haptics.selection();
+          toggle(!expanded);
+        }}
+        style={[styles.row, { minHeight: 62 }]}
+      >
+        <RNView style={{ flex: 1 }}>
+          {countNoun === 'days' && <Text style={Typography.headline}>{title}</Text>}
+          <Text style={[Typography.subhead, { color: c.textSecondary }]}>{subtitle}</Text>
         </RNView>
-      )}
-    </View>
+        <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={19} color={c.textSecondary} />
+      </Pressable>
+      {expanded &&
+        (scheduled ? (
+          <>
+            {DAYS.map((label, i) => {
+              const plans = templates.filter((t) => t.dayOfWeek === i);
+              return plans.length ? (
+                plans.map(renderPlan)
+              ) : (
+                <RNView key={label} style={[styles.row, { minHeight: 36 }]}>
+                  <Text style={[Typography.footnote, { width: 36, color: c.textSecondary }]}>{label}</Text>
+                  <Text style={[Typography.footnote, { color: c.textSecondary }]}>Rest</Text>
+                </RNView>
+              );
+            })}
+            {templates.filter((t) => t.dayOfWeek == null).map(renderPlan)}
+          </>
+        ) : (
+          templates.map(renderPlan)
+        ))}
+    </RNView>
   );
 }
-
 export default function WorkoutScreen() {
   const router = useRouter();
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const dark = useColorScheme() === 'dark';
+  const pendingStart = useRef<string | null>(null);
+  const startAfterPreview = () => {
+    const id = pendingStart.current;
+    pendingStart.current = null;
+    if (id) router.push(`/workout/${id}`);
+  };
   const { splits, standaloneTemplates, loading, error, refetch } = useWorkoutSplits();
-  const { data: dashboardData, loading: dashboardLoading, refetch: refetchDashboard } = useWorkoutDashboard();
+  const [selected, select] = useState(() => {
+    try {
+      return Storage.getItemSync(selectionKey);
+    } catch {
+      return null;
+    }
+  });
+  const split = splits.find((s) => s.id === selected) ?? splits.find((s) => s.templates.length) ?? splits[0];
+  const [preview, show] = useState<Plan | null>(null);
+  const {
+    data: dashboardData,
+    loading: dashboardLoading,
+    refetch: refetchDashboard,
+  } = useWorkoutDashboard(split?.id);
   // Only the first load shows a full-screen spinner; refetches on focus keep the content
   const hasLoadedRef = useRef(false);
   if (!loading && !dashboardLoading) hasLoadedRef.current = true;
@@ -231,42 +248,18 @@ export default function WorkoutScreen() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dashboardData]);
-  const { deleteWorkoutTemplate } = useWorkoutMutations();
+  const { deleteWorkoutTemplate, deleteWorkoutSplit } = useWorkoutMutations();
   const { hasActiveWorkout, activeWorkout, isLoading: restoring } = useActiveWorkoutContext();
   const { settings, loading: settingsLoading, refetch: refetchSettings } = useSettings();
-  // A workout in progress is the one to look at; otherwise today's or the next in the split
   const activeTemplateId = activeWorkout?.templateId ?? null;
-  const activeTemplateName = activeWorkout?.templateName ?? '';
-  const nextUp = useMemo(
-    () =>
-      activeTemplateId
-        ? { templateId: activeTemplateId, name: stripDayPrefix(activeTemplateName), when: 'In progress' }
-        : dashboardData.nextUp,
-    [activeTemplateId, activeTemplateName, dashboardData.nextUp]
-  );
-  const {
-    progress: nextUpProgress,
-    loaded: nextUpLoaded,
-    refetch: refetchNextUp,
-  } = useNextSessionProgress(nextUp?.templateId ?? null);
-  // Reveal the session and its recommendations together.
-  useLaunchReady(!loading && !dashboardLoading && (
-    !!error || (!restoring && !settingsLoading && (!nextUp || nextUpLoaded))
-  ));
-  const equipmentPrefs = useSyncExternalStore(subscribePreferences, getPreferences).equipment;
-  const nextUpRows = useMemo(
-    // Anything but "lbs" is kg, so a bad stored value can't turn weights into NaN
-    () => pickNextUpRows(nextUpProgress, settings.weightUnit === 'lbs' ? 'lbs' : 'kg', 3),
-    [nextUpProgress, settings.weightUnit, equipmentPrefs]
-  );
-
+  const unit = settings.weightUnit === 'lbs' ? 'lbs' : 'kg';
+  useLaunchReady(!loading && !dashboardLoading && (!!error || (!restoring && !settingsLoading)));
   useFocusEffect(
     useCallback(() => {
       refetch();
       refetchDashboard();
-      void refetchNextUp();
       void refetchSettings();
-    }, [refetch, refetchDashboard, refetchNextUp, refetchSettings])
+    }, [refetch, refetchDashboard, refetchSettings]),
   );
 
   const reload = () => {
@@ -276,55 +269,75 @@ export default function WorkoutScreen() {
 
   const duplicate = (kind: 'split' | 'workout', id: string, name: string) => {
     const split = kind === 'split';
-    Alert.prompt(split ? 'Duplicate Split' : 'Duplicate Workout',
-      split ? 'Copy the weekly schedule and targets. History stays with the original.' :
-        'Create an independent copy in Other Workouts, without scheduling a second training day.',
+    Alert.prompt(
+      split ? 'Duplicate Split' : 'Duplicate Workout',
+      split
+        ? 'Copy the weekly schedule and targets. History stays with the original.'
+        : 'Create an independent copy in Other Workouts, without scheduling a second training day.',
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Create Copy', onPress: (title?: string) => {
-          if (!title?.trim()) return Alert.alert('Enter a name for your copy');
-          try {
-            const copy = copyPlan(kind, id, title);
-            reload();
-            router.push(split ? { pathname: '/workout/edit-split', params: { splitId: copy } } : { pathname: '/workout/edit-template', params: { templateId: copy } });
-          } catch (error) {
-            logError('duplicate-plan', error);
-            Alert.alert('Could not duplicate this plan', 'Please try again.');
-          }
-        } },
-      ], 'plain-text', (split ? name : stripDayPrefix(name)) + ' Copy');
+        {
+          text: 'Create Copy',
+          onPress: (title?: string) => {
+            if (!title?.trim()) return Alert.alert('Enter a name for your copy');
+            try {
+              const copy = copyPlan(kind, id, title);
+              reload();
+              router.push(
+                split
+                  ? { pathname: '/workout/edit-split', params: { splitId: copy } }
+                  : { pathname: '/workout/edit-template', params: { templateId: copy } },
+              );
+            } catch (error) {
+              logError('duplicate-plan', error);
+              Alert.alert('Could not duplicate this plan', 'Please try again.');
+            }
+          },
+        },
+      ],
+      'plain-text',
+      (split ? name : stripDayPrefix(name)) + ' Copy',
+    );
   };
 
-  const options = (template: TemplateWithDetails) => Alert.alert(template.name, 'Workout plan', [
-    { text: 'Edit Workout', onPress: () => router.push({ pathname: '/workout/edit-template', params: { templateId: template.id } }) },
-    { text: 'Duplicate Workout', onPress: () => duplicate('workout', template.id, template.name) },
-    { text: 'Delete Workout', style: 'destructive', onPress: () => handleDeleteTemplate(template) },
-    { text: 'Cancel', style: 'cancel' },
-  ]);
+  const options = (template: TemplateWithDetails) =>
+    Alert.alert(template.name, 'Workout plan', [
+      {
+        text: 'Edit Workout',
+        onPress: () => router.push({ pathname: '/workout/edit-template', params: { templateId: template.id } }),
+      },
+      { text: 'Duplicate Workout', onPress: () => duplicate('workout', template.id, template.name) },
+      { text: 'Delete Workout', style: 'destructive', onPress: () => handleDeleteTemplate(template) },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
 
   const handleDeleteTemplate = (template: { id: string; name: string }) => {
     if (restoring || template.id === activeTemplateId) {
       Alert.alert('Workout in progress', 'Finish or discard the active workout before deleting its plan.');
       return;
     }
-    Alert.alert(`Delete ${template.name}?`, 'The workout and its exercises are removed from your splits. Workouts you’ve already logged stay in History.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () => {
-          void (async () => {
-            try {
-              await deleteWorkoutTemplate(template.id);
-              reload();
-            } catch (e) {
-              logError('delete-template', e);
-              Alert.alert('Couldn’t delete workout', 'Please try again.');
-            }
-          })();
+    Alert.alert(
+      `Delete ${template.name}?`,
+      'The workout and its exercises are removed from your splits. Workouts you’ve already logged stay in History.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            void (async () => {
+              try {
+                await deleteWorkoutTemplate(template.id);
+                reload();
+              } catch (e) {
+                logError('delete-template', e);
+                Alert.alert('Couldn’t delete workout', 'Please try again.');
+              }
+            })();
+          },
         },
-      },
-    ]);
+      ],
+    );
   };
 
   if (!hasLoadedRef.current) {
@@ -351,27 +364,78 @@ export default function WorkoutScreen() {
     );
   }
 
-  const withDuration = (template: TemplateWithDetails) => template.lastPerformed
-    ? { ...template, minutes: estimateFor(template.id)?.minutes ?? template.minutes }
-    : template;
-  const allTemplates = [...splits.flatMap(s => s.templates), ...standaloneTemplates];
-  const plannedDays = allTemplates.flatMap(t => t.dayOfWeek === null ? [] : [t.dayOfWeek]);
-
+  const withDuration = (template: TemplateWithDetails) =>
+    template.lastPerformed
+      ? { ...template, minutes: estimateFor(template.id)?.minutes ?? template.minutes }
+      : template;
+  const scheduled = split?.templates.length ? split.templates : standaloneTemplates;
+  const plannedDays = scheduled.flatMap((t) => (t.dayOfWeek === null ? [] : [t.dayOfWeek]));
+  const switchSplit = () =>
+    Alert.alert('Choose split', undefined, [
+      ...splits.map((s) => ({
+        text: s.name,
+        onPress: () => {
+          select(s.id);
+          try {
+            Storage.setItemSync(selectionKey, s.id);
+          } catch (e) {
+            logError('save-split', e);
+          }
+        },
+      })),
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  const removeSplit = () => {
+    if (!split) return;
+    if (restoring || split.templates.some((t) => t.id === activeTemplateId))
+      return Alert.alert('Workout in progress', 'Finish or discard this workout before deleting the split.');
+    Alert.alert('Delete ' + split.name + '?', 'This also removes its workouts. Your logged history stays.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await deleteWorkoutSplit(split.id);
+            reload();
+          } catch (e) {
+            logError('delete-split', e);
+            Alert.alert('Couldn’t delete split');
+          }
+        },
+      },
+    ]);
+  };
+  const byDay = (i: number) => {
+    const choices = scheduled.filter((t) => t.dayOfWeek === i);
+    if (choices.length === 1) show(withDuration(choices[0]!));
+    else if (choices.length > 1)
+      Alert.alert(DAYS[i]!, undefined, [
+        ...choices.map((t) => ({ text: t.name, onPress: () => show(withDuration(t)) })),
+        { text: 'Cancel', style: 'cancel' },
+      ]);
+  };
+  const work = activeWorkout?.exercises.flatMap((e) => e.sets).filter((s) => !s.isWarmup) ?? [];
+  const logged = work.filter((s) => s.completed).length;
+  const latest = dashboardData.latestToday;
   // The single primary action at the top of the screen
   const derived = deriveTodayState({
     estimateFor,
-    active: hasActiveWorkout && activeWorkout
-      ? {
-          templateName: activeWorkout.templateName,
-          templateId: activeWorkout.templateId,
-          startedAt: activeWorkout.startedAt,
-          loggedSets: activeWorkout.exercises.flatMap(e => e.sets).filter(st => st.completed).length,
-          totalSets: activeWorkout.exercises.flatMap(e => e.sets).length,
-        }
-      : null,
-    templates: allTemplates,
+    active:
+      hasActiveWorkout && activeWorkout
+        ? {
+            templateName: activeWorkout.templateName,
+            templateId: activeWorkout.templateId,
+            startedAt: activeWorkout.startedAt,
+            loggedSets: logged,
+            totalSets: work.length,
+          }
+        : null,
+    templates: scheduled,
     workedOutToday: dashboardData.workedOutToday,
-    suggestion: dashboardData.suggestedWorkout,
+    suggestion: scheduled.some((t) => t.id === dashboardData.suggestedWorkout?.template.id)
+      ? dashboardData.suggestedWorkout
+      : null,
     nextWorkout: dashboardData.nextWorkout,
   });
 
@@ -382,7 +446,9 @@ export default function WorkoutScreen() {
         kind: 'resume',
         completion: derived.completion,
         name: stripDayPrefix(derived.name),
-        detail: derived.detail,
+        detail: work.length ? logged + ' of ' + work.length + ' working sets completed' : 'No working sets yet',
+        startedAt: activeWorkout?.startedAt,
+        current: activeWorkout?.exercises.find((e) => e.sets.some((s) => !s.completed && !s.isWarmup))?.name,
         onPress: () => {
           haptics.press();
           router.push(`/workout/${derived.templateId || 'empty'}`);
@@ -406,204 +472,140 @@ export default function WorkoutScreen() {
       today = { kind: 'setup', onPress: () => router.push('/workout/create-split') };
       break;
     case 'done':
-      today = { kind: 'done', next: derived.next };
+      today = { kind: 'done', next: derived.next, name: latest?.name, minutes: latest?.minutes };
       break;
   }
 
-  const heroLifts =
-    nextUpLoaded && nextUpRows.length > 0 && liftsMatchHero(derived, nextUp?.templateId ?? null)
-      ? { rows: nextUpRows, onSeeInsights: () => router.navigate({pathname:'/insights',params:{shortcut:String(Date.now())}}) }
-      : null;
-
+  const hero = derived.kind === 'start' ? scheduled.find((t) => t.id === derived.template.id) : undefined;
+  const section = [styles.section, { borderColor: colors.separator }];
   return (
-    <ScrollView
-      style={[styles.container, { backgroundColor: colors.background, marginTop: insets.top }]}
-      contentContainerStyle={[styles.content, { paddingTop: Spacing.sm }]}
-    >
-      <RNView style={styles.header}>
-        {/* Recomputed on every render, and the tab re-renders each time it comes into focus */}
-        <Text
-          style={[styles.title, { color: colors.text }]}
-          accessibilityRole="header"
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.8}
-        >
-          {getGreeting(new Date())}
-        </Text>
-        <Pressable
-          onPress={() => {
-            haptics.tap();
-            router.push('/settings');
-          }}
-          style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.5 }]}
-          accessibilityRole="button"
-          accessibilityLabel="Settings"
-        >
-          <Ionicons name="settings-outline" size={24} color={colors.textSecondary} />
-        </Pressable>
-      </RNView>
-
-      {allTemplates.length > 0 && (
-        <WeekStrip
-          workoutCount={dashboardData.thisWeek.workoutCount}
-          plannedDays={plannedDays}
-          workoutDays={dashboardData.thisWeek.workoutDays}
-        />
-      )}
-
-      {today && <TodayCard state={today} lifts={heroLifts} />}
-
-      {today?.kind !== 'resume' && <EmptyWorkoutRow />}
-
-      {allTemplates.length > 0 && (
-        <RNView style={styles.libraryHeader}>
-          <Text style={[styles.libraryTitle, { color: colors.text }]} accessibilityRole="header">
-            {splits.length > 0 ? 'Your Splits' : 'Your Workouts'}
+    <RNView style={{ flex: 1, backgroundColor: colors.background, paddingTop: insets.top }}>
+      <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} />
+      <ScrollView
+        contentInsetAdjustmentBehavior="never"
+        style={{ backgroundColor: colors.background }}
+        contentContainerStyle={[styles.content, { paddingBottom: 96 + insets.bottom }]}
+      >
+        <RNView style={styles.row}>
+          <Text style={[Typography.callout, { flex: 1, color: colors.textSecondary }]}>
+            {getGreeting(new Date())}
           </Text>
           <Pressable
-            onPress={() => {
-              haptics.tap();
-              router.push('/workout/create-split');
-            }}
-            style={({ pressed }) => [styles.newSplit, pressed && { backgroundColor: colors.fillPrimary }]}
+            style={styles.iconButton}
             accessibilityRole="button"
-            accessibilityLabel="New Split"
-            accessibilityHint="Plans a new weekly rotation"
+            accessibilityLabel="Settings"
+            onPress={() => router.push('/settings')}
           >
-            <Ionicons name="add" size={20} color={colors.tint} />
-            <Text maxFontSizeMultiplier={Layout.maxLabelFontScale} style={[styles.editText, { color: colors.tint }]}>
-              New Split
-            </Text>
+            <Ionicons name="settings-outline" size={23} color={colors.textSecondary} />
           </Pressable>
         </RNView>
-      )}
-
-      {splits.map(split => (
-        <TemplateGroup
-          key={split.id}
-          title={split.name}
-          description={split.description}
-          templates={split.templates.map(withDuration)}
-          onCopySplit={() => duplicate('split', split.id, split.name)}
-          onOptions={options}
-          onDeleteTemplate={handleDeleteTemplate}
-          editLabel="Edit Split"
-          onEdit={() => router.push(`/workout/edit-split?splitId=${split.id}`)}
-        />
-      ))}
-
-      {standaloneTemplates.length > 0 && (
-        <TemplateGroup
-          title="Other Workouts"
-          templates={standaloneTemplates.map(withDuration)}
-          onOptions={options}
-          onDeleteTemplate={handleDeleteTemplate}
-          editLabel="Edit"
-          countNoun="workouts"
-          onEdit={() => router.push('/workout/edit-split?standalone=1')}
-        />
-      )}
-    </ScrollView>
+        {today && (
+          <RNView style={{ marginTop: 20 }}>
+            <TodayCard state={today}>
+              {hero ? (
+                <PlanPreview key={hero.id} template={withDuration(hero)} unit={unit} />
+              ) : today.kind === 'done' && latest ? (
+                <SessionRecap id={latest.id} key={latest.id} />
+              ) : null}
+            </TodayCard>
+          </RNView>
+        )}
+        {!!scheduled.length && (
+          <RNView style={section}>
+            <WeekStrip
+              workoutCount={dashboardData.thisWeek.workoutCount}
+              plannedDays={plannedDays}
+              workoutDays={dashboardData.thisWeek.workoutDays}
+              onDay={byDay}
+            />
+          </RNView>
+        )}
+        {split && (
+          <RNView style={section}>
+            <TemplateGroup
+              key={split.id}
+              title={split.name}
+              templates={split.templates.map(withDuration)}
+              completed={dashboardData.completedTemplateIds}
+              onPreview={show}
+              onSwitch={splits.length > 1 ? switchSplit : undefined}
+              onDelete={removeSplit}
+              onCopySplit={() => duplicate('split', split.id, split.name)}
+              onOptions={options}
+              onEdit={() => router.push({ pathname: '/workout/edit-split', params: { splitId: split.id } })}
+            />
+          </RNView>
+        )}
+        {!!standaloneTemplates.length && (
+          <RNView style={section}>
+            <TemplateGroup
+              title="Other Workouts"
+              countNoun="workouts"
+              templates={standaloneTemplates.map(withDuration)}
+              onPreview={show}
+              onOptions={options}
+              onEdit={() => router.push({ pathname: '/workout/edit-split', params: { standalone: '1' } })}
+            />
+          </RNView>
+        )}
+        {!hasActiveWorkout && (
+          <RNView style={section}>
+            <EmptyWorkoutRow />
+          </RNView>
+        )}
+      </ScrollView>
+      <Modal
+        onDismiss={startAfterPreview}
+        visible={!!preview}
+        presentationStyle="pageSheet"
+        animationType="slide"
+        onRequestClose={() => show(null)}
+      >
+        {preview && (
+          <ScrollView
+            style={{ backgroundColor: colors.background }}
+            contentContainerStyle={[styles.content, { paddingBottom: 64 }]}
+          >
+            <RNView style={[styles.row, { marginBottom: 20 }]}>
+              <Text style={[Typography.headline, { flex: 1 }]}>Workout preview</Text>
+              <Pressable
+                accessibilityLabel="Close preview"
+                accessibilityRole="button"
+                style={styles.iconButton}
+                onPress={() => show(null)}
+              >
+                <Ionicons name="close-circle" size={26} color={colors.textSecondary} />
+              </Pressable>
+            </RNView>
+            <PlanPreview key={preview.id} template={preview} unit={unit} expanded />
+            {!hasActiveWorkout || preview.id === activeTemplateId ? (
+              <Button
+                title={hasActiveWorkout ? 'Resume Workout' : 'Start Workout'}
+                fullWidth
+                style={{ marginTop: 22, minHeight: 54 }}
+                onPress={() => {
+                  pendingStart.current = preview.id;
+                  show(null);
+                  if (Platform.OS !== 'ios') startAfterPreview();
+                }}
+              />
+            ) : (
+              <Text style={{ marginTop: 20, color: colors.textSecondary }}>
+                Finish your current workout before starting another.
+              </Text>
+            )}
+          </ScrollView>
+        )}
+      </Modal>
+    </RNView>
   );
 }
-
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: {
-    paddingHorizontal: Spacing.lg,
-    paddingBottom: Spacing.xxxl,
-    gap: Spacing.md,
-  },
-  centered: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: Spacing.xl,
-  },
-  errorTitle: { ...Typography.headline, textAlign: 'center' },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: -Spacing.sm,
-  },
-  title: { ...TextStyles.screenTitle, flex: 1, marginRight: Spacing.sm },
-  iconButton: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  // Text style matches History's "Edit Sets". Stretches to the row's full height so a tap
-  // near the top or bottom on the right edits rather than starting the workout
-  editButton: {
-    alignSelf: 'stretch',
-    minHeight: 44,
-    minWidth: 44,
-    paddingHorizontal: Spacing.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: Radius.medium,
-  },
-  editText: { ...Typography.body, fontWeight: '600' },
-  // The library starts here: "Your Splits" with New Split beside it, like Edit Split on each group
-  libraryHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: Spacing.xs,
-    marginBottom: -Spacing.sm,
-  },
-  libraryTitle: { ...Typography.title3, paddingLeft: Spacing.xs },
-  newSplit: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.xxs,
-    minHeight: 44,
-    paddingLeft: Spacing.sm,
-    paddingRight: Spacing.xs,
-    borderRadius: Radius.medium,
-  },
-  group: { gap: Spacing.xs },
-  groupHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  groupTitle: {
-    flex: 1,
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingLeft: Spacing.xs,
-  },
-  groupName: { ...Typography.headline },
-  groupDescription: { ...Typography.footnote, marginTop: Spacing.xs },
-  groupBody: {
-    borderRadius: Radius.large,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
-  },
-  flatSwipe: {
-    marginBottom: 0,
-    borderRadius: 0,
-  },
-  templateRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingRight: Spacing.xs,
-  },
-  templateMain: {
-    flex: 1,
-    paddingLeft: Spacing.lg,
-    paddingVertical: Spacing.md,
-  },
-  templateName: { ...Typography.body, fontWeight: '600' },
-  templateMeta: { ...Typography.footnote, marginTop: Spacing.xs },
-  rowSeparator: {
-    position: 'absolute',
-    left: Spacing.lg,
-    right: 0,
-    bottom: 0,
-    height: StyleSheet.hairlineWidth,
-  },
+  centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  errorTitle: Typography.title3,
+  content: { paddingHorizontal: 20, paddingTop: 10 },
+  section: { marginTop: 26, paddingTop: 20, borderTopWidth: StyleSheet.hairlineWidth },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  iconButton: { height: 44, width: 44, alignItems: 'center', justifyContent: 'center' },
 });
