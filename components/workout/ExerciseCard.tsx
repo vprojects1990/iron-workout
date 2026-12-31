@@ -1,3 +1,4 @@
+import {UpperGuide} from './UpperGuide';
 import { WarmupAction } from './WarmupAction';
 import type { WarmTarget } from '@/utils/warmups';
 import React, { useRef, useState } from 'react';
@@ -125,9 +126,11 @@ export function ExerciseCard({
     >
       <View style={styles.header}>
         <View style={styles.titleBlock}>
+          <UpperGuide id={exercise.exerciseId} name={exercise.name}>
           <Text style={[styles.name, { color: colors.text }]} numberOfLines={2}>
             {exercise.name}
           </Text>
+          </UpperGuide>
           <Text style={[styles.meta, { color: colors.textTertiary }]}>
             {gearLabels[gear] ?? gear}
           </Text>

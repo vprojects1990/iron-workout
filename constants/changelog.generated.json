@@ -1,5 +1,20 @@
 [
   {
+    "version": "1.51.0",
+    "date": "2026-12-30",
+    "groups": [
+      {
+        "title": "Added",
+        "items": [
+          {
+            "text": "Open offline 3D examples for selected Upper A and Upper B lifts from the exercise title or history on iOS 18 and later.",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.50.1",
     "date": "2026-12-30",
     "groups": [

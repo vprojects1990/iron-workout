@@ -1,3 +1,4 @@
+import { UpperGuide } from '@/components/workout/UpperGuide';
 import { Spark } from '@/components/charts/Compact';
 import { weeklyCounts } from '@/utils/metricCharts';
 import { percent } from '@/utils/historyTools';
@@ -163,6 +164,7 @@ export default function ExerciseHistoryScreen() {
         contentContainerStyle={styles.content}
         contentInsetAdjustmentBehavior="automatic"
       >
+        {exercise && <UpperGuide id={exercise.id} name={exercise.name} />}
         {loading ? (
           // Shaped like the metric picker, chart, stats and sessions
           <Skeleton>
