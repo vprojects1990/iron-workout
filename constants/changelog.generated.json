@@ -1,5 +1,32 @@
 [
   {
+    "version": "1.52.0",
+    "date": "2026-12-31",
+    "groups": [
+      {
+        "title": "Changed",
+        "items": [
+          {
+            "text": "Group completed exercises by sets and reps and highlight today in the weekly split.",
+            "sub": []
+          },
+          {
+            "text": "Put the current workout first, with expandable working sets, previous weights, progression targets and exercise guides.",
+            "sub": []
+          },
+          {
+            "text": "Preview a scheduled workout without starting it, switch splits from the menu and review completed sets from Home.",
+            "sub": []
+          },
+          {
+            "text": "Use native iOS tabs on iOS 26 and newer, with the existing navigation on earlier versions.",
+            "sub": []
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.51.0",
     "date": "2026-12-30",
     "groups": [

@@ -1,4 +1,5 @@
 import React from 'react';
+import * as Native from 'react-native';
 import { render, fireEvent } from '@testing-library/react-native';
 import { PlanPreview, SessionRecap } from '../PlanPreview';
 import { WeekStrip } from '../WeekStrip';
@@ -75,5 +76,24 @@ it('lets scheduled days open previews and leaves rest days alone', () => {
 it('summarises completed work without counting warm-up reps', () => {
   const ui = render(<SessionRecap id="session" />);
   fireEvent.press(ui.getByText('View Workout Summary'));
+  expect(ui.getByLabelText('Press, 2 sets · 15 reps')).toBeTruthy();
   expect(ui.getByText('2 sets · 15 reps')).toBeTruthy();
+  fireEvent.press(ui.getByText('Hide summary'));
+  expect(ui.queryByText('Press')).toBeNull();
+});
+
+it('aligns the set and rep counts under their own headings on larger screens', () => {
+  const dimensions = jest
+    .spyOn(Native.Dimensions, 'get')
+    .mockReturnValue({ width: 440, height: 956, scale: 3, fontScale: 1 });
+  try {
+    const ui = render(<SessionRecap id="session" />);
+    fireEvent.press(ui.getByText('View Workout Summary'));
+    expect(ui.getByText('Sets', { includeHiddenElements: true })).toBeTruthy();
+    expect(ui.getByText('Reps', { includeHiddenElements: true })).toBeTruthy();
+    expect(ui.getByText('2')).toBeTruthy();
+    expect(ui.getByText('15')).toBeTruthy();
+  } finally {
+    dimensions.mockRestore();
+  }
 });

@@ -30,13 +30,11 @@ const selectionKey = 'iron.home.split';
 type Plan = TemplateWithDetails;
 export function TemplateRow({
   template: t,
-  isLast,
   onOptions,
   onPreview,
   done,
 }: {
   template: Plan;
-  isLast: boolean;
   onOptions?: () => void;
   onPreview?: (t: Plan) => void;
   done?: boolean;
@@ -49,16 +47,21 @@ export function TemplateRow({
     <RNView
       style={[
         styles.row,
-        { borderBottomWidth: isLast ? 0 : StyleSheet.hairlineWidth, borderColor: c.separator },
+        styles.training,
+        { backgroundColor: today ? c.tint + '12' : c.card, borderColor: today ? c.tint + '65' : c.separator },
       ]}
     >
       <Pressable
-        style={({ pressed }) => [styles.row, { flex: 1, minHeight: 62, opacity: pressed ? 0.55 : 1 }]}
+        style={({ pressed }) => [
+          styles.row,
+          { flex: 1, minHeight: 68, paddingVertical: 9, opacity: pressed ? 0.55 : 1 },
+        ]}
         accessibilityRole="button"
         accessibilityLabel={(onPreview ? 'Preview ' : 'Start ') + t.name}
         accessibilityHint={[
           day,
-          done ? 'Completed' : today ? 'Today' : '',
+          today ? 'Today' : '',
+          done ? 'Completed' : '',
           t.minutes ? t.minutes + ' minutes' : '',
         ]
           .filter(Boolean)
@@ -66,21 +69,38 @@ export function TemplateRow({
         onPress={() => (onPreview ? onPreview(t) : router.push(('/workout/' + t.id) as `/workout/${string}`))}
       >
         {!!day && (
-          <Text style={[Typography.footnote, { width: 36, color: today ? c.tint : c.textSecondary }]}>
-            {day}
-          </Text>
+          <RNView
+            style={[
+              styles.day,
+              { backgroundColor: today ? c.tint + '22' : done ? c.success + '19' : c.fillSecondary },
+            ]}
+          >
+            <Text
+              maxFontSizeMultiplier={1.2}
+              style={[
+                Typography.footnote,
+                { fontWeight: '600', color: today ? c.tint : done ? c.successText : c.textSecondary },
+              ]}
+            >
+              {day}
+            </Text>
+          </RNView>
         )}
-        <RNView style={{ flex: 1 }}>
+        <RNView style={{ flex: 1, gap: 3 }}>
           <Text style={Typography.headline} numberOfLines={1}>
             {stripDayPrefix(t.name)}
           </Text>
           <Text style={[Typography.footnote, { color: c.textSecondary }]}>
             {t.exerciseCount} {t.exerciseCount === 1 ? 'exercise' : 'exercises'}
-            {today ? ' · Today' : ''}
+            {t.minutes ? ' · ~' + t.minutes + ' min' : ''}
           </Text>
         </RNView>
-        {done && <Ionicons name="checkmark-circle" size={19} color={c.successText} />}
-        {!!t.minutes && <Text style={[Typography.footnote, { color: c.textSecondary }]}>~{t.minutes} min</Text>}
+        {today && (
+          <Text maxFontSizeMultiplier={1.2} style={[Typography.footnote, { color: c.tint, fontWeight: '600' }]}>
+            Today
+          </Text>
+        )}
+        {done && <Ionicons name="checkmark-circle" size={21} color={c.successText} />}
       </Pressable>
       {onOptions && (
         <Pressable
@@ -140,7 +160,6 @@ export function TemplateGroup({
     <TemplateRow
       key={t.id}
       template={t}
-      isLast={false}
       done={completed.includes(t.id)}
       onPreview={onPreview}
       onOptions={onOptions ? () => onOptions(t) : undefined}
@@ -177,25 +196,32 @@ export function TemplateGroup({
         </RNView>
         <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={19} color={c.textSecondary} />
       </Pressable>
-      {expanded &&
-        (scheduled ? (
-          <>
-            {DAYS.map((label, i) => {
-              const plans = templates.filter((t) => t.dayOfWeek === i);
-              return plans.length ? (
-                plans.map(renderPlan)
-              ) : (
-                <RNView key={label} style={[styles.row, { minHeight: 36 }]}>
-                  <Text style={[Typography.footnote, { width: 36, color: c.textSecondary }]}>{label}</Text>
-                  <Text style={[Typography.footnote, { color: c.textSecondary }]}>Rest</Text>
-                </RNView>
-              );
-            })}
-            {templates.filter((t) => t.dayOfWeek == null).map(renderPlan)}
-          </>
-        ) : (
-          templates.map(renderPlan)
-        ))}
+      {expanded && (
+        <RNView style={{ gap: 8, marginTop: 10 }}>
+          {scheduled ? (
+            <>
+              {DAYS.map((label, i) => {
+                const plans = templates.filter((t) => t.dayOfWeek === i);
+                return plans.length ? (
+                  plans.map(renderPlan)
+                ) : (
+                  <RNView key={label} style={[styles.row, { minHeight: 28, paddingLeft: 12 }]}>
+                    <Text
+                      style={[Typography.footnote, { width: 44, textAlign: 'center', color: c.textSecondary }]}
+                    >
+                      {label}
+                    </Text>
+                    <Text style={[Typography.footnote, { color: c.textSecondary }]}>Rest</Text>
+                  </RNView>
+                );
+              })}
+              {templates.filter((t) => t.dayOfWeek == null).map(renderPlan)}
+            </>
+          ) : (
+            templates.map(renderPlan)
+          )}
+        </RNView>
+      )}
     </RNView>
   );
 }
@@ -607,5 +633,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 10 },
   section: { marginTop: 26, paddingTop: 20, borderTopWidth: StyleSheet.hairlineWidth },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  training: { borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, paddingLeft: 12, gap: 2 },
+  day: { width: 44, minHeight: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   iconButton: { height: 44, width: 44, alignItems: 'center', justifyContent: 'center' },
 });

@@ -35,7 +35,7 @@ beforeEach(() => jest.clearAllMocks());
 
 describe('Workout tab TemplateRow', () => {
   it('starts the workout when tapped, and has no Edit button of its own', () => {
-    const utils = render(<TemplateRow template={template} isLast />);
+    const utils = render(<TemplateRow template={template} />);
     expect(utils.queryByText('Edit')).toBeNull();
     fireEvent.press(utils.getByRole('button', { name: 'Start Upper' }));
     expect(mockPush).toHaveBeenCalledTimes(1);
@@ -44,7 +44,7 @@ describe('Workout tab TemplateRow', () => {
 
   it('truncates a long name to one line', () => {
     const long = { ...template, name: 'Upper Body Push Hypertrophy Block Week Three Deload' };
-    const utils = render(<TemplateRow template={long} isLast />);
+    const utils = render(<TemplateRow template={long} />);
     expect(utils.getByText(long.name).props.numberOfLines).toBe(1);
   });
 });

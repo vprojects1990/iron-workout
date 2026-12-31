@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.52.0] - 2026-12-31
 
 ### Changed
+- Group completed exercises by sets and reps and highlight today in the weekly split.
 - Put the current workout first, with expandable working sets, previous weights, progression targets and exercise guides.
 - Preview a scheduled workout without starting it, switch splits from the menu and review completed sets from Home.
 - Use native iOS tabs on iOS 26 and newer, with the existing navigation on earlier versions.

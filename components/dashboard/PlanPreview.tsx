@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useSyncExternalStore } from 'react';
-import { View, Pressable, StyleSheet } from 'react-native';
+import { View, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { Text, useColors } from '@/components/Themed';
 import { Ionicons } from '@expo/vector-icons';
 import { Typography as T } from '@/constants/Typography';
@@ -119,6 +119,8 @@ export function PlanPreview({
 
 export function SessionRecap({ id }: { id: string }) {
   const [open, toggle] = useState(false);
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = width < 350 || fontScale > 1.3;
   const { details, loading, error } = useWorkoutDetails(open ? id : null);
   const c = useColors();
   return (
@@ -136,22 +138,66 @@ export function SessionRecap({ id }: { id: string }) {
         (loading || error || !details?.length ? (
           <Text>{error ? 'Couldn’t load summary' : loading ? 'Loading…' : 'No sets recorded'}</Text>
         ) : (
-          details.map((e) => {
-            const sets = e.sets.filter((s) => !s.isWarmup);
-            return (
-              <View key={e.exerciseId} style={[styles.row, styles.line, { borderColor: c.separator }]}>
-                <Text style={[T.subhead, { flex: 1 }]}>{e.name}</Text>
-                <Text style={T.subhead}>
-                  {sets.length} sets · {sets.reduce((n, s) => n + s.reps, 0)} reps
-                </Text>
+          <View style={[styles.summary, { backgroundColor: c.card, borderColor: c.separator }]}>
+            {!stacked && (
+              <View
+                style={[styles.summaryRow, { minHeight: 38 }]}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              >
+                <Text style={[T.footnote, { flex: 1, color: c.textSecondary }]}>Exercise</Text>
+                {['Sets', 'Reps'].map((label) => (
+                  <Text key={label} style={[T.footnote, styles.metric, { color: c.textSecondary }]}>
+                    {label}
+                  </Text>
+                ))}
               </View>
-            );
-          })
+            )}
+            {details.map((e, i) => {
+              const sets = e.sets.filter((s) => !s.isWarmup);
+              const reps = sets.reduce((n, s) => n + s.reps, 0);
+              const total =
+                sets.length +
+                (sets.length === 1 ? ' set' : ' sets') +
+                ' · ' +
+                reps +
+                (reps === 1 ? ' rep' : ' reps');
+              return (
+                <View
+                  key={e.exerciseId}
+                  accessible
+                  accessibilityLabel={e.name + ', ' + total}
+                  style={[
+                    stacked ? { gap: 4 } : styles.summaryRow,
+                    styles.summaryLine,
+                    { borderColor: c.separator },
+                    stacked && i === 0 && { borderTopWidth: 0 },
+                  ]}
+                >
+                  <Text style={[T.subhead, !stacked && { flex: 1 }, { fontFamily: 'DMSans-Medium' }]}>
+                    {e.name}
+                  </Text>
+                  {stacked ? (
+                    <Text style={[T.subhead, { color: c.textSecondary }]}>{total}</Text>
+                  ) : (
+                    <>
+                      <Text style={[T.headline, styles.metric]}>{sets.length}</Text>
+                      <Text style={[T.headline, styles.metric]}>{reps}</Text>
+                    </>
+                  )}
+                </View>
+              );
+            })}
+          </View>
         ))}
     </View>
   );
 }
 const styles = StyleSheet.create({
+  summary: { borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, marginTop: 4 },
+  summaryRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  summaryLine: { borderTopWidth: StyleSheet.hairlineWidth, minHeight: 48, paddingVertical: 11 },
+  metric: { width: 48, textAlign: 'center', fontVariant: ['tabular-nums'] },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   line: { borderTopWidth: StyleSheet.hairlineWidth, minHeight: 54, paddingVertical: 6 },
 });
