@@ -125,6 +125,7 @@ describe('Insights', () => {
     const utils = render(<InsightsScreen />);
     fireEvent.press(utils.getByRole('button', { name: 'Strength' }));
     expect(utils.getByText('Upper A')).toBeTruthy();
+    expect(utils.getAllByLabelText('Range 12 weeks')).toHaveLength(1);
     expect(utils.getByText('Lower A')).toBeTruthy();
     expect(utils.queryByText('Upper')).toBeNull();
   });

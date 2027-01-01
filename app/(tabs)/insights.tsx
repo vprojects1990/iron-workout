@@ -390,7 +390,6 @@ export default function InsightsScreen() {
                       setDayFilter(null);
                     }}
                   />
-                  {rangePicker}
                   {insights.dayOptions.map((o) => (
                     <Chip
                       key={o.key}
